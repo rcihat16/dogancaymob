@@ -2169,10 +2169,41 @@
                 
             </div>
             
-            <!-- Alt Buton: Teklif Al -->
-            <button type="button" class="btn btn-primary btn-block" style="font-size: 14.5px; padding: 14px; font-weight: bold; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px;" onclick="openDesignQuoteModal()">
-                <span>🛒</span> Tasarımı Tamamla & Teklif Al
-            </button>
+            <!-- Alt Butonlar: Teklif Al, WhatsApp & PDF Broşür -->
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                <button type="button" class="btn btn-primary btn-block" style="font-size: 14.5px; padding: 14px; font-weight: bold; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="openDesignQuoteModal()">
+                    <span>🛒</span> Tasarımı Tamamla & Teklif Al
+                </button>
+                
+                <button type="button" class="btn btn-block" style="font-size: 13.5px; padding: 12px; font-weight: bold; background-color: #22c55e; color: white; border: none; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.25); transition: all 0.2s;" onclick="sendDesignToWhatsApp()">
+                    <span>🟢</span> WhatsApp ile Tasarımı & Fiyatı Gönder
+                </button>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" style="font-size: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600;" onclick="downloadDesignPDF()">
+                        <span>📥</span> PDF Broşür İndir
+                    </button>
+                    <button type="button" class="btn btn-secondary" style="font-size: 12px; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; color: #0284c7; border-color: #0284c7;" onclick="requestFreeMeasurement()">
+                        <span>🏠</span> Ücretsiz Keşif İste
+                    </button>
+                </div>
+
+                <!-- Güven ve Ödeme Kolaylığı Rozetleri (Kredi Kartsız!) -->
+                <div style="margin-top: 8px; padding: 12px; background-color: var(--bg-dark); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; color: var(--text-muted);">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 14px;">🤝</span>
+                        <span><strong style="color: var(--text-main);">%40 Kaparo</strong> + Üretim Tamamlandığında Nakit / Havale ile Ödeme Kolaylığı</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 14px;">🛡️</span>
+                        <span><strong style="color: var(--text-main);">5 Yıl Garanti</strong> & Ücretsiz Nakliye ve Profesyonel Montaj</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 14px;">⚙️</span>
+                        <span>%100 Orijinal <strong style="color: var(--text-main);">Blum & Samet</strong> Yavaşlatıcılı Donanım</span>
+                    </div>
+                </div>
+            </div>
             
         </div>
 
@@ -7576,7 +7607,48 @@
             tarih: formattedDate
         });
         
-        let designerCabinet = {
+        let totalAlinan = odemeler.reduce((sum, item) => sum + parseFloat(item.tutar || 0), 0);
+        let totalNum = activePaymentDocData.toplamNum || 0;
+        let kalan = totalNum - totalAlinan;
+        
+        db.collection("ortak_teklifler").doc(activePaymentDocId).update({
+            odemeler: odemeler,
+            kaparoNum: totalAlinan,
+            kalanNum: kalan,
+            kaparo: totalAlinan.toLocaleString('tr-TR') + " ₺",
+            kalan: kalan.toLocaleString('tr-TR') + " ₺"
+        }).then(() => {
+            alert("Ödeme başarıyla eklendi!");
+            openPaymentModal(activePaymentDocId);
+        }).catch(err => {
+            alert("Ödeme kaydı eklenirken hata oluştu: " + err.message);
+        });
+    }
+
+    function deletePayment(idx) {
+        if (!confirm("Bu ödeme kaydını silmek istediğinize emin misiniz?")) return;
+        let odemeler = activePaymentDocData.odemeler || [];
+        odemeler.splice(idx, 1);
+        
+        let totalAlinan = odemeler.reduce((sum, item) => sum + parseFloat(item.tutar || 0), 0);
+        let totalNum = activePaymentDocData.toplamNum || 0;
+        let kalan = totalNum - totalAlinan;
+        
+        db.collection("ortak_teklifler").doc(activePaymentDocId).update({
+            odemeler: odemeler,
+            kaparoNum: totalAlinan,
+            kalanNum: kalan,
+            kaparo: totalAlinan.toLocaleString('tr-TR') + " ₺",
+            kalan: kalan.toLocaleString('tr-TR') + " ₺"
+        }).then(() => {
+            alert("Ödeme kaydı silindi!");
+            openPaymentModal(activePaymentDocId);
+        }).catch(err => {
+            alert("Ödeme silinirken hata oluştu: " + err.message);
+        });
+    }
+
+    let designerCabinet = {
             shape: 'duz', // duz, kose, u
             activeWall: 'back', // back, left, right
             width: 200,
@@ -7600,6 +7672,24 @@
         let designerActiveTab = 'dolap';
         let showDesignerRulers = true;
         let showDesignerSilhouette = true;
+
+        function switchDesignerTab(tab) {
+            designerActiveTab = tab;
+            let btnDolap = document.getElementById('tabDesignDolap');
+            let btnModul = document.getElementById('tabDesignModul');
+            let contentDolap = document.getElementById('designerTabContentDolap');
+            let contentModul = document.getElementById('designerTabContentModul');
+            
+            if (btnDolap && btnModul) {
+                btnDolap.classList.toggle('active', tab === 'dolap');
+                btnModul.classList.toggle('active', tab === 'modul');
+            }
+            if (contentDolap && contentModul) {
+                contentDolap.style.display = tab === 'dolap' ? 'flex' : 'none';
+                contentModul.style.display = tab === 'modul' ? 'flex' : 'none';
+            }
+            updateDesignerCabinet();
+        }
 
         function initDesignerCabinet() {
             designerCabinet = {
@@ -7762,6 +7852,24 @@
             let btn = document.getElementById('btnFloatDoors');
             if (btn) {
                 btn.classList.toggle('active', designerCabinet.doorsOpen);
+            }
+            drawSelfDesignerCabinet();
+        }
+        
+        function toggleDesignerRulers() {
+            showDesignerRulers = !showDesignerRulers;
+            let btn = document.getElementById('btnFloatRulers');
+            if (btn) {
+                btn.classList.toggle('active', showDesignerRulers);
+            }
+            drawSelfDesignerCabinet();
+        }
+        
+        function toggleDesignerSilhouette() {
+            showDesignerSilhouette = !showDesignerSilhouette;
+            let btn = document.getElementById('btnFloatSilhouette');
+            if (btn) {
+                btn.classList.toggle('active', showDesignerSilhouette);
             }
             drawSelfDesignerCabinet();
         }
@@ -8221,43 +8329,110 @@
                     ctx.restore();
                 }
             }
+
+            // Wall Title
+            if (wallTitle) {
+                ctx.save();
+                ctx.font = isWallActive ? "bold 13px Outfit" : "600 12px Outfit";
+                ctx.fillStyle = isWallActive ? "#0284c7" : "#64748b";
+                ctx.textAlign = "center";
+                ctx.fillText(wallTitle + " (" + realW + " cm)", xStart + sW / 2, yStart - 12);
+                ctx.restore();
+            }
+
+            // Rulers
+            if (showDesignerRulers) {
+                ctx.strokeStyle = "#0284c7";
+                ctx.fillStyle = "#0284c7";
+                ctx.lineWidth = 1.5;
+                
+                // Height Ruler
+                let rulerX = xStart - 18;
+                ctx.beginPath(); ctx.moveTo(rulerX, yStart); ctx.lineTo(rulerX, yStart + sH); ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(rulerX - 4, yStart + 6); ctx.lineTo(rulerX, yStart); ctx.lineTo(rulerX + 4, yStart + 6);
+                ctx.moveTo(rulerX - 4, yStart + sH - 6); ctx.lineTo(rulerX, yStart + sH); ctx.lineTo(rulerX + 4, yStart + sH - 6);
+                ctx.fill();
+                
+                ctx.save();
+                ctx.translate(rulerX - 10, yStart + sH/2);
+                ctx.rotate(-Math.PI/2);
+                ctx.font = "bold 10px Outfit";
+                ctx.textAlign = "center";
+                ctx.fillText(realH + " cm", 0, 0);
+                ctx.restore();
+                
+                // Width Ruler
+                let rulerY = yStart + sH + 15;
+                ctx.beginPath(); ctx.moveTo(xStart, rulerY); ctx.lineTo(xStart + sW, rulerY); ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(xStart + 6, rulerY - 4); ctx.lineTo(xStart, rulerY); ctx.lineTo(xStart + 6, rulerY + 4);
+                ctx.moveTo(xStart + sW - 6, rulerY - 4); ctx.lineTo(xStart + sW, rulerY); ctx.lineTo(xStart + sW - 6, rulerY + 4);
+                ctx.fill();
+                
+                ctx.font = "bold 10px Outfit";
+                ctx.textAlign = "center";
+                ctx.fillText(realW + " cm", xStart + sW/2, rulerY + 12);
+            }
         }
-        
-        // Rulers
-        if (showDesignerRulers) {
-            ctx.strokeStyle = "#0284c7";
-            ctx.fillStyle = "#0284c7";
-            ctx.lineWidth = 1.5;
+
+        function drawSelfDesignerCabinet() {
+            let canvas = document.getElementById('designCanvas');
+            if (!canvas) return;
+            let ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             
-            // Height Ruler
-            let rulerX = xStart - 25;
-            ctx.beginPath(); ctx.moveTo(rulerX, yStart); ctx.lineTo(rulerX, yStart + sH); ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(rulerX - 4, yStart + 6); ctx.lineTo(rulerX, yStart); ctx.lineTo(rulerX + 4, yStart + 6);
-            ctx.moveTo(rulerX - 4, yStart + sH - 6); ctx.lineTo(rulerX, yStart + sH); ctx.lineTo(rulerX + 4, yStart + sH - 6);
-            ctx.fill();
+            let shape = designerCabinet.shape || 'duz';
+            let activeWall = designerCabinet.activeWall || 'back';
             
-            ctx.save();
-            ctx.translate(rulerX - 12, yStart + sH/2);
-            ctx.rotate(-Math.PI/2);
-            ctx.font = "bold 11px Outfit";
-            ctx.textAlign = "center";
-            ctx.fillText(h + " cm", 0, 0);
-            ctx.restore();
-            
-            // Width Ruler
-            let rulerY = yStart + sH + 20;
-            ctx.beginPath(); ctx.moveTo(xStart, rulerY); ctx.lineTo(xStart + sW, rulerY); ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(xStart + 6, rulerY - 4); ctx.lineTo(xStart, rulerY); ctx.lineTo(xStart + 6, rulerY + 4);
-            ctx.moveTo(xStart + sW - 6, rulerY - 4); ctx.lineTo(xStart + sW, rulerY); ctx.lineTo(xStart + sW - 6, rulerY + 4);
-            ctx.fill();
-            
-            ctx.font = "bold 11px Outfit";
-            ctx.textAlign = "center";
-            ctx.fillText(w + " cm", xStart + sW/2, rulerY + 15);
+            if (shape === 'duz') {
+                let sW = 380, sH = 260, xStart = 110, yStart = 70;
+                drawSingleCabinetBlock(ctx, xStart, yStart, sW, sH, designerCabinet.width, designerCabinet.height, designerCabinet.modules, true, "Ana / Arka Duvar");
+                
+                if (showDesignerSilhouette) {
+                    drawHumanSilhouette(ctx, xStart - 35, yStart + sH, sH * (170 / designerCabinet.height));
+                }
+            } else if (shape === 'kose') {
+                let sW1 = 250, sW2 = 250, sH = 240, yStart = 80;
+                let xStart1 = 35, xStart2 = 315;
+                
+                drawSingleCabinetBlock(ctx, xStart1, yStart, sW1, sH, designerCabinet.leftWidth || 150, designerCabinet.height, designerCabinet.leftModules || ['shelf', 'rod'], activeWall === 'left', "Sol Duvar");
+                
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillRect(xStart1 + sW1, yStart, 30, sH);
+                ctx.strokeStyle = "#94a3b8";
+                ctx.strokeRect(xStart1 + sW1, yStart, 30, sH);
+                
+                drawSingleCabinetBlock(ctx, xStart2, yStart, sW2, sH, designerCabinet.width, designerCabinet.height, designerCabinet.modules, activeWall === 'back', "Ana / Arka Duvar");
+                
+                if (showDesignerSilhouette) {
+                    drawHumanSilhouette(ctx, xStart1 - 20, yStart + sH, sH * (170 / designerCabinet.height));
+                }
+            } else if (shape === 'u') {
+                let sW1 = 160, sW2 = 180, sW3 = 160, sH = 230, yStart = 85;
+                let xStart1 = 20, xStart2 = 210, xStart3 = 420;
+                
+                drawSingleCabinetBlock(ctx, xStart1, yStart, sW1, sH, designerCabinet.leftWidth || 150, designerCabinet.height, designerCabinet.leftModules || ['shelf', 'rod'], activeWall === 'left', "Sol Duvar");
+                
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillRect(xStart1 + sW1, yStart, 30, sH);
+                ctx.strokeStyle = "#94a3b8";
+                ctx.strokeRect(xStart1 + sW1, yStart, 30, sH);
+                
+                drawSingleCabinetBlock(ctx, xStart2, yStart, sW2, sH, designerCabinet.width, designerCabinet.height, designerCabinet.modules, activeWall === 'back', "Ana / Arka Duvar");
+                
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillRect(xStart2 + sW2, yStart, 30, sH);
+                ctx.strokeStyle = "#94a3b8";
+                ctx.strokeRect(xStart2 + sW2, yStart, 30, sH);
+                
+                drawSingleCabinetBlock(ctx, xStart3, yStart, sW3, sH, designerCabinet.rightWidth || 150, designerCabinet.height, designerCabinet.rightModules || ['rod', 'shelf'], activeWall === 'right', "Sağ Duvar");
+                
+                if (showDesignerSilhouette) {
+                    drawHumanSilhouette(ctx, xStart1 - 15, yStart + sH, sH * (170 / designerCabinet.height));
+                }
+            }
         }
-    }
 
     function openDesignQuoteModal() {
         document.getElementById('quoteClientName').value = "";
@@ -8371,6 +8546,133 @@
         }).catch(err => {
             alert("Teklif iletilirken hata oluştu: " + err.message);
         });
+    }
+
+    function sendDesignToWhatsApp() {
+        let widthVal = document.getElementById('designWidth') ? document.getElementById('designWidth').value : '200';
+        let heightVal = document.getElementById('designHeight') ? document.getElementById('designHeight').value : '220';
+        let depthVal = document.getElementById('designDepth') ? document.getElementById('designDepth').value : '60';
+        let priceText = document.getElementById('designTotalPrice') ? document.getElementById('designTotalPrice').innerText : 'Hesaplanıyor...';
+        
+        let shapeName = "Düz (Tek Duvar)";
+        if (designerCabinet.shape === 'kose') shapeName = "L Köşe (2 Duvar)";
+        if (designerCabinet.shape === 'u') shapeName = "U Giyinme Odası";
+        
+        let text = `*Merhaba Doğançay Mobilya!* Sitenizin 'Kendin Tasarla' ekranından bir tasarım yaptım ve sipariş/fiyat bilgisi almak istiyorum:\n\n` +
+                   `🚪 *Dolap Şekli:* ${shapeName}\n` +
+                   `📏 *Öktüler:* Genişlik: ${widthVal} cm, Yükseklik: ${heightVal} cm, Derinlik: ${depthVal} cm\n` +
+                   `🎨 *Malzeme:* ${designerCabinet.material.toUpperCase()}, Kulp: ${designerCabinet.handle}\n` +
+                   `✨ *Donanım:* LED ${designerCabinet.led}, Ray: ${designerCabinet.hardware}\n` +
+                   `🧩 *İç Bölmeler:* ${designerCabinet.modules.join(', ')}\n` +
+                   `💰 *Sistem Tahmini Bedeli:* ${priceText}\n\n` +
+                   `🤝 *Ödeme Tercihim:* %40 Kaparo + Nakit/Havale\n\n` +
+                   `Detaylı görüşmek ve sipariş vermek istiyorum.`;
+                   
+        let waUrl = `https://api.whatsapp.com/send?text=` + encodeURIComponent(text);
+        window.open(waUrl, '_blank');
+    }
+
+    function requestFreeMeasurement() {
+        let text = `*Merhaba Doğançay Mobilya!* Sitenizi inceledim. Evimin net ölçülerinin alınması ve dolap/mutfak tasarımı için *Ücretsiz Evde Ölçü & Keşif* hizmetinizden yararlanmak istiyorum. Yardımcı olabilir misiniz?`;
+        let waUrl = `https://api.whatsapp.com/send?text=` + encodeURIComponent(text);
+        window.open(waUrl, '_blank');
+    }
+
+    function downloadDesignPDF() {
+        let widthVal = document.getElementById('designWidth') ? document.getElementById('designWidth').value : '200';
+        let heightVal = document.getElementById('designHeight') ? document.getElementById('designHeight').value : '220';
+        let depthVal = document.getElementById('designDepth') ? document.getElementById('designDepth').value : '60';
+        let priceText = document.getElementById('designTotalPrice') ? document.getElementById('designTotalPrice').innerText : '0 ₺';
+        
+        let shapeName = "Düz (Tek Duvar)";
+        if (designerCabinet.shape === 'kose') shapeName = "L Köşe (2 Duvar)";
+        if (designerCabinet.shape === 'u') shapeName = "U Giyinme Odası";
+        
+        let canvas = document.getElementById('designCanvas');
+        let imgData = canvas ? canvas.toDataURL('image/png') : '';
+        
+        let printWin = window.open('', '_blank', 'width=800,height=900');
+        printWin.document.write(`
+            <html>
+            <head>
+                <title>Doğançay Mobilya - Proje ve Teklif Föyü</title>
+                <style>
+                    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #1e293b; padding: 30px; margin: 0; }
+                    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0284c7; padding-bottom: 20px; margin-bottom: 25px; }
+                    .logo-text { font-size: 24px; font-weight: bold; color: #0284c7; margin: 0; }
+                    .sub-text { font-size: 13px; color: #64748b; margin: 5px 0 0 0; }
+                    .meta-info { text-align: right; font-size: 13px; color: #475569; }
+                    .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px; }
+                    .box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; }
+                    .box-title { font-size: 15px; font-weight: bold; color: #0f172a; margin-top: 0; margin-bottom: 12px; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+                    td { padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+                    td.label { font-weight: 600; color: #64748b; }
+                    td.val { text-align: right; font-weight: bold; color: #0f172a; }
+                    .price-box { background: #f0fdf4; border: 2px solid #22c55e; border-radius: 8px; padding: 20px; text-align: center; margin-bottom: 25px; }
+                    .price-title { font-size: 14px; color: #166534; font-weight: 600; text-transform: uppercase; margin-bottom: 5px; }
+                    .price-val { font-size: 32px; font-weight: 800; color: #15803d; margin: 0; }
+                    .payment-info { font-size: 13px; color: #166534; margin-top: 8px; font-weight: 600; }
+                    .canvas-img { width: 100%; max-width: 500px; height: auto; border: 1px solid #cbd5e1; border-radius: 6px; display: block; margin: 0 auto 20px auto; }
+                    .footer { text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 20px; margin-top: 40px; }
+                    @media print { body { padding: 10px; } .box { break-inside: avoid; } }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <div>
+                        <h1 class="logo-text">DOĞANÇAY MOBİLYA</h1>
+                        <p class="sub-text">Özel Tasarım & Üretim ERP Sistem Föyü</p>
+                    </div>
+                    <div class="meta-info">
+                        <b>Tarih:</b> ${new Date().toLocaleDateString('tr-TR')}<br>
+                        <b>Proje Kodu:</b> DM-${Math.floor(100000 + Math.random() * 900000)}<br>
+                        <b>Yetkili:</b> Mustafa Usta
+                    </div>
+                </div>
+
+                <div class="price-box">
+                    <div class="price-title">Sistem Tahmini Proje ve İmalat Bedeli</div>
+                    <div class="price-val">${priceText}</div>
+                    <div class="payment-info">🤝 %40 Ön Ödeme (Kaparo) + Üretim Tamamlandığında Nakit / Havale ile Ödeme Kolaylığı</div>
+                </div>
+
+                ${imgData ? `<div style="text-align: center;"><b style="font-size: 14px; color: #475569; display: block; margin-bottom: 10px;">📐 2D CAD Şematik Tasarım Çizimi</b><img src="${imgData}" class="canvas-img"></div>` : ''}
+
+                <div class="content-grid">
+                    <div class="box">
+                        <h3 class="box-title">Teknik Ölçü ve Yerleşim</h3>
+                        <table>
+                            <tr><td class="label">Dolap Şekli:</td><td class="val">${shapeName}</td></tr>
+                            <tr><td class="label">Genişlik (En):</td><td class="val">${widthVal} cm</td></tr>
+                            <tr><td class="label">Yükseklik (Boy):</td><td class="val">${heightVal} cm</td></tr>
+                            <tr><td class="label">Derinlik:</td><td class="val">${depthVal} cm</td></tr>
+                            <tr><td class="label">İç Bölme Düzeni:</td><td class="val">${designerCabinet.modules.length} Bölme</td></tr>
+                        </table>
+                    </div>
+                    <div class="box">
+                        <h3 class="box-title">Malzeme ve Donanım Seçimleri</h3>
+                        <table>
+                            <tr><td class="label">Gövde & Kapak:</td><td class="val">${designerCabinet.material.toUpperCase()}</td></tr>
+                            <tr><td class="label">Kulp Seçimi:</td><td class="val">${designerCabinet.handle.toUpperCase()}</td></tr>
+                            <tr><td class="label">Ray & Menteşe:</td><td class="val">${designerCabinet.hardware === 'blum' ? 'Lüks Blum Yavaşlatıcılı' : 'Standart Frenli'}</td></tr>
+                            <tr><td class="label">LED Aydınlatma:</td><td class="val">${designerCabinet.led === 'var' ? 'Sensörlü LED Var' : 'Yok'}</td></tr>
+                            <tr><td class="label">Garanti & Montaj:</td><td class="val" style="color:#15803d;">5 Yıl Garanti + Ücretsiz Montaj</td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <b>Doğançay Mobilya</b> • Kaliteli İşçilik, Zamanında Teslimat • <b>İletişim & WhatsApp:</b> 0555 XXX XX XX<br>
+                    *Bu broşür bilgilendirme amaçlıdır. Net ölçü ve kesin fiyat evde yapılacak ücretsiz keşif sonrası kesinleşir.
+                </div>
+                <scr${'ipt'}>
+                    setTimeout(() => { window.print(); }, 600);
+                </scr${'ipt'}>
+            </body>
+            </html>
+        `);
+        printWin.document.close();
     }
 </script>
 </body>
