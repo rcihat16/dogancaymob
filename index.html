@@ -1964,13 +1964,39 @@
             <!-- ================= DOLAP SEKME İÇERİĞİ ================= -->
             <div id="designerTabContentDolap" style="display: flex; flex-direction: column; gap: 15px;">
                 
+                <!-- Dolap Şekli / Yerleşim Biçimi -->
+                <div class="option-group-wrapper">
+                    <span class="option-group-label">Dolap Şekli & Yerleşim Tipi</span>
+                    <div class="segmented-control" id="ctrlShape">
+                        <button type="button" id="optShape_duz" class="active" onclick="selectSegmentedOption('shape', 'duz')">Düz (Tek Duvar)</button>
+                        <button type="button" id="optShape_kose" onclick="selectSegmentedOption('shape', 'kose')">L Köşe (2 Duvar)</button>
+                        <button type="button" id="optShape_u" onclick="selectSegmentedOption('shape', 'u')">U Giyinme Odası</button>
+                    </div>
+                </div>
+
                 <!-- Ölçüler -->
                 <div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px;">
-                        <span style="color: #475569; font-weight: 600;">Dolap Genişliği</span>
+                        <span id="lblWidthTitle" style="color: #475569; font-weight: 600;">Dolap Genişliği (Ana Duvar)</span>
                         <span id="lblDesignWidth" style="color: #0284c7; font-weight: bold; font-family:'Outfit';">200 cm</span>
                     </div>
-                    <input type="range" id="designWidth" min="100" max="300" step="10" value="200" style="width:100%; accent-color:#0284c7;" oninput="updateDesignerCabinet()">
+                    <input type="range" id="designWidth" min="100" max="350" step="10" value="200" style="width:100%; accent-color:#0284c7;" oninput="updateDesignerCabinet()">
+                </div>
+
+                <div id="groupLeftWall" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px;">
+                        <span style="color: #475569; font-weight: 600;">Sol Duvar Genişliği</span>
+                        <span id="lblDesignLeftWidth" style="color: #0284c7; font-weight: bold; font-family:'Outfit';">150 cm</span>
+                    </div>
+                    <input type="range" id="designLeftWidth" min="100" max="300" step="10" value="150" style="width:100%; accent-color:#0284c7;" oninput="updateDesignerCabinet()">
+                </div>
+
+                <div id="groupRightWall" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px;">
+                        <span style="color: #475569; font-weight: 600;">Sağ Duvar Genişliği</span>
+                        <span id="lblDesignRightWidth" style="color: #0284c7; font-weight: bold; font-family:'Outfit';">150 cm</span>
+                    </div>
+                    <input type="range" id="designRightWidth" min="100" max="300" step="10" value="150" style="width:100%; accent-color:#0284c7;" oninput="updateDesignerCabinet()">
                 </div>
                 
                 <div>
@@ -1979,6 +2005,14 @@
                         <span id="lblDesignHeight" style="color: #0284c7; font-weight: bold; font-family:'Outfit';">220 cm</span>
                     </div>
                     <input type="range" id="designHeight" min="180" max="260" step="10" value="220" style="width:100%; accent-color:#0284c7;" oninput="updateDesignerCabinet()">
+                </div>
+                
+                <div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px;">
+                        <span style="color: #475569; font-weight: 600;">Dolap Derinliği</span>
+                        <span id="lblDesignDepth" style="color: #0284c7; font-weight: bold; font-family:'Outfit';">60 cm</span>
+                    </div>
+                    <input type="range" id="designDepth" min="45" max="70" step="5" value="60" style="width:100%; accent-color:#0284c7;" oninput="updateDesignerCabinet()">
                 </div>
                 
                 <!-- Kapak Durumu -->
@@ -1990,13 +2024,26 @@
                     </div>
                 </div>
                 
+                <!-- Kapak Açılma Şekli (Kapaklı ise) -->
+                <div class="option-group-wrapper" id="groupDoorType">
+                    <span class="option-group-label">Kapak Açılma Sistemi</span>
+                    <div class="segmented-control" id="ctrlDoorType">
+                        <button type="button" id="optDoorType_menteseli" class="active" onclick="selectSegmentedOption('doorType', 'menteseli')">Menteşeli</button>
+                        <button type="button" id="optDoorType_rayli" onclick="selectSegmentedOption('doorType', 'rayli')">Raylı / Sürgülü (+1850 ₺)</button>
+                        <button type="button" id="optDoorType_akordiyon" onclick="selectSegmentedOption('doorType', 'akordiyon')">Katlanır</button>
+                    </div>
+                </div>
+                
                 <!-- Kapak Malzemesi (Kapaklı ise) -->
                 <div class="option-group-wrapper" id="groupMaterial">
-                    <span class="option-group-label">Kapak Malzemesi</span>
-                    <div class="segmented-control" id="ctrlMaterial">
-                        <button type="button" id="optMat_lake" class="active" onclick="selectSegmentedOption('material', 'lake')">Lake</button>
-                        <button type="button" id="optMat_mdf" onclick="selectSegmentedOption('material', 'mdf')">MDF Lam</button>
-                        <button type="button" id="optMat_cam" onclick="selectSegmentedOption('material', 'cam')">Alüminyum Cam</button>
+                    <span class="option-group-label">Kapak Malzemesi & Ayna</span>
+                    <div class="segmented-control" id="ctrlMaterial" style="flex-wrap: wrap; gap: 4px;">
+                        <button type="button" id="optMat_lake" class="active" onclick="selectSegmentedOption('material', 'lake')" style="min-width: 30%;">Lake</button>
+                        <button type="button" id="optMat_mdf" onclick="selectSegmentedOption('material', 'mdf')" style="min-width: 30%;">MDF Lam</button>
+                        <button type="button" id="optMat_cam" onclick="selectSegmentedOption('material', 'cam')" style="min-width: 30%;">Alüminyum Cam</button>
+                        <button type="button" id="optMat_ayna" onclick="selectSegmentedOption('material', 'ayna')" style="min-width: 30%;">Boy Aynalı</button>
+                        <button type="button" id="optMat_fume" onclick="selectSegmentedOption('material', 'fume')" style="min-width: 30%;">Reflekte Füme</button>
+                        <button type="button" id="optMat_ahsap" onclick="selectSegmentedOption('material', 'ahsap')" style="min-width: 30%;">Doğal Ahşap</button>
                     </div>
                 </div>
                 
@@ -2007,6 +2054,15 @@
                         <button type="button" id="optHandle_black" class="active" onclick="selectSegmentedOption('handle', 'black')">Siyah</button>
                         <button type="button" id="optHandle_chrome" onclick="selectSegmentedOption('handle', 'chrome')">Krom</button>
                         <button type="button" id="optHandle_gizli" onclick="selectSegmentedOption('handle', 'gizli')">Gizli Bas-Aç</button>
+                    </div>
+                </div>
+                
+                <!-- Menteşe / Ray Kalitesi -->
+                <div class="option-group-wrapper" id="groupHardware">
+                    <span class="option-group-label">Mekanizma & Ray Kalitesi</span>
+                    <div class="segmented-control" id="ctrlHardware">
+                        <button type="button" id="optHardware_standart" class="active" onclick="selectSegmentedOption('hardware', 'standart')">Standart</button>
+                        <button type="button" id="optHardware_blum" onclick="selectSegmentedOption('hardware', 'blum')">Lüks Blum Yavaşlatıcılı (+1500 ₺)</button>
                     </div>
                 </div>
                 
@@ -2022,11 +2078,21 @@
             </div>
             
             <!-- ================= MODÜL SEKME İÇERİĞİ ================= -->
-            <div id="designerTabContentModul" style="display: none; flex-direction: column; gap: 12px;">
+            <div id="designerTabContentModul" style="display: none; flex-direction: column; gap: 15px;">
                 
-                <!-- Bölme Seçimi -->
+                <!-- Duvar Seçimi (L veya U ise) -->
+                <div class="option-group-wrapper" id="groupWallSelect" style="display: none;">
+                    <span class="option-group-label">Düzenlenecek Duvar</span>
+                    <div class="segmented-control" id="ctrlWallSelect">
+                        <button type="button" id="optWall_back" class="active" onclick="selectDesignerWall('back')">Ana / Arka Duvar</button>
+                        <button type="button" id="optWall_left" onclick="selectDesignerWall('left')">Sol Duvar</button>
+                        <button type="button" id="optWall_right" onclick="selectDesignerWall('right')">Sağ Duvar</button>
+                    </div>
+                </div>
+
+                <!-- Hangi Bölmeyi Düzenleyecek -->
                 <div class="option-group-wrapper">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <span class="option-group-label" style="margin:0;">İç Bölme Seçimi</span>
                         <span id="lblTotalSections" style="font-size: 11px; color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-weight:bold;">3 Bölme</span>
                     </div>
@@ -2038,7 +2104,7 @@
                 <!-- Şablon Seçimi Grid -->
                 <div class="option-group-wrapper">
                     <span class="option-group-label">Bölme İç Şablonu</span>
-                    <div class="template-selector-grid">
+                    <div class="template-selector-grid" style="grid-template-columns: repeat(3, 1fr); gap: 8px;">
                         <button type="button" class="template-card active" id="tmpl_shelf" onclick="selectSectionTemplate('shelf')">
                             <div class="mini-sketch" style="display:flex; flex-direction:column; justify-content:space-around; align-items:stretch; padding:4px 0;">
                                 <div class="mini-sketch-shelf-line"></div>
@@ -2065,7 +2131,7 @@
                                 <div class="mini-sketch-drawer-box" style="bottom:12px;"></div>
                                 <div class="mini-sketch-drawer-box" style="bottom:2px;"></div>
                             </div>
-                            <strong style="display:block; font-size:12px; margin-top: 2px;">Çekmeceli Düzen</strong>
+                            <strong style="display:block; font-size:12px; margin-top: 2px;">2 Çekmeceli</strong>
                             <span style="font-size:10.5px; color:#64748b;">2 Çekmece + Askı</span>
                         </button>
                         <button type="button" class="template-card" id="tmpl_longrod" onclick="selectSectionTemplate('longrod')">
@@ -2076,6 +2142,27 @@
                             </div>
                             <strong style="display:block; font-size:12px; margin-top: 2px;">Boy Askı</strong>
                             <span style="font-size:10.5px; color:#64748b;">Sadece Askı</span>
+                        </button>
+                        <button type="button" class="template-card" id="tmpl_drawer4" onclick="selectSectionTemplate('drawer4')">
+                            <div class="mini-sketch" style="display:flex; flex-direction:column; justify-content:flex-end; gap:2px; padding-bottom:4px;">
+                                <div class="mini-sketch-shelf-line" style="top:15%;"></div>
+                                <div class="mini-sketch-drawer-box" style="position:relative; height:6px;"></div>
+                                <div class="mini-sketch-drawer-box" style="position:relative; height:6px;"></div>
+                                <div class="mini-sketch-drawer-box" style="position:relative; height:6px;"></div>
+                                <div class="mini-sketch-drawer-box" style="position:relative; height:6px;"></div>
+                            </div>
+                            <strong style="display:block; font-size:12px; margin-top: 2px;">4 Çekmeceli</strong>
+                            <span style="font-size:10.5px; color:#64748b;">4 Çekmece + Raf</span>
+                        </button>
+                        <button type="button" class="template-card" id="tmpl_doublerod" onclick="selectSectionTemplate('doublerod')">
+                            <div class="mini-sketch">
+                                <div class="mini-sketch-rod-line" style="top:20%;"></div>
+                                <div style="position:absolute; top:22%; left:35%; font-size:11px; line-height:1; user-select:none;">🧥</div>
+                                <div class="mini-sketch-rod-line" style="top:55%;"></div>
+                                <div style="position:absolute; top:57%; left:35%; font-size:11px; line-height:1; user-select:none;">🧥</div>
+                            </div>
+                            <strong style="display:block; font-size:12px; margin-top: 2px;">Çift Askılık</strong>
+                            <span style="font-size:10.5px; color:#64748b;">2 Kat Kısa Askı</span>
                         </button>
                     </div>
                 </div>
@@ -2427,7 +2514,15 @@
 
                         <!-- Mutfak Dolabı Form Alanları -->
                         <div id="formMutfak" class="furniture-form-group" style="display: none;">
-                            <div class="form-row">
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Mutfak Yerleşim Şekli</label>
+                                <select id="k_shape" onchange="hesaplaVeCiz()">
+                                    <option value="duz" selected>Düz Mutfak (Tek Duvar)</option>
+                                    <option value="kose">L-Köşe Mutfak (2 Duvar - 1 Köşe)</option>
+                                    <option value="u">U-Mutfak (3 Duvar - 2 Köşe)</option>
+                                </select>
+                            </div>
+                            <div class="form-row" id="rowMutfakDuz">
                                 <div class="form-group">
                                     <label>Alt Dolap Uzunluğu (Metretül)</label>
                                     <input type="number" id="k_lower_len" value="3.5" step="0.1" oninput="hesaplaVeCiz()">
@@ -2436,6 +2531,38 @@
                                     <label>Üst Dolap Uzunluğu (Metretül)</label>
                                     <input type="number" id="k_upper_len" value="3.5" step="0.1" oninput="hesaplaVeCiz()">
                                 </div>
+                            </div>
+                            <div class="form-row" id="rowMutfakKose" style="display: none;">
+                                <div class="form-group">
+                                    <label>1. Duvar (Sol/Ana Duvar Metretül)</label>
+                                    <input type="number" id="k_wall1_len" value="2.5" step="0.1" oninput="hesaplaVeCiz()">
+                                </div>
+                                <div class="form-group">
+                                    <label>2. Duvar (Sağ/Dönüş Duvarı Metretül)</label>
+                                    <input type="number" id="k_wall2_len" value="2.0" step="0.1" oninput="hesaplaVeCiz()">
+                                </div>
+                            </div>
+                            <div class="form-row" id="rowMutfakU" style="display: none;">
+                                <div class="form-group">
+                                    <label>Sol Duvar (Metretül)</label>
+                                    <input type="number" id="k_u_left" value="2.0" step="0.1" oninput="hesaplaVeCiz()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Arka Duvar (Metretül)</label>
+                                    <input type="number" id="k_u_back" value="3.0" step="0.1" oninput="hesaplaVeCiz()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Sağ Duvar (Metretül)</label>
+                                    <input type="number" id="k_u_right" value="2.0" step="0.1" oninput="hesaplaVeCiz()">
+                                </div>
+                            </div>
+                            <div class="form-group" id="groupCornerMech" style="display: none;">
+                                <label>Köşe Dönüş Çözümü & Donanım Bedeli</label>
+                                <select id="k_corner_mech" onchange="hesaplaVeCiz()">
+                                    <option value="standart" selected>Standart Kör Köşe Rafı (Ücretsiz)</option>
+                                    <option value="lemans">LeMans Döner Köşe Sepeti (+3.500 ₺/köşe)</option>
+                                    <option value="cekmece">Kör Köşe Özel Çekmecesi (+2.000 ₺/köşe)</option>
+                                </select>
                             </div>
                             <div class="form-group">
                                 <label>Dolap Kapak Malzemesi</label>
@@ -3701,7 +3828,15 @@
                 let uh = parseFloat(document.getElementById('u_height').value) || 0;
                 calcM2 = (left + back + right) * uh;
             } else if (type === 'mutfak') {
-                let ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
+                let kShape = document.getElementById('k_shape') ? document.getElementById('k_shape').value : 'duz';
+                let ul = 0;
+                if (kShape === 'kose') {
+                    ul = (parseFloat(document.getElementById('k_wall1_len').value) || 0) + (parseFloat(document.getElementById('k_wall2_len').value) || 0);
+                } else if (kShape === 'u') {
+                    ul = (parseFloat(document.getElementById('k_u_left').value) || 0) + (parseFloat(document.getElementById('k_u_back').value) || 0) + (parseFloat(document.getElementById('k_u_right').value) || 0);
+                } else {
+                    ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
+                }
                 calcM2 = ul * 0.8;
             } else if (type === 'vestiyer') {
                 calcM2 = (parseFloat(document.getElementById('v_width').value) || 0) * (parseFloat(document.getElementById('v_height').value) || 0);
@@ -3902,8 +4037,18 @@
             }
         } 
         else if (type === 'mutfak') {
-            let ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
-            let ll = parseFloat(document.getElementById('k_lower_len').value) || 0;
+            let kShape = document.getElementById('k_shape') ? document.getElementById('k_shape').value : 'duz';
+            let ul = 0, ll = 0;
+            if (kShape === 'kose') {
+                ll = (parseFloat(document.getElementById('k_wall1_len').value) || 0) + (parseFloat(document.getElementById('k_wall2_len').value) || 0);
+                ul = ll;
+            } else if (kShape === 'u') {
+                ll = (parseFloat(document.getElementById('k_u_left').value) || 0) + (parseFloat(document.getElementById('k_u_back').value) || 0) + (parseFloat(document.getElementById('k_u_right').value) || 0);
+                ul = ll;
+            } else {
+                ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
+                ll = parseFloat(document.getElementById('k_lower_len').value) || 0;
+            }
             let drawers = parseInt(document.getElementById('k_drawers').value) || 0;
 
             if (ul > 0) {
@@ -4037,6 +4182,18 @@
         });
         
         return sheets.length;
+    }
+
+    function toggleKitchenShapeInputs() {
+        let kShapeEl = document.getElementById('k_shape');
+        if (!kShapeEl) return;
+        let kShape = kShapeEl.value;
+        if (document.getElementById('rowMutfakDuz')) {
+            document.getElementById('rowMutfakDuz').style.display = (kShape === 'duz') ? 'flex' : 'none';
+            document.getElementById('rowMutfakKose').style.display = (kShape === 'kose') ? 'flex' : 'none';
+            document.getElementById('rowMutfakU').style.display = (kShape === 'u') ? 'flex' : 'none';
+            document.getElementById('groupCornerMech').style.display = (kShape !== 'duz') ? 'block' : 'none';
+        }
     }
 
     // 📐 HESAPLAMA MOTORU VE CAD CANVAS ÇİZİCİ
@@ -4472,8 +4629,24 @@
             drawDimension(ctx, xStart - 12, yStart, xStart - 12, yStart + sH, h.toFixed(2) + " m", true);
         }
         else if(type === 'mutfak') {
-            let ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
-            let ll = parseFloat(document.getElementById('k_lower_len').value) || 0;
+            toggleKitchenShapeInputs();
+            let kShape = document.getElementById('k_shape') ? document.getElementById('k_shape').value : 'duz';
+            let ul = 0, ll = 0;
+            let w1 = 0, w2 = 0;
+            let ul_left = 0, ul_back = 0, ul_right = 0;
+            if (kShape === 'kose') {
+                w1 = parseFloat(document.getElementById('k_wall1_len').value) || 0;
+                w2 = parseFloat(document.getElementById('k_wall2_len').value) || 0;
+                ll = w1 + w2; ul = ll;
+            } else if (kShape === 'u') {
+                ul_left = parseFloat(document.getElementById('k_u_left').value) || 0;
+                ul_back = parseFloat(document.getElementById('k_u_back').value) || 0;
+                ul_right = parseFloat(document.getElementById('k_u_right').value) || 0;
+                ll = ul_left + ul_back + ul_right; ul = ll;
+            } else {
+                ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
+                ll = parseFloat(document.getElementById('k_lower_len').value) || 0;
+            }
             kapakAdet = Math.ceil((ul + ll) * 2); // Approximation of doors
             let drawers = parseInt(document.getElementById('k_drawers').value) || 0;
             let hinges = parseInt(document.getElementById('k_hinges').value) || 0;
@@ -4482,6 +4655,7 @@
             rayKey = document.getElementById('k_ray').value;
             let hingeKey = document.getElementById('k_hinge_type').value;
             let countertop = document.getElementById('k_countertop').value;
+            let cornerMech = (document.getElementById('k_corner_mech') && kShape !== 'duz') ? document.getElementById('k_corner_mech').value : 'yok';
 
             // Calculations
             let ustM2 = ul * 0.8;
@@ -4493,15 +4667,56 @@
             cekmeceTutar = drawers * dynamicPrices[rayKey];
             menteseTutar = hinges * dynamicPrices[hingeKey];
             kesimGideri = m2 * (dynamicPrices.kesim_m2 || 350);
-            montajTutar = dynamicPrices.montaj;
+            montajTutar = dynamicPrices.montaj * (kShape !== 'duz' ? 1.4 : 1.0);
 
             if(countertop === 'laminat') ekstralarTutar = ll * (dynamicPrices.tezgah_laminat || 1500);
             else if(countertop === 'ahsap') ekstralarTutar = ll * (dynamicPrices.tezgah_ahsap || 3000);
             else if(countertop === 'granit') ekstralarTutar = ll * (dynamicPrices.tezgah_granit || 5000);
             else if(countertop === 'cimstone') ekstralarTutar = ll * (dynamicPrices.tezgah_cimstone || 7500);
 
-            // DRAW KITCHEN (FRONT VIEW)
-            let maxLen = Math.max(ul, ll);
+            if (cornerMech === 'lemans') ekstralarTutar += 3500;
+            else if (cornerMech === 'cekmece') ekstralarTutar += 2000;
+
+            // DRAW KITCHEN (FRONT VIEW / UNFOLDED BLUEPRINT)
+            if (kShape === 'kose') {
+                let wTotal = ll; // w1 + w2
+                let scale = 250 / (wTotal || 1);
+                let sW1 = w1 * scale;
+                let sW2 = w2 * scale;
+                let xStart = (canvas.width - (sW1 + sW2)) / 2;
+
+                drawKitchenWallSegment(ctx, xStart, sW1, "1. Duvar: " + w1.toFixed(2) + "m", matKey, countertop, true, previewMode);
+                drawKitchenWallSegment(ctx, xStart + sW1, sW2, "2. Duvar: " + w2.toFixed(2) + "m", matKey, countertop, false, previewMode);
+
+                // Draw Corner Separator
+                ctx.strokeStyle = previewMode === 'lux' ? "rgba(2, 132, 199, 0.8)" : "rgba(2, 132, 199, 0.5)";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(xStart + sW1, 55); ctx.lineTo(xStart + sW1, 225); ctx.stroke();
+                ctx.setLineDash([]);
+                drawDimension(ctx, xStart, 235, xStart + sW1 + sW2, 235, "L-Mutfak Toplam: " + wTotal.toFixed(2) + " m", false);
+            } else if (kShape === 'u') {
+                let wTotal = ll; // ul_left + ul_back + ul_right
+                let scale = 250 / (wTotal || 1);
+                let sLeft = ul_left * scale;
+                let sBack = ul_back * scale;
+                let sRight = ul_right * scale;
+                let xStart = (canvas.width - (sLeft + sBack + sRight)) / 2;
+
+                drawKitchenWallSegment(ctx, xStart, sLeft, "Sol: " + ul_left.toFixed(2) + "m", matKey, countertop, false, previewMode);
+                drawKitchenWallSegment(ctx, xStart + sLeft, sBack, "Arka: " + ul_back.toFixed(2) + "m", matKey, countertop, true, previewMode);
+                drawKitchenWallSegment(ctx, xStart + sLeft + sBack, sRight, "Sağ: " + ul_right.toFixed(2) + "m", matKey, countertop, false, previewMode);
+
+                // Draw Corner Separators
+                ctx.strokeStyle = previewMode === 'lux' ? "rgba(2, 132, 199, 0.8)" : "rgba(2, 132, 199, 0.5)";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(xStart + sLeft, 55); ctx.lineTo(xStart + sLeft, 225); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(xStart + sLeft + sBack, 55); ctx.lineTo(xStart + sLeft + sBack, 225); ctx.stroke();
+                ctx.setLineDash([]);
+                drawDimension(ctx, xStart, 235, xStart + sLeft + sBack + sRight, 235, "U-Mutfak Toplam: " + wTotal.toFixed(2) + " m", false);
+            } else {
+                let maxLen = Math.max(ul, ll);
             let scale = 250 / maxLen;
             let sU = ul * scale;
             let sL = ll * scale;
@@ -4637,6 +4852,7 @@
             // Dimension labels
             drawDimension(ctx, xStartU, 45, xStartU + sU, 45, "Üst: " + ul.toFixed(2) + " m", false);
             drawDimension(ctx, xStartL, 235, xStartL + sL, 235, "Alt: " + ll.toFixed(2) + " m", false);
+            }
         }
         else if(type === 'vestiyer') {
             let w = parseFloat(document.getElementById('v_width').value) || 0;
@@ -5016,7 +5232,15 @@
             // Override arkalikTutar
             let arkalikM2 = m2;
             if (type === 'mutfak') {
-                let ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
+                let kShape = document.getElementById('k_shape') ? document.getElementById('k_shape').value : 'duz';
+                let ul = 0;
+                if (kShape === 'kose') {
+                    ul = (parseFloat(document.getElementById('k_wall1_len').value) || 0) + (parseFloat(document.getElementById('k_wall2_len').value) || 0);
+                } else if (kShape === 'u') {
+                    ul = (parseFloat(document.getElementById('k_u_left').value) || 0) + (parseFloat(document.getElementById('k_u_back').value) || 0) + (parseFloat(document.getElementById('k_u_right').value) || 0);
+                } else {
+                    ul = parseFloat(document.getElementById('k_upper_len').value) || 0;
+                }
                 arkalikM2 = ul * 0.8;
             }
             arkalikSheetCount = Math.ceil(arkalikM2 / sheetArea);
@@ -5196,6 +5420,117 @@
         ctx.font = "bold 9px Inter";
         ctx.textAlign = "center";
         ctx.fillText(label, x + w/2, y + h - 6);
+    }
+
+    // Helper to draw a single wall segment in L/U Kitchen
+    function drawKitchenWallSegment(ctx, xStart, sLen, wallTitle, matKey, countertop, drawFaucet, previewMode) {
+        if (sLen <= 0) return;
+        
+        // 1. Backsplash Tiles Area
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(xStart, 110, sLen, 40);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 0.5;
+        for(let tx = xStart; tx < xStart + sLen; tx += 15) {
+            ctx.strokeRect(tx, 110, 15, 40);
+        }
+
+        // 2. Upper Cabinet
+        fillMaterialTexture(ctx, xStart, 60, sLen, 50, matKey);
+        ctx.strokeStyle = previewMode === 'lux' ? (matKey === 'lake' ? '#cbd5e1' : '#78350f') : "#e2e8f0";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(xStart, 60, sLen, 50);
+        
+        // Upper door division lines (approx 60cm doors)
+        let uDoorsCount = Math.max(1, Math.round(sLen / 30));
+        let uDoorW = sLen / uDoorsCount;
+        ctx.strokeStyle = previewMode === 'lux' ? (matKey === 'lake' ? '#cbd5e1' : '#78350f') : "#475569";
+        ctx.lineWidth = 1;
+        for(let i = 0; i < uDoorsCount; i++) {
+            let dx = xStart + (i*uDoorW);
+            if (i > 0) {
+                ctx.beginPath(); ctx.moveTo(dx, 60); ctx.lineTo(dx, 110); ctx.stroke();
+            }
+            if (previewMode === 'lux') {
+                fillMaterialTexture(ctx, dx + 1, 61, uDoorW - 2, 48, matKey);
+                let handleX = dx + (uDoorW / 2);
+                let handleY = 100;
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath(); ctx.arc(handleX, handleY, 2, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#ca8a04';
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+            }
+        }
+
+        // 3. Countertop Slab
+        if (countertop !== 'yok') {
+            if (previewMode === 'lux') {
+                let ctColorsGrad = ctx.createLinearGradient(xStart - 2, 150, xStart - 2, 158);
+                if (countertop === 'laminat') { ctColorsGrad.addColorStop(0, '#cbd5e1'); ctColorsGrad.addColorStop(1, '#64748b'); }
+                else if (countertop === 'ahsap') { ctColorsGrad.addColorStop(0, '#fbbf24'); ctColorsGrad.addColorStop(1, '#b45309'); }
+                else if (countertop === 'granit') { ctColorsGrad.addColorStop(0, '#4b5563'); ctColorsGrad.addColorStop(1, '#1f2937'); }
+                else if (countertop === 'cimstone') { ctColorsGrad.addColorStop(0, '#ffffff'); ctColorsGrad.addColorStop(1, '#cbd5e1'); }
+                ctx.fillStyle = ctColorsGrad;
+                ctx.fillRect(xStart - 2, 150, sLen + 4, 8);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(xStart - 2, 150.5); ctx.lineTo(xStart + sLen + 2, 150.5); ctx.stroke();
+            } else {
+                let ctColors = { laminat: '#94a3b8', ahsap: '#d97706', granit: '#4b5563', cimstone: '#e2e8f0' };
+                ctx.fillStyle = ctColors[countertop] || '#64748b';
+                ctx.fillRect(xStart - 2, 150, sLen + 4, 8);
+                ctx.strokeStyle = "#fff";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(xStart - 2, 150, sLen + 4, 8);
+            }
+        }
+
+        // 4. Lower Cabinet
+        fillMaterialTexture(ctx, xStart, 158, sLen, 60, matKey);
+        ctx.strokeStyle = previewMode === 'lux' ? (matKey === 'lake' ? '#cbd5e1' : '#78350f') : "#e2e8f0";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(xStart, 158, sLen, 60);
+        
+        // Lower doors divisions
+        let lDoorsCount = Math.max(1, Math.round(sLen / 30));
+        let lDoorW = sLen / lDoorsCount;
+        ctx.strokeStyle = previewMode === 'lux' ? (matKey === 'lake' ? '#cbd5e1' : '#78350f') : "#475569";
+        for(let i = 0; i < lDoorsCount; i++) {
+            let dx = xStart + (i*lDoorW);
+            if (i > 0) {
+                ctx.beginPath(); ctx.moveTo(dx, 158); ctx.lineTo(dx, 218); ctx.stroke();
+            }
+            if (previewMode === 'lux') {
+                fillMaterialTexture(ctx, dx + 1, 159, lDoorW - 2, 58, matKey);
+                let handleX = dx + (lDoorW / 2);
+                let handleY = 168;
+                ctx.fillStyle = '#b45309';
+                ctx.fillRect(handleX - 1.5, handleY, 3, 10);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(handleX - 0.5, handleY, 1, 10);
+            }
+        }
+
+        // Draw sink faucet if countertop is set and drawFaucet is true
+        if(countertop !== 'yok' && sLen > 40 && drawFaucet) {
+            let fX = xStart + (sLen/2);
+            if (previewMode === 'lux') {
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 3.5;
+                ctx.beginPath(); ctx.moveTo(fX, 150); ctx.lineTo(fX, 138); ctx.arc(fX - 4, 138, 4, 0, Math.PI, true); ctx.stroke();
+                ctx.strokeStyle = "#94a3b8";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.moveTo(fX - 1, 145); ctx.lineTo(fX + 3, 143); ctx.stroke();
+            } else {
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(fX, 150); ctx.lineTo(fX, 138); ctx.arc(fX - 4, 138, 4, 0, Math.PI, true); ctx.stroke();
+            }
+        }
+
+        // Dimension label
+        drawDimension(ctx, xStart, 45, xStart + sLen, 45, wallTitle, false);
     }
 
     // ☁️ BULUT VERİ HAVUZUNA YENİ TEKLİF KAYDET
@@ -7241,737 +7576,649 @@
             tarih: formattedDate
         });
         
-        let totalAlinan = odemeler.reduce((sum, item) => sum + parseFloat(item.tutar || 0), 0);
-        let totalNum = activePaymentDocData.toplamNum || 0;
-        let kalan = totalNum - totalAlinan;
-        
-        db.collection("ortak_teklifler").doc(activePaymentDocId).update({
-            odemeler: odemeler,
-            kaparoNum: totalAlinan,
-            kalanNum: kalan,
-            kaparo: totalAlinan.toLocaleString('tr-TR') + " ₺",
-            kalan: kalan.toLocaleString('tr-TR') + " ₺"
-        }).then(() => {
-            alert("Ödeme kaydı başarıyla eklendi!");
-            openPaymentModal(activePaymentDocId);
-        }).catch(err => {
-            alert("Ödeme kaydedilirken hata oluştu: " + err.message);
-        });
-    }
-
-    function deletePayment(idx) {
-        if (!confirm("Seçtiğiniz ödeme kaydını silmek istediğinize emin misiniz?")) return;
-        
-        let odemeler = activePaymentDocData.odemeler || [];
-        if (odemeler.length === 0 && (activePaymentDocData.kaparoNum || 0) > 0) {
-            odemeler = [{
-                tutar: activePaymentDocData.kaparoNum,
-                aciklama: "İlk Kaparo",
-                tarih: activePaymentDocData.tarih || new Date().toLocaleDateString('tr-TR')
-            }];
-        }
-        
-        odemeler.splice(idx, 1);
-        
-        let totalAlinan = odemeler.reduce((sum, item) => sum + parseFloat(item.tutar || 0), 0);
-        let totalNum = activePaymentDocData.toplamNum || 0;
-        let kalan = totalNum - totalAlinan;
-        
-        db.collection("ortak_teklifler").doc(activePaymentDocId).update({
-            odemeler: odemeler,
-            kaparoNum: totalAlinan,
-            kalanNum: kalan,
-            kaparo: totalAlinan.toLocaleString('tr-TR') + " ₺",
-            kalan: kalan.toLocaleString('tr-TR') + " ₺"
-        }).then(() => {
-            alert("Ödeme kaydı silindi!");
-            openPaymentModal(activePaymentDocId);
-        }).catch(err => {
-            alert("Ödeme silinirken hata oluştu: " + err.message);
-        });
-    }
-
-    // =========================================================================
-    // 🎨 ETKİLEŞİMLİ MÜŞTERİ DOLAP TASARIM SİHİRBAZI (KENDİN TASARLA) MANTIĞI
-    // =========================================================================
-    
-    // =========================================================================
-    // 🎨 ETKİLEŞİMLİ MÜŞTERİ DOLAP TASARIM SİHİRBAZI (KENDİN TASARLA) MANTIĞI
-    // =========================================================================
-    
-    let designerCabinet = {
-        width: 200,
-        height: 220,
-        material: 'lake',
-        handle: 'black',
-        hasDoors: 'yes',
-        led: 'yok',
-        modules: ['shelf', 'rod', 'drawer'],
-        activeModuleIdx: 0,
-        doorsOpen: false
-    };
-    
-    let designerActiveTab = 'dolap';
-    let showDesignerRulers = true;
-    let showDesignerSilhouette = true;
-
-    function initDesignerCabinet() {
-        designerCabinet = {
+        let designerCabinet = {
+            shape: 'duz', // duz, kose, u
+            activeWall: 'back', // back, left, right
             width: 200,
+            leftWidth: 150,
+            rightWidth: 150,
             height: 220,
+            depth: 60,
             material: 'lake',
             handle: 'black',
             hasDoors: 'yes',
+            doorType: 'menteseli',
+            hardware: 'standart',
             led: 'yok',
             modules: ['shelf', 'rod', 'drawer'],
+            leftModules: ['shelf', 'rod'],
+            rightModules: ['rod', 'shelf'],
             activeModuleIdx: 0,
             doorsOpen: false
         };
         
-        // Reset HTML range inputs
-        document.getElementById('designWidth').value = 200;
-        document.getElementById('designHeight').value = 220;
-        
-        // Reset state variables
-        designerActiveTab = 'dolap';
-        showDesignerRulers = true;
-        showDesignerSilhouette = true;
-        
-        // Sync segmented controls
-        switchDesignerTab('dolap');
-        selectSegmentedOption('hasDoors', 'yes');
-        selectSegmentedOption('material', 'lake');
-        selectSegmentedOption('handle', 'black');
-        selectSegmentedOption('led', 'yok');
-        
-        // Sync float button classes
-        let btnDoors = document.getElementById('btnFloatDoors');
-        let btnRulers = document.getElementById('btnFloatRulers');
-        let btnSil = document.getElementById('btnFloatSilhouette');
-        
-        if(btnDoors) {
-            btnDoors.classList.remove('active');
-            btnDoors.innerHTML = "🚪";
-            btnDoors.style.display = "flex";
-        }
-        if(btnRulers) btnRulers.classList.add('active');
-        if(btnSil) btnSil.classList.add('active');
-        
-        updateDesignerCabinet();
-    }
-    
-    function switchDesignerTab(tab) {
-        designerActiveTab = tab;
-        document.getElementById('tabDesignDolap').classList.toggle('active', tab === 'dolap');
-        document.getElementById('tabDesignModul').classList.toggle('active', tab === 'modul');
-        document.getElementById('designerTabContentDolap').style.display = tab === 'dolap' ? 'flex' : 'none';
-        document.getElementById('designerTabContentModul').style.display = tab === 'modul' ? 'flex' : 'none';
-    }
-    
-    function selectSegmentedOption(key, value) {
-        designerCabinet[key] = value;
-        
-        // Sync active class on buttons
-        if (key === 'hasDoors') {
-            document.getElementById('optDoors_yes').classList.toggle('active', value === 'yes');
-            document.getElementById('optDoors_no').classList.toggle('active', value === 'no');
-            
-            // Toggle sub-options visibility
-            document.getElementById('groupMaterial').style.display = value === 'yes' ? 'block' : 'none';
-            
-            // Toggle handles (cam has integrated design or hidden bas-ac doesn't need handle selection sometimes, but let's follow logic)
-            document.getElementById('groupHandle').style.display = (value === 'yes' && designerCabinet.material !== 'cam') ? 'block' : 'none';
-            
-            let btnDoors = document.getElementById('btnFloatDoors');
-            if (value === 'no') {
-                designerCabinet.doorsOpen = true; // force open if no doors
-                if (btnDoors) btnDoors.style.display = 'none';
-            } else {
-                designerCabinet.doorsOpen = false; // default close when door added
-                if (btnDoors) {
-                    btnDoors.style.display = 'flex';
-                    btnDoors.classList.remove('active');
-                }
-            }
-        } else if (key === 'material') {
-            document.getElementById('optMat_lake').classList.toggle('active', value === 'lake');
-            document.getElementById('optMat_mdf').classList.toggle('active', value === 'mdf');
-            document.getElementById('optMat_cam').classList.toggle('active', value === 'cam');
-            
-            // Show handle group unless material is aluminum cam (glass)
-            document.getElementById('groupHandle').style.display = (designerCabinet.hasDoors === 'yes' && value !== 'cam') ? 'block' : 'none';
-        } else if (key === 'handle') {
-            document.getElementById('optHandle_black').classList.toggle('active', value === 'black');
-            document.getElementById('optHandle_chrome').classList.toggle('active', value === 'chrome');
-            document.getElementById('optHandle_gizli').classList.toggle('active', value === 'gizli');
-        } else if (key === 'led') {
-            document.getElementById('optLed_yok').classList.toggle('active', value === 'yok');
-            document.getElementById('optLed_var').classList.toggle('active', value === 'var');
-        }
-        
-        updateDesignerCabinet();
-    }
-    
-    function toggleDesignerDoors() {
-        designerCabinet.doorsOpen = !designerCabinet.doorsOpen;
-        let btn = document.getElementById('btnFloatDoors');
-        if (btn) {
-            btn.classList.toggle('active', designerCabinet.doorsOpen);
-        }
-        drawSelfDesignerCabinet();
-    }
-    
-    function toggleDesignerRulers() {
-        showDesignerRulers = !showDesignerRulers;
-        let btn = document.getElementById('btnFloatRulers');
-        if (btn) btn.classList.toggle('active', showDesignerRulers);
-        drawSelfDesignerCabinet();
-    }
-    
-    function toggleDesignerSilhouette() {
-        showDesignerSilhouette = !showDesignerSilhouette;
-        let btn = document.getElementById('btnFloatSilhouette');
-        if (btn) btn.classList.toggle('active', showDesignerSilhouette);
-        drawSelfDesignerCabinet();
-    }
+        let designerActiveTab = 'dolap';
+        let showDesignerRulers = true;
+        let showDesignerSilhouette = true;
 
-    function updateDesignerCabinet() {
-        let widthInput = parseInt(document.getElementById('designWidth').value) || 200;
-        let heightInput = parseInt(document.getElementById('designHeight').value) || 220;
-        
-        designerCabinet.width = widthInput;
-        designerCabinet.height = heightInput;
-        
-        // Update Labels
-        document.getElementById('lblDesignWidth').innerText = widthInput + " cm";
-        document.getElementById('lblDesignHeight').innerText = heightInput + " cm";
-        
-        // Calculate appropriate section count based on width:
-        // 100-150cm -> 2 modules
-        // 151-220cm -> 3 modules
-        // 221-300cm -> 4 modules
-        let requiredSections = 3;
-        if (widthInput <= 150) {
-            requiredSections = 2;
-        } else if (widthInput <= 220) {
-            requiredSections = 3;
-        } else {
-            requiredSections = 4;
+        function initDesignerCabinet() {
+            designerCabinet = {
+                shape: 'duz',
+                activeWall: 'back',
+                width: 200,
+                leftWidth: 150,
+                rightWidth: 150,
+                height: 220,
+                depth: 60,
+                material: 'lake',
+                handle: 'black',
+                hasDoors: 'yes',
+                doorType: 'menteseli',
+                hardware: 'standart',
+                led: 'yok',
+                modules: ['shelf', 'rod', 'drawer'],
+                leftModules: ['shelf', 'rod'],
+                rightModules: ['rod', 'shelf'],
+                activeModuleIdx: 0,
+                doorsOpen: false
+            };
+            
+            // Reset HTML range inputs
+            document.getElementById('designWidth').value = 200;
+            if(document.getElementById('designLeftWidth')) document.getElementById('designLeftWidth').value = 150;
+            if(document.getElementById('designRightWidth')) document.getElementById('designRightWidth').value = 150;
+            document.getElementById('designHeight').value = 220;
+            if(document.getElementById('designDepth')) document.getElementById('designDepth').value = 60;
+            
+            // Reset state variables
+            designerActiveTab = 'dolap';
+            showDesignerRulers = true;
+            showDesignerSilhouette = true;
+            
+            // Sync segmented controls
+            switchDesignerTab('dolap');
+            selectSegmentedOption('shape', 'duz');
+            selectSegmentedOption('hasDoors', 'yes');
+            selectSegmentedOption('doorType', 'menteseli');
+            selectSegmentedOption('material', 'lake');
+            selectSegmentedOption('handle', 'black');
+            selectSegmentedOption('hardware', 'standart');
+            selectSegmentedOption('led', 'yok');
+            
+            // Sync float button classes
+            let btnDoors = document.getElementById('btnFloatDoors');
+            let btnRulers = document.getElementById('btnFloatRulers');
+            let btnSil = document.getElementById('btnFloatSilhouette');
+            
+            if(btnDoors) {
+                btnDoors.classList.remove('active');
+                btnDoors.innerHTML = "🚪";
+                btnDoors.style.display = "flex";
+            }
+            if(btnRulers) btnRulers.classList.add('active');
+            if(btnSil) btnSil.classList.add('active');
+            
+            updateDesignerCabinet();
         }
         
-        document.getElementById('lblTotalSections').innerText = requiredSections + " Bölme";
-        
-        // Re-adjust modules array size
-        let currentSections = designerCabinet.modules.length;
-        if (currentSections !== requiredSections) {
-            if (requiredSections > currentSections) {
-                // Add default modules
-                for (let i = currentSections; i < requiredSections; i++) {
-                    let defaultType = i % 2 === 0 ? 'shelf' : 'rod';
-                    if (i === 2 && requiredSections >= 3) defaultType = 'drawer';
-                    designerCabinet.modules.push(defaultType);
+        function selectSegmentedOption(key, value) {
+            designerCabinet[key] = value;
+            
+            // Sync active class on buttons
+            if (key === 'shape') {
+                ['duz', 'kose', 'u'].forEach(s => {
+                    let el = document.getElementById('optShape_' + s);
+                    if (el) el.classList.toggle('active', value === s);
+                });
+                let leftEl = document.getElementById('groupLeftWall');
+                let rightEl = document.getElementById('groupRightWall');
+                let wallSelEl = document.getElementById('groupWallSelect');
+                let titleEl = document.getElementById('lblWidthTitle');
+                
+                if (value === 'duz') {
+                    if (leftEl) leftEl.style.display = 'none';
+                    if (rightEl) rightEl.style.display = 'none';
+                    if (wallSelEl) wallSelEl.style.display = 'none';
+                    if (titleEl) titleEl.innerText = 'Dolap Genişliği';
+                    selectDesignerWall('back');
+                } else if (value === 'kose') {
+                    if (leftEl) leftEl.style.display = 'block';
+                    if (rightEl) rightEl.style.display = 'none';
+                    if (wallSelEl) wallSelEl.style.display = 'block';
+                    if (titleEl) titleEl.innerText = 'Ana / Sağ Duvar Genişliği';
+                    if (document.getElementById('optWall_right')) document.getElementById('optWall_right').style.display = 'none';
+                    if (designerCabinet.activeWall === 'right') selectDesignerWall('back');
+                } else if (value === 'u') {
+                    if (leftEl) leftEl.style.display = 'block';
+                    if (rightEl) rightEl.style.display = 'block';
+                    if (wallSelEl) wallSelEl.style.display = 'block';
+                    if (titleEl) titleEl.innerText = 'Arka / Ana Duvar Genişliği';
+                    if (document.getElementById('optWall_right')) document.getElementById('optWall_right').style.display = 'inline-block';
                 }
-            } else {
-                // Trim modules
-                designerCabinet.modules = designerCabinet.modules.slice(0, requiredSections);
+            } else if (key === 'hasDoors') {
+                document.getElementById('optDoors_yes').classList.toggle('active', value === 'yes');
+                document.getElementById('optDoors_no').classList.toggle('active', value === 'no');
+                
+                // Toggle sub-options visibility
+                if(document.getElementById('groupDoorType')) document.getElementById('groupDoorType').style.display = value === 'yes' ? 'block' : 'none';
+                if(document.getElementById('groupMaterial')) document.getElementById('groupMaterial').style.display = value === 'yes' ? 'block' : 'none';
+                
+                // Toggle handles (cam/fume has integrated design or hidden bas-ac doesn't need handle selection sometimes)
+                if(document.getElementById('groupHandle')) document.getElementById('groupHandle').style.display = (value === 'yes' && designerCabinet.material !== 'cam' && designerCabinet.material !== 'fume') ? 'block' : 'none';
+                
+                let btnDoors = document.getElementById('btnFloatDoors');
+                if (value === 'no') {
+                    designerCabinet.doorsOpen = true; // force open if no doors
+                    if (btnDoors) btnDoors.style.display = 'none';
+                } else {
+                    designerCabinet.doorsOpen = false; // default close when door added
+                    if (btnDoors) {
+                        btnDoors.style.display = 'flex';
+                        btnDoors.classList.remove('active');
+                    }
+                }
+            } else if (key === 'doorType') {
+                ['menteseli', 'rayli', 'akordiyon'].forEach(dt => {
+                    let el = document.getElementById('optDoorType_' + dt);
+                    if (el) el.classList.toggle('active', value === dt);
+                });
+            } else if (key === 'material') {
+                ['lake', 'mdf', 'cam', 'ayna', 'fume', 'ahsap'].forEach(m => {
+                    let el = document.getElementById('optMat_' + m);
+                    if (el) el.classList.toggle('active', value === m);
+                });
+                
+                // Show handle group unless material is aluminum cam or fume
+                if(document.getElementById('groupHandle')) document.getElementById('groupHandle').style.display = (designerCabinet.hasDoors === 'yes' && value !== 'cam' && value !== 'fume') ? 'block' : 'none';
+            } else if (key === 'handle') {
+                document.getElementById('optHandle_black').classList.toggle('active', value === 'black');
+                document.getElementById('optHandle_chrome').classList.toggle('active', value === 'chrome');
+                document.getElementById('optHandle_gizli').classList.toggle('active', value === 'gizli');
+            } else if (key === 'hardware') {
+                ['standart', 'blum'].forEach(hw => {
+                    let el = document.getElementById('optHardware_' + hw);
+                    if (el) el.classList.toggle('active', value === hw);
+                });
+            } else if (key === 'led') {
+                document.getElementById('optLed_yok').classList.toggle('active', value === 'yok');
+                document.getElementById('optLed_var').classList.toggle('active', value === 'var');
             }
-            // Ensure activeModuleIdx is within bounds
-            if (designerCabinet.activeModuleIdx >= requiredSections) {
+            
+            updateDesignerCabinet();
+        }
+        
+        function selectDesignerWall(wall) {
+            designerCabinet.activeWall = wall;
+            ['back', 'left', 'right'].forEach(w => {
+                let el = document.getElementById('optWall_' + w);
+                if (el) el.classList.toggle('active', wall === w);
+            });
+            designerCabinet.activeModuleIdx = 0;
+            updateDesignerCabinet();
+        }
+        
+        function toggleDesignerDoors() {
+            designerCabinet.doorsOpen = !designerCabinet.doorsOpen;
+            let btn = document.getElementById('btnFloatDoors');
+            if (btn) {
+                btn.classList.toggle('active', designerCabinet.doorsOpen);
+            }
+            drawSelfDesignerCabinet();
+        }
+        
+        function updateDesignerCabinet() {
+            let widthInput = parseInt(document.getElementById('designWidth').value) || 200;
+            let leftWidthInput = document.getElementById('designLeftWidth') ? (parseInt(document.getElementById('designLeftWidth').value) || 150) : 150;
+            let rightWidthInput = document.getElementById('designRightWidth') ? (parseInt(document.getElementById('designRightWidth').value) || 150) : 150;
+            let heightInput = parseInt(document.getElementById('designHeight').value) || 220;
+            let depthInput = document.getElementById('designDepth') ? (parseInt(document.getElementById('designDepth').value) || 60) : 60;
+            
+            designerCabinet.width = widthInput;
+            designerCabinet.leftWidth = leftWidthInput;
+            designerCabinet.rightWidth = rightWidthInput;
+            designerCabinet.height = heightInput;
+            designerCabinet.depth = depthInput;
+            
+            // Update Labels
+            document.getElementById('lblDesignWidth').innerText = widthInput + " cm";
+            if(document.getElementById('lblDesignLeftWidth')) document.getElementById('lblDesignLeftWidth').innerText = leftWidthInput + " cm";
+            if(document.getElementById('lblDesignRightWidth')) document.getElementById('lblDesignRightWidth').innerText = rightWidthInput + " cm";
+            document.getElementById('lblDesignHeight').innerText = heightInput + " cm";
+            if(document.getElementById('lblDesignDepth')) document.getElementById('lblDesignDepth').innerText = depthInput + " cm";
+            
+            // Helper to adjust module array length
+            function adjustModulesArr(arr, w) {
+                let reqSec = w <= 150 ? 2 : (w <= 220 ? 3 : 4);
+                let curr = arr.length;
+                if (curr !== reqSec) {
+                    if (reqSec > curr) {
+                        for (let i = curr; i < reqSec; i++) {
+                            let def = i % 2 === 0 ? 'shelf' : 'rod';
+                            if (i === 2 && reqSec >= 3) def = 'drawer';
+                            arr.push(def);
+                        }
+                    } else {
+                        arr.splice(reqSec);
+                    }
+                }
+                return reqSec;
+            }
+            
+            let backSec = adjustModulesArr(designerCabinet.modules, widthInput);
+            let leftSec = adjustModulesArr(designerCabinet.leftModules, leftWidthInput);
+            let rightSec = adjustModulesArr(designerCabinet.rightModules, rightWidthInput);
+            
+            // Determine which wall is active for editing in tab
+            let targetArr = designerCabinet.modules;
+            let targetSec = backSec;
+            if (designerCabinet.shape !== 'duz' && designerCabinet.activeWall === 'left') {
+                targetArr = designerCabinet.leftModules;
+                targetSec = leftSec;
+            } else if (designerCabinet.shape === 'u' && designerCabinet.activeWall === 'right') {
+                targetArr = designerCabinet.rightModules;
+                targetSec = rightSec;
+            }
+            
+            if (designerCabinet.activeModuleIdx >= targetSec) {
                 designerCabinet.activeModuleIdx = 0;
             }
-        }
-        
-        // Render section tabs as segmented pills
-        let tabsContainer = document.getElementById('designerSectionTabs');
-        if (tabsContainer) {
-            tabsContainer.innerHTML = '';
-            for (let i = 0; i < requiredSections; i++) {
-                let btn = document.createElement('button');
-                btn.type = 'button';
-                btn.style.flex = '1';
-                btn.style.border = 'none';
-                btn.style.background = 'transparent';
-                btn.style.padding = '6px 8px';
-                btn.style.fontSize = '12px';
-                btn.style.fontWeight = '600';
-                btn.style.borderRadius = '9999px';
-                btn.style.cursor = 'pointer';
-                btn.style.transition = 'all 0.2s';
-                
-                if (i === designerCabinet.activeModuleIdx) {
-                    btn.style.backgroundColor = '#ffffff';
-                    btn.style.color = '#0284c7';
-                    btn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
-                } else {
-                    btn.style.color = '#475569';
-                }
-                
-                btn.innerText = 'Bölme ' + (i + 1);
-                btn.onclick = (function(idx) {
-                    return function() { selectDesignerModule(idx); };
-                })(i);
-                tabsContainer.appendChild(btn);
-            }
-        }
-        
-        // Highlight active template card
-        let activeTemplate = designerCabinet.modules[designerCabinet.activeModuleIdx];
-        let templates = ['shelf', 'rod', 'drawer', 'longrod'];
-        templates.forEach(t => {
-            let el = document.getElementById('tmpl_' + t);
-            if (el) {
-                if (t === activeTemplate) {
-                    el.classList.add('active');
-                } else {
-                    el.classList.remove('active');
-                }
-            }
-        });
-        
-        // Total pricing math
-        let w = widthInput / 100;
-        let h = heightInput / 100;
-        let m2 = w * h;
-        
-        let matKey = designerCabinet.hasDoors === 'no' ? 'kapaksiz' : designerCabinet.material;
-        let basePrice = dynamicPrices[matKey] || 3200;
-        let dolapTutar = m2 * basePrice;
-        let arkalikTutar = m2 * (dynamicPrices.ark4 || 450);
-        let montajTutar = dynamicPrices.montaj || 3500;
-        
-        let totalDrawers = designerCabinet.modules.filter(m => m === 'drawer').length * 2;
-        let cekmeceTutar = totalDrawers * (dynamicPrices.r_tandem || 950);
-        
-        let totalHinges = designerCabinet.hasDoors === 'yes' ? requiredSections * 4 : 0;
-        let menteseTutar = totalHinges * (dynamicPrices.samet || 80);
-        
-        let ledTutar = designerCabinet.led === 'var' ? 2500 : 0;
-        
-        let totalEstimatedPrice = Math.round(dolapTutar + arkalikTutar + montajTutar + cekmeceTutar + menteseTutar + ledTutar);
-        
-        document.getElementById('designTotalPrice').innerText = totalEstimatedPrice.toLocaleString('tr-TR') + " ₺";
-        
-        drawSelfDesignerCabinet();
-    }
-
-    function selectDesignerModule(idx) {
-        designerCabinet.activeModuleIdx = idx;
-        updateDesignerCabinet();
-    }
-
-    function selectSectionTemplate(templateType) {
-        designerCabinet.modules[designerCabinet.activeModuleIdx] = templateType;
-        updateDesignerCabinet();
-    }
-
-    function drawHumanSilhouette(ctx, x, y, h) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
-        ctx.lineWidth = 1.5;
-        
-        // Head
-        let headRadius = h * 0.08;
-        let headX = x;
-        let headY = y - h + headRadius;
-        ctx.beginPath();
-        ctx.arc(headX, headY, headRadius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        
-        // Torso & Legs
-        let shoulderW = h * 0.18;
-        let hipW = h * 0.13;
-        let torsoTop = headY + headRadius + 4;
-        let torsoBottom = torsoTop + h * 0.35;
-        let feetY = y;
-        
-        ctx.beginPath();
-        ctx.moveTo(x - shoulderW/2, torsoTop);
-        ctx.lineTo(x + shoulderW/2, torsoTop);
-        ctx.lineTo(x + hipW/2, torsoBottom);
-        ctx.lineTo(x + hipW/3, feetY);
-        ctx.lineTo(x - hipW/3, feetY);
-        ctx.lineTo(x - hipW/2, torsoBottom);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        
-        // Arms
-        ctx.beginPath();
-        ctx.moveTo(x - shoulderW/2, torsoTop);
-        ctx.lineTo(x - shoulderW/2 - 4, torsoTop + h * 0.2);
-        ctx.lineTo(x - 2, torsoTop + h * 0.25);
-        ctx.stroke();
-        
-        ctx.beginPath();
-        ctx.moveTo(x + shoulderW/2, torsoTop);
-        ctx.lineTo(x + shoulderW/2 + 4, torsoTop + h * 0.2);
-        ctx.lineTo(x + 2, torsoTop + h * 0.25);
-        ctx.stroke();
-        
-        ctx.restore();
-    }
-
-    // Helper function to draw rounded dimension pills
-    function drawDimensionPill(ctx, text, x, y) {
-        ctx.save();
-        ctx.font = "bold 9px Inter";
-        let textWidth = ctx.measureText(text).width;
-        let padX = 6;
-        let padY = 3;
-        let rectW = textWidth + padX * 2;
-        let rectH = 14;
-        
-        // Soft Shadow
-        ctx.shadowColor = "rgba(15, 23, 42, 0.08)";
-        ctx.shadowBlur = 4;
-        ctx.shadowOffsetY = 1;
-        
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 1;
-        
-        let rx = x - rectW / 2;
-        let ry = y - rectH / 2;
-        let radius = 4;
-        
-        ctx.beginPath();
-        ctx.moveTo(rx + radius, ry);
-        ctx.lineTo(rx + rectW - radius, ry);
-        ctx.quadraticCurveTo(rx + rectW, ry, rx + rectW, ry + radius);
-        ctx.lineTo(rx + rectW, ry + rectH - radius);
-        ctx.quadraticCurveTo(rx + rectW, ry + rectH, rx + rectW - radius, ry + rectH);
-        ctx.lineTo(rx + radius, ry + rectH);
-        ctx.quadraticCurveTo(rx, ry + rectH, rx, ry + rectH - radius);
-        ctx.lineTo(rx, ry + radius);
-        ctx.quadraticCurveTo(rx, ry, rx + radius, ry);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        
-        ctx.shadowColor = "transparent";
-        ctx.fillStyle = "#475569";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(text, x, y);
-        ctx.restore();
-    }
-
-    // Helper to draw visual clothes hanging in wardrobe
-    function drawHangingClothes(ctx, x, y, width) {
-        // Clothes hangers & garments visualization
-        let clothCount = Math.floor(width / 20);
-        if (clothCount < 1) clothCount = 1;
-        let colors = ["#f87171", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa", "#f472b6"];
-        let step = width / (clothCount + 1);
-        
-        for (let k = 1; k <= clothCount; k++) {
-            let cx = x + k * step;
-            let cy = y + 4;
             
+            document.getElementById('lblTotalSections').innerText = targetSec + " Bölme";
+            
+            // Render section tabs for active wall
+            let tabsContainer = document.getElementById('designerSectionTabs');
+            if (tabsContainer) {
+                tabsContainer.innerHTML = '';
+                for (let i = 0; i < targetSec; i++) {
+                    let btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.style.flex = '1';
+                    btn.style.border = 'none';
+                    btn.style.background = 'transparent';
+                    btn.style.padding = '6px 8px';
+                    btn.style.fontSize = '12px';
+                    btn.style.fontWeight = '600';
+                    btn.style.borderRadius = '9999px';
+                    btn.style.cursor = 'pointer';
+                    btn.style.transition = 'all 0.2s';
+                    
+                    if (i === designerCabinet.activeModuleIdx) {
+                        btn.style.backgroundColor = '#ffffff';
+                        btn.style.color = '#0284c7';
+                        btn.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+                    } else {
+                        btn.style.color = '#475569';
+                    }
+                    
+                    btn.innerText = 'Bölme ' + (i + 1);
+                    btn.onclick = (function(idx) {
+                        return function() { selectDesignerModule(idx); };
+                    })(i);
+                    tabsContainer.appendChild(btn);
+                }
+            }
+            
+            // Highlight active template card
+            let activeTemplate = targetArr[designerCabinet.activeModuleIdx];
+            let templates = ['shelf', 'rod', 'drawer', 'longrod', 'drawer4', 'doublerod'];
+            templates.forEach(t => {
+                let el = document.getElementById('tmpl_' + t);
+                if (el) {
+                    if (t === activeTemplate) el.classList.add('active');
+                    else el.classList.remove('active');
+                }
+            });
+            
+            // Total pricing math across all active walls
+            let totalW = widthInput;
+            if (designerCabinet.shape === 'kose') totalW += leftWidthInput;
+            if (designerCabinet.shape === 'u') totalW += leftWidthInput + rightWidthInput;
+            
+            let w = totalW / 100;
+            let h = heightInput / 100;
+            let depthRatio = depthInput / 60;
+            let m2 = w * h * depthRatio;
+            
+            let matKey = designerCabinet.hasDoors === 'no' ? 'kapaksiz' : designerCabinet.material;
+            let basePrice = dynamicPrices[matKey] || 3200;
+            if(matKey === 'ayna') basePrice = 3900;
+            if(matKey === 'fume') basePrice = 4200;
+            if(matKey === 'ahsap') basePrice = 3600;
+            
+            let dolapTutar = m2 * basePrice;
+            let arkalikTutar = m2 * (dynamicPrices.ark4 || 450);
+            let montajTutar = dynamicPrices.montaj || 3500;
+            
+            // Combine active module arrays
+            let allMods = [...designerCabinet.modules];
+            if (designerCabinet.shape === 'kose') allMods = allMods.concat(designerCabinet.leftModules);
+            if (designerCabinet.shape === 'u') allMods = allMods.concat(designerCabinet.leftModules, designerCabinet.rightModules);
+            
+            let totalDrawers = allMods.filter(m => m === 'drawer').length * 2 + allMods.filter(m => m === 'drawer4').length * 4;
+            let cekmeceTutar = totalDrawers * (dynamicPrices.r_tandem || 950);
+            
+            let totalHinges = designerCabinet.hasDoors === 'yes' ? allMods.length * 4 : 0;
+            let menteseTutar = totalHinges * (dynamicPrices.samet || 80);
+            
+            let rayliTutar = (designerCabinet.hasDoors === 'yes' && designerCabinet.doorType === 'rayli') ? 1850 : 0;
+            let blumTutar = (designerCabinet.hardware === 'blum') ? 1500 : 0;
+            let ledTutar = designerCabinet.led === 'var' ? 2500 : 0;
+            
+            let totalEstimatedPrice = Math.round(dolapTutar + arkalikTutar + montajTutar + cekmeceTutar + menteseTutar + rayliTutar + blumTutar + ledTutar);
+            
+            document.getElementById('designTotalPrice').innerText = totalEstimatedPrice.toLocaleString('tr-TR') + " ₺";
+            
+            drawSelfDesignerCabinet();
+        }
+    
+        function selectDesignerModule(idx) {
+            designerCabinet.activeModuleIdx = idx;
+            updateDesignerCabinet();
+        }
+    
+        function selectSectionTemplate(templateType) {
+            let targetArr = designerCabinet.modules;
+            if (designerCabinet.shape !== 'duz' && designerCabinet.activeWall === 'left') targetArr = designerCabinet.leftModules;
+            else if (designerCabinet.shape === 'u' && designerCabinet.activeWall === 'right') targetArr = designerCabinet.rightModules;
+            
+            targetArr[designerCabinet.activeModuleIdx] = templateType;
+            updateDesignerCabinet();
+        }
+    
+        function drawHumanSilhouette(ctx, x, y, h) {
             ctx.save();
-            // Draw Hanger hook
-            ctx.strokeStyle = "#94a3b8";
-            ctx.lineWidth = 1;
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+            ctx.lineWidth = 1.5;
+            
+            let headRadius = h * 0.08;
+            let headX = x;
+            let headY = y - h + headRadius;
             ctx.beginPath();
-            ctx.arc(cx, cy - 2, 2, Math.PI, 0);
+            ctx.arc(headX, headY, headRadius, 0, Math.PI * 2);
+            ctx.fill();
             ctx.stroke();
             
-            // Hanger triangle
+            let shoulderW = h * 0.18;
+            let hipW = h * 0.13;
+            let torsoTop = headY + headRadius + 4;
+            let torsoBottom = torsoTop + h * 0.35;
+            
             ctx.beginPath();
-            ctx.moveTo(cx - 5, cy);
-            ctx.lineTo(cx + 5, cy);
-            ctx.lineTo(cx, cy - 2);
+            ctx.moveTo(x - shoulderW/2, torsoTop);
+            ctx.lineTo(x + shoulderW/2, torsoTop);
+            ctx.lineTo(x + hipW/2, torsoBottom);
+            ctx.lineTo(x - hipW/2, torsoBottom);
             ctx.closePath();
+            ctx.fill();
             ctx.stroke();
             
-            // Garment
-            ctx.fillStyle = colors[(k - 1) % colors.length];
-            ctx.fillRect(cx - 7, cy + 1, 14, 28);
+            ctx.beginPath();
+            ctx.moveTo(x - hipW/3, torsoBottom);
+            ctx.lineTo(x - hipW/3, y);
+            ctx.moveTo(x + hipW/3, torsoBottom);
+            ctx.lineTo(x + hipW/3, y);
+            ctx.stroke();
             
-            // Garment details (collar fold)
             ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
             ctx.beginPath();
-            ctx.moveTo(cx - 3, cy + 1);
-            ctx.lineTo(cx, cy + 5);
-            ctx.lineTo(cx + 3, cy + 1);
+            ctx.moveTo(headX - 3, torsoTop);
+            ctx.lineTo(headX, torsoTop + 6);
+            ctx.lineTo(headX + 3, torsoTop);
             ctx.closePath();
             ctx.fill();
             ctx.restore();
         }
-    }
-
-    function drawSelfDesignerCabinet() {
-        let canvas = document.getElementById('designCanvas');
-        if (!canvas) return;
-        let ctx = canvas.getContext('2d');
-        
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Studio Background (Light gray studio mode)
-        ctx.fillStyle = "#f3f4f6";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        
-        let w = designerCabinet.width;
-        let h = designerCabinet.height;
-        
-        // pxPerCm scale configuration to fit nicely in 600x420 canvas
-        let scale = 300 / Math.max(260, w, h);
-        let sW = w * scale;
-        let sH = h * scale;
-        
-        // Shift right of human silhouette (human at x=75, canvas width=600)
-        let xStart = 160 + (360 - sW) / 2;
-        let yStart = 350 - sH;
-        
-        // Ground line
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(10, 350);
-        ctx.lineTo(canvas.width - 10, 350);
-        ctx.stroke();
-        
-        // Human silhouette next to wardrobe
-        if (showDesignerSilhouette) {
-            let humanHeightCm = 175;
-            let sHumanH = humanHeightCm * scale;
-            drawHumanSilhouette(ctx, 75, 350, sHumanH);
+    
+        function drawDimensionPill(ctx, text, x, y) {
+            ctx.save();
+            ctx.font = "bold 9px Inter";
+            let textWidth = ctx.measureText(text).width;
+            let padX = 6;
+            let padY = 3;
+            let rectW = textWidth + padX * 2;
+            let rectH = 14;
             
-            // Human label
-            ctx.fillStyle = "#64748b";
-            ctx.font = "600 10px Inter";
-            ctx.textAlign = "center";
-            ctx.fillText("İnsan Boyu (1.75m)", 75, 368);
-        }
-        
-        // Cabinet Interior Box Background
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(xStart, yStart, sW, sH);
-        
-        let sections = designerCabinet.modules.length;
-        let sectionW = (sW - 12) / sections;
-        let realSectionW = Math.round(w / sections);
-        
-        // Draw module contents
-        for (let i = 0; i < sections; i++) {
-            let secX1 = xStart + 6 + i * sectionW;
-            let secX2 = secX1 + sectionW;
-            let moduleType = designerCabinet.modules[i];
+            ctx.shadowColor = "rgba(15, 23, 42, 0.08)";
+            ctx.shadowBlur = 4;
+            ctx.shadowOffsetY = 1;
             
-            // Sensor LED lighting visual glow representation (soft warm glow)
-            if (designerCabinet.led === 'var') {
-                let glow = ctx.createLinearGradient(0, yStart + 6, 0, yStart + 90);
-                glow.addColorStop(0, 'rgba(245, 158, 11, 0.16)');
-                glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
-                ctx.fillStyle = glow;
-                ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
-            }
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.lineWidth = 1;
             
-            if (moduleType === 'shelf') {
-                // Soft pink pastel background for shelf section
-                ctx.fillStyle = "rgba(244, 63, 94, 0.03)";
-                ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
-                
-                let shelfCount = 4;
-                let shelfH = (sH - 12) / (shelfCount + 1);
-                let realShelfH = Math.round(h / (shelfCount + 1));
-                
-                // Draw wood planks instead of lines
-                ctx.fillStyle = "#cbd5e1";
-                for(let j = 1; j <= shelfCount; j++) {
-                    let shelfY = yStart + 6 + j * shelfH;
-                    ctx.fillRect(secX1, shelfY - 1.5, sectionW, 3);
-                }
-                
-                // Write height labels inside shelf spaces
-                if (showDesignerRulers) {
-                    for (let j = 0; j <= shelfCount; j++) {
-                        let labelY = yStart + 6 + (j + 0.5) * shelfH;
-                        drawDimensionPill(ctx, realShelfH + " cm", secX1 + sectionW/2, labelY);
-                    }
-                }
-                
-            } else if (moduleType === 'rod') {
-                // Soft gold pastel background for rod section
-                ctx.fillStyle = "rgba(234, 179, 8, 0.03)";
-                ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
-                
-                let topShelfPercent = 0.2;
-                let topShelfY = yStart + 6 + (sH - 12) * topShelfPercent;
-                
-                // Top shelf plank
-                ctx.fillStyle = "#cbd5e1";
-                ctx.fillRect(secX1, topShelfY - 1.5, sectionW, 3);
-                
-                // Hanger rod
-                let rodY = topShelfY + 12;
-                drawHangingClothes(ctx, secX1, rodY, sectionW);
-                
-                // Height labels
-                if (showDesignerRulers) {
-                    drawDimensionPill(ctx, Math.round(h * topShelfPercent) + " cm", secX1 + sectionW/2, yStart + 6 + ((sH - 12) * topShelfPercent)/2);
-                    drawDimensionPill(ctx, Math.round(h * (1 - topShelfPercent)) + " cm", secX1 + sectionW/2, topShelfY + ((sH - 12) * (1 - topShelfPercent))/2);
-                }
-                
-            } else if (moduleType === 'drawer') {
-                // Soft steel blue pastel background for drawer section
-                ctx.fillStyle = "rgba(71, 85, 105, 0.03)";
-                ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
-                
-                let topShelfPercent = 0.2;
-                let topShelfY = yStart + 6 + (sH - 12) * topShelfPercent;
-                
-                // Top shelf plank
-                ctx.fillStyle = "#cbd5e1";
-                ctx.fillRect(secX1, topShelfY - 1.5, sectionW, 3);
-                
-                // Hanger rod & Clothes
-                let rodY = topShelfY + 12;
-                drawHangingClothes(ctx, secX1, rodY, sectionW);
-                
-                let drawerAreaH = (sH - 12) * 0.25;
-                let drawerH = drawerAreaH / 2 - 4;
-                for (let d = 0; d < 2; d++) {
-                    let dY = yStart + sH - 6 - drawerAreaH + d * (drawerH + 4) + 2;
-                    
-                    // Draw drawer panel front
-                    ctx.fillStyle = "#e2e8f0";
-                    ctx.fillRect(secX1 + 4, dY, sectionW - 8, drawerH);
-                    ctx.strokeStyle = "#cbd5e1";
-                    ctx.lineWidth = 1;
-                    ctx.strokeRect(secX1 + 4, dY, sectionW - 8, drawerH);
-                    
-                    // Shadow gap simulated
-                    ctx.fillStyle = "rgba(15, 23, 42, 0.05)";
-                    ctx.fillRect(secX1 + 4, dY + drawerH - 2, sectionW - 8, 2);
-                    
-                    // Draw non-gold handles (chrome or dark gray/black handle)
-                    ctx.fillStyle = designerCabinet.handle === 'chrome' ? '#94a3b8' : '#0f172a';
-                    ctx.fillRect(secX1 + sectionW/2 - 12, dY + drawerH/2 - 1.5, 24, 3);
-                }
-                
-                // Height labels
-                if (showDesignerRulers) {
-                    drawDimensionPill(ctx, Math.round(h * topShelfPercent) + " cm", secX1 + sectionW/2, yStart + 6 + ((sH - 12) * topShelfPercent)/2);
-                    drawDimensionPill(ctx, Math.round(h * (1 - topShelfPercent - 0.25)) + " cm", secX1 + sectionW/2, topShelfY + ((sH - 12) * (1 - topShelfPercent - 0.25))/2);
-                    drawDimensionPill(ctx, Math.round(h * 0.25) + " cm", secX1 + sectionW/2, yStart + sH - 6 - drawerAreaH/2);
-                }
-                
-            } else if (moduleType === 'longrod') {
-                // Soft green pastel background
-                ctx.fillStyle = "rgba(16, 185, 129, 0.03)";
-                ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
-                
-                let rodY = yStart + 6 + 18;
-                drawHangingClothes(ctx, secX1, rodY, sectionW);
-                
-                // Height label
-                if (showDesignerRulers) {
-                    drawDimensionPill(ctx, Math.round(h) + " cm", secX1 + sectionW/2, yStart + sH/2);
-                }
-            }
+            let rx = x - rectW / 2;
+            let ry = y - rectH / 2;
+            let radius = 4;
             
-            // Draw section width label inside the section (above ground)
-            if (showDesignerRulers) {
-                drawDimensionPill(ctx, realSectionW + " cm", secX1 + sectionW/2, yStart + sH - 14);
-            }
-        }
-        
-        // Draw Outer Carcass Frame
-        ctx.strokeStyle = '#334155'; // Dark slate steel frame
-        ctx.lineWidth = 8;
-        ctx.strokeRect(xStart, yStart, sW, sH);
-        
-        // Draw inner dividers
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 3;
-        for(let i = 1; i < sections; i++) {
-            let divX = xStart + 6 + i * sectionW;
             ctx.beginPath();
-            ctx.moveTo(divX, yStart + 6);
-            ctx.lineTo(divX, yStart + sH - 6);
+            ctx.moveTo(rx + radius, ry);
+            ctx.lineTo(rx + rectW - radius, ry);
+            ctx.quadraticCurveTo(rx + rectW, ry, rx + rectW, ry + radius);
+            ctx.lineTo(rx + rectW, ry + rectH - radius);
+            ctx.quadraticCurveTo(rx + rectW, ry + rectH, rx + rectW - radius, ry + rectH);
+            ctx.lineTo(rx + radius, ry + rectH);
+            ctx.quadraticCurveTo(rx, ry + rectH, rx, ry + rectH - radius);
+            ctx.lineTo(rx, ry + radius);
+            ctx.quadraticCurveTo(rx, ry, rx + radius, ry);
+            ctx.closePath();
+            ctx.fill();
             ctx.stroke();
-        }
-        
-        // Highlight active module selection visually (cyan frame)
-        if (designerCabinet.doorsOpen) {
-            let activeX = xStart + 6 + designerCabinet.activeModuleIdx * sectionW;
-            ctx.strokeStyle = "#0284c7"; // sky blue active highlight
-            ctx.lineWidth = 2;
-            ctx.setLineDash([6, 3]);
-            ctx.strokeRect(activeX + 2, yStart + 8, sectionW - 4, sH - 16);
-            ctx.setLineDash([]);
-        }
-        
-        // Draw closed doors if configured
-        if (designerCabinet.hasDoors === 'yes' && designerCabinet.doorsOpen === false) {
-            let doorW = sW / sections;
-            let matKey = designerCabinet.material;
             
-            let doorFillStyle = "rgba(241, 245, 249, 0.97)"; // lake default (Gloss White)
-            if (matKey === 'mdf') {
-                doorFillStyle = "#b45309"; // mdf lam warm brown wood
-            } else if (matKey === 'cam') {
-                doorFillStyle = "rgba(14, 165, 233, 0.28)"; // glassy blue transparent
+            ctx.shadowColor = "transparent";
+            ctx.fillStyle = "#475569";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, x, y);
+            ctx.restore();
+        }
+    
+        function drawHangingClothes(ctx, x, y, width) {
+            let clothCount = Math.floor(width / 20);
+            if (clothCount < 1) clothCount = 1;
+            let colors = ["#f87171", "#60a5fa", "#34d399", "#fbbf24", "#a78bfa", "#f472b6"];
+            let step = width / (clothCount + 1);
+            
+            for (let k = 1; k <= clothCount; k++) {
+                let cx = x + k * step;
+                let cy = y + 4;
+                
+                ctx.save();
+                ctx.strokeStyle = "#94a3b8";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(cx, cy - 2, 2, Math.PI, 0);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(cx - 5, cy);
+                ctx.lineTo(cx + 5, cy);
+                ctx.lineTo(cx, cy - 2);
+                ctx.closePath();
+                ctx.stroke();
+                
+                ctx.fillStyle = colors[(k - 1) % colors.length];
+                ctx.fillRect(cx - 7, cy + 1, 14, 28);
+                
+                ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+                ctx.beginPath();
+                ctx.moveTo(cx - 3, cy + 1);
+                ctx.lineTo(cx, cy + 5);
+                ctx.lineTo(cx + 3, cy + 1);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
             }
+        }
+    
+        function drawSingleCabinetBlock(ctx, xStart, yStart, sW, sH, realW, realH, modulesArr, isWallActive, wallTitle) {
+            ctx.save();
+            // Cabinet Background
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(xStart, yStart, sW, sH);
+            
+            let sections = modulesArr.length;
+            let sectionW = (sW - 12) / sections;
+            let realSectionW = Math.round(realW / sections);
             
             for (let i = 0; i < sections; i++) {
-                let dx = xStart + i * doorW;
+                let secX1 = xStart + 6 + i * sectionW;
+                let moduleType = modulesArr[i];
                 
-                // Door panel filling
-                ctx.fillStyle = doorFillStyle;
-                ctx.fillRect(dx + 2, yStart + 2, doorW - 4, sH - 4);
-                
-                // MDF vertical grain pattern simulation
-                if (matKey === 'mdf') {
-                    ctx.strokeStyle = "#92400e";
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(dx + doorW / 3, yStart + 5);
-                    ctx.lineTo(dx + doorW / 3, yStart + sH - 5);
-                    ctx.moveTo(dx + (doorW * 2) / 3, yStart + 15);
-                    ctx.lineTo(dx + (doorW * 2) / 3, yStart + sH - 15);
-                    ctx.stroke();
+                if (designerCabinet.led === 'var') {
+                    let glow = ctx.createLinearGradient(0, yStart + 6, 0, yStart + 90);
+                    glow.addColorStop(0, 'rgba(245, 158, 11, 0.16)');
+                    glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
                 }
                 
-                // Door frame outline
-                ctx.strokeStyle = matKey === 'cam' ? 'rgba(2, 132, 199, 0.65)' : 'rgba(0,0,0,0.1)';
-                ctx.lineWidth = matKey === 'cam' ? 3 : 1.5;
-                ctx.strokeRect(dx + 2, yStart + 2, doorW - 4, sH - 4);
-                
-                // Glass glossy diagonal shines for Cam
-                if (matKey === 'cam') {
-                    ctx.strokeStyle = "rgba(255,255,255,0.45)";
-                    ctx.lineWidth = 1.5;
-                    ctx.beginPath();
-                    ctx.moveTo(dx + 12, yStart + 24);
-                    ctx.lineTo(dx + doorW - 12, yStart + 24 + doorW - 24);
-                    ctx.stroke();
+                if (moduleType === 'shelf') {
+                    ctx.fillStyle = "rgba(244, 63, 94, 0.03)";
+                    ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
+                    let shelfCount = 4;
+                    let shelfH = (sH - 12) / (shelfCount + 1);
+                    let realShelfH = Math.round(realH / (shelfCount + 1));
+                    ctx.fillStyle = "#cbd5e1";
+                    for(let j = 1; j <= shelfCount; j++) {
+                        ctx.fillRect(secX1, yStart + 6 + j * shelfH - 1.5, sectionW, 3);
+                    }
+                    if (showDesignerRulers) {
+                        for (let j = 0; j <= shelfCount; j++) {
+                            drawDimensionPill(ctx, realShelfH + " cm", secX1 + sectionW/2, yStart + 6 + (j + 0.5) * shelfH);
+                        }
+                    }
+                } else if (moduleType === 'rod') {
+                    ctx.fillStyle = "rgba(234, 179, 8, 0.03)";
+                    ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
+                    let topShelfY = yStart + 6 + (sH - 12) * 0.2;
+                    ctx.fillStyle = "#cbd5e1";
+                    ctx.fillRect(secX1, topShelfY - 1.5, sectionW, 3);
+                    drawHangingClothes(ctx, secX1, topShelfY + 12, sectionW);
+                    if (showDesignerRulers) {
+                        drawDimensionPill(ctx, Math.round(realH * 0.2) + " cm", secX1 + sectionW/2, yStart + 6 + ((sH - 12) * 0.2)/2);
+                        drawDimensionPill(ctx, Math.round(realH * 0.8) + " cm", secX1 + sectionW/2, topShelfY + ((sH - 12) * 0.8)/2);
+                    }
+                } else if (moduleType === 'drawer') {
+                    ctx.fillStyle = "rgba(71, 85, 105, 0.03)";
+                    ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
+                    let topShelfY = yStart + 6 + (sH - 12) * 0.2;
+                    ctx.fillStyle = "#cbd5e1";
+                    ctx.fillRect(secX1, topShelfY - 1.5, sectionW, 3);
+                    drawHangingClothes(ctx, secX1, topShelfY + 12, sectionW);
+                    let drawerAreaH = (sH - 12) * 0.25;
+                    let drawerH = drawerAreaH / 2 - 4;
+                    for (let d = 0; d < 2; d++) {
+                        let dY = yStart + sH - 6 - drawerAreaH + d * (drawerH + 4) + 2;
+                        ctx.fillStyle = "#e2e8f0";
+                        ctx.fillRect(secX1 + 4, dY, sectionW - 8, drawerH);
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(secX1 + 4, dY, sectionW - 8, drawerH);
+                        ctx.fillStyle = "rgba(15, 23, 42, 0.05)";
+                        ctx.fillRect(secX1 + 4, dY + drawerH - 2, sectionW - 8, 2);
+                        ctx.fillStyle = designerCabinet.handle === 'chrome' ? '#94a3b8' : '#0f172a';
+                        ctx.fillRect(secX1 + sectionW/2 - 12, dY + drawerH/2 - 1.5, 24, 3);
+                    }
+                    if (showDesignerRulers) {
+                        drawDimensionPill(ctx, Math.round(realH * 0.2) + " cm", secX1 + sectionW/2, yStart + 6 + ((sH - 12) * 0.2)/2);
+                        drawDimensionPill(ctx, Math.round(realH * 0.55) + " cm", secX1 + sectionW/2, topShelfY + ((sH - 12) * 0.55)/2);
+                        drawDimensionPill(ctx, Math.round(realH * 0.25) + " cm", secX1 + sectionW/2, yStart + sH - 6 - drawerAreaH/2);
+                    }
+                } else if (moduleType === 'longrod') {
+                    ctx.fillStyle = "rgba(16, 185, 129, 0.03)";
+                    ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
+                    drawHangingClothes(ctx, secX1, yStart + 6 + 18, sectionW);
+                    if (showDesignerRulers) {
+                        drawDimensionPill(ctx, Math.round(realH) + " cm", secX1 + sectionW/2, yStart + sH/2);
+                    }
+                } else if (moduleType === 'drawer4') {
+                    ctx.fillStyle = "rgba(99, 102, 241, 0.03)";
+                    ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
+                    let drawerAreaH = (sH - 12) * 0.50;
+                    let drawerH = drawerAreaH / 4 - 4;
+                    for (let d = 0; d < 4; d++) {
+                        let dY = yStart + sH - 6 - drawerAreaH + d * (drawerH + 4) + 2;
+                        ctx.fillStyle = "#e2e8f0";
+                        ctx.fillRect(secX1 + 4, dY, sectionW - 8, drawerH);
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(secX1 + 4, dY, sectionW - 8, drawerH);
+                        ctx.fillStyle = "rgba(15, 23, 42, 0.05)";
+                        ctx.fillRect(secX1 + 4, dY + drawerH - 2, sectionW - 8, 2);
+                        ctx.fillStyle = designerCabinet.handle === 'chrome' ? '#94a3b8' : '#0f172a';
+                        ctx.fillRect(secX1 + sectionW/2 - 12, dY + drawerH/2 - 1.5, 24, 3);
+                    }
+                    let topShelfY = yStart + 6 + (sH - 12) * 0.25;
+                    ctx.fillStyle = "#cbd5e1";
+                    ctx.fillRect(secX1, topShelfY - 1.5, sectionW, 3);
+                    if (showDesignerRulers) {
+                        drawDimensionPill(ctx, Math.round(realH * 0.5) + " cm", secX1 + sectionW/2, yStart + sH - 6 - drawerAreaH/2);
+                    }
+                } else if (moduleType === 'doublerod') {
+                    ctx.fillStyle = "rgba(236, 72, 153, 0.03)";
+                    ctx.fillRect(secX1, yStart + 6, sectionW, sH - 12);
+                    drawHangingClothes(ctx, secX1, yStart + 6 + 18, sectionW);
+                    let midShelfY = yStart + 6 + (sH - 12) * 0.5;
+                    ctx.fillStyle = "#cbd5e1";
+                    ctx.fillRect(secX1, midShelfY - 1.5, sectionW, 3);
+                    drawHangingClothes(ctx, secX1, midShelfY + 18, sectionW);
+                    if (showDesignerRulers) {
+                        drawDimensionPill(ctx, Math.round(realH * 0.5) + " cm", secX1 + sectionW/2, yStart + 6 + (sH - 12)*0.25);
+                        drawDimensionPill(ctx, Math.round(realH * 0.5) + " cm", secX1 + sectionW/2, yStart + 6 + (sH - 12)*0.75);
+                    }
                 }
+                if (showDesignerRulers) {
+                    drawDimensionPill(ctx, realSectionW + " cm", secX1 + sectionW/2, yStart + sH - 14);
+                }
+            }
+            
+            // Outer Carcass Frame
+            ctx.strokeStyle = isWallActive ? '#0284c7' : '#334155';
+            ctx.lineWidth = isWallActive ? 10 : 8;
+            ctx.strokeRect(xStart, yStart, sW, sH);
+            
+            // Inner dividers
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 3;
+            for(let i = 1; i < sections; i++) {
+                let divX = xStart + 6 + i * sectionW;
+                ctx.beginPath();
+                ctx.moveTo(divX, yStart + 6);
+                ctx.lineTo(divX, yStart + sH - 6);
+                ctx.stroke();
+            }
+            
+            // Highlight active module selection
+            if (designerCabinet.doorsOpen && isWallActive) {
+                let activeX = xStart + 6 + designerCabinet.activeModuleIdx * sectionW;
+                ctx.strokeStyle = "#0284c7";
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 3]);
+                ctx.strokeRect(activeX + 2, yStart + 8, sectionW - 4, sH - 16);
+                ctx.setLineDash([]);
+            }
+            
+            // Draw closed doors
+            if (designerCabinet.hasDoors === 'yes' && designerCabinet.doorsOpen === false) {
+                let doorW = sW / sections;
+                let matKey = designerCabinet.material;
+                let doorType = designerCabinet.doorType || 'menteseli';
                 
-                // Draw handle (avoiding gold handles, using black or chrome as requested)
-                if (designerCabinet.handle !== 'gizli' && matKey !== 'cam') {
-                    let handleX = dx + doorW / 2;
-                    let handleY = yStart + sH / 2 - 15;
-                    ctx.fillStyle = designerCabinet.handle === 'chrome' ? '#cbd5e1' : '#1e293b'; // chrome silver or black steel
-                    
+                let doorFillStyle = "rgba(241, 245, 249, 0.97)";
+                if (matKey === 'mdf') doorFillStyle = "#b45309";
+                else if (matKey === 'cam') doorFillStyle = "rgba(14, 165, 233, 0.28)";
+                else if (matKey === 'ayna') doorFillStyle = "rgba(226, 232, 240, 0.88)";
+                else if (matKey === 'fume') doorFillStyle = "rgba(51, 65, 85, 0.65)";
+                else if (matKey === 'ahsap') doorFillStyle = "#854d0e";
+                
+                if (doorType === 'rayli') {
                     ctx.save();
                     ctx.shadowColor = 'rgba(0,0,0,0.12)';
                     ctx.shadowBlur = 3;
                     ctx.shadowOffsetY = 1;
-                    
                     ctx.fillRect(handleX - 2, handleY, 4, 30);
                     ctx.restore();
-                }
-                
-                // Cam vertical profile handles
-                if (matKey === 'cam') {
-                    let handleX = dx + doorW - 5;
-                    if (i === sections - 1) handleX = dx + 5; // Left edge of the last door
-                    ctx.fillStyle = '#0f172a'; // Profile color black
-                    ctx.fillRect(handleX - 1.5, yStart + 15, 3, sH - 30);
                 }
             }
         }
