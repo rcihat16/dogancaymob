@@ -1907,6 +1907,15 @@
             .aj-gun span { font-size: 13px; }
             .aj-ay { width: 100%; justify-content: space-between; }
         }
+        .mk-grup { font-weight: 700; font-size: 13px; margin: 16px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); color: var(--primary); }
+        .mk-satir { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 13.5px; text-transform: none !important; letter-spacing: 0 !important; color: var(--text-main) !important; }
+        .mk-giris { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .mk-giris input { width: 110px; text-align: right; padding: 8px 10px; }
+        .mk-giris em { font-style: normal; font-size: 11px; color: var(--text-muted); width: 74px; }
+        .mk-dokum { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dotted var(--border); }
+        .mk-dokum small { color: var(--text-muted); }
+        .mk-dokum.oranla span { font-style: italic; color: var(--text-muted); }
+        @media (max-width: 768px) { .mk-giris input { width: 92px; } .mk-giris em { width: 58px; } }
         /* Uygulama olarak açıldığında (ana ekrandan) */
         html.uygulama body { overscroll-behavior-y: none; }
     </style>
@@ -3353,7 +3362,8 @@
                         <div class="maliyet-kutu">
                             <div class="maliyet-baslik">🔒 İşletme içi – müşteriye gösterilmez</div>
                             <div class="summary-row"><span>Ek maliyet (nakliye, özel malzeme vb.)</span><span><input type="number" id="ekMaliyet" value="0" min="0" oninput="hesaplaVeCiz()" style="width:110px; padding:4px 8px; text-align:right;"></span></div>
-                            <div class="summary-row"><span>Tahmini maliyet</span><span id="lblMaliyet">0 ₺</span></div>
+                            <div class="summary-row"><span>Tahmini maliyet <small id="lblMaliyetYontem" style="color:var(--text-muted);"></small></span><span id="lblMaliyet">0 ₺</span></div>
+                            <details id="maliyetDokumKutu" style="margin:4px 0 6px;"><summary style="cursor:pointer; font-size:12.5px; color:var(--primary); font-weight:600;">Maliyet dökümünü göster</summary><div id="maliyetDokum" style="font-size:12.5px; margin-top:6px;"></div></details>
                             <div class="summary-row"><span>Satış fiyatı</span><span id="lblSatis">0 ₺</span></div>
                             <div class="summary-row" style="font-weight:700;"><span>Tahmini kâr</span><span id="lblKar">0 ₺</span></div>
                             <div class="summary-row"><span>Tahmini teslim</span><span id="lblTeslim">-</span></div>
@@ -3651,6 +3661,27 @@
                         <div class="form-group" style="flex:1; min-width:150px;"><label>Montaj işçiliği + sevk (%)</label><input type="number" id="mo_montaj" min="0" max="100"></div>
                     </div>
                     <button class="btn btn-primary btn-block" onclick="maliyetOranlariniKaydet()">💾 Maliyet Oranlarını Kaydet</button>
+                </div>
+
+                <div class="card maliyet-ayar">
+                    <div class="card-header">
+                        <h2 class="card-title">🧾 Detaylı Maliyet Kalemleri (gizli)</h2>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px; line-height:1.6;">
+                        Kendi alış fiyatlarınızı ve işçilik giderlerinizi kalem kalem girin. "Detaylı" seçiliyken teklif maliyeti; parça listesinden çıkan tabaka sayısı, kapak alanı, kenar bandı,
+                        çekmece ve menteşe adedi ile bu fiyatlardan hesaplanır. Özel Tasarım teklifleri ve boş bıraktığınız kalemler için yukarıdaki oranlar kullanılır.
+                        Bu bilgiler müşteriye giden hiçbir yerde görünmez.
+                    </p>
+                    <div class="form-group">
+                        <label>Maliyet hesap yöntemi</label>
+                        <select id="mk_yontem">
+                            <option value="oran">Oranla (satış fiyatının yüzdesi)</option>
+                            <option value="detayli">Detaylı (aşağıdaki alış fiyatlarıyla)</option>
+                        </select>
+                    </div>
+                    <div id="mkAlanlar"></div>
+                    <button class="btn btn-primary btn-block" onclick="maliyetKalemleriniKaydet()">💾 Maliyet Kalemlerini Kaydet</button>
+                    <div id="mkSonGuncelleme" style="font-size:11.5px; color:var(--text-muted); margin-top:8px; text-align:center;"></div>
                 </div>
             </section>
 
@@ -4143,9 +4174,156 @@
             });
             let uyari = document.getElementById('moUyari');
             if (uyari) uyari.style.display = maliyetOranlariKaydedildi ? 'none' : 'block';
+            maliyetKalemleriFormunuDoldur();
             if (document.getElementById('appScreen').style.display === 'block') hesaplaVeCiz();
         }, err => console.warn('Maliyet oranları okunamadı:', err.message));
     }
+    // ============================================================
+    // 🧾 DETAYLI MALİYET KALEMLERİ (ayarlar_gizli/maliyet → kalemler, yontem)
+    // ============================================================
+    const MALIYET_KALEMLERI = [
+        { grup: 'Tabaka (plaka) alış fiyatları' },
+        { k: 'tabaka_govde', ad: 'Gövde tabakası (MDF-Lam / Suntalam)', birim: '₺/tabaka' },
+        { k: 'tabaka_lake', ad: 'Lake kapak için ham MDF tabaka', birim: '₺/tabaka' },
+        { k: 'tabaka_mdfkapak', ad: 'MDF-Lam kapak tabakası', birim: '₺/tabaka' },
+        { k: 'tabaka_ark4', ad: '4 mm arkalık tabaka', birim: '₺/tabaka' },
+        { k: 'tabaka_ark8', ad: '8 mm arkalık tabaka', birim: '₺/tabaka' },
+        { k: 'cam_m2', ad: 'Alüminyum çerçeveli cam kapak', birim: '₺/m²' },
+        { k: 'fire_yuzde', ad: 'Fire payı (tabakalara eklenir)', birim: '%' },
+        { grup: 'Atölye işlemleri' },
+        { k: 'kesim_tabaka', ad: 'Kesim', birim: '₺/tabaka' },
+        { k: 'bant_mt', ad: 'Kenar bandı + bantlama', birim: '₺/metre' },
+        { k: 'cnc_m2', ad: 'CNC (kapak işleme)', birim: '₺/m² kapak' },
+        { k: 'boya_m2', ad: 'Lake boya (kapak, iki yüz dahil)', birim: '₺/m² kapak' },
+        { k: 'iscilik_m2', ad: 'Atölye işçiliği (birleştirme vb.)', birim: '₺/m² dolap' },
+        { grup: 'Donanım alış fiyatları' },
+        { k: 'ray_tele', ad: 'Teleskopik ray', birim: '₺/takım' },
+        { k: 'ray_tandem', ad: 'Frenli tandem gizli ray', birim: '₺/takım' },
+        { k: 'ray_blum', ad: 'Blum Movento ray', birim: '₺/takım' },
+        { k: 'mentese_samet', ad: 'Samet frenli menteşe', birim: '₺/adet' },
+        { k: 'mentese_blum', ad: 'Blum menteşe', birim: '₺/adet' },
+        { k: 'kulp_adet', ad: 'Kulp (ortalama alış)', birim: '₺/adet' },
+        { k: 'aksesuar_yuzde', ad: 'Tezgah, ayna, aksesuar maliyeti (satışın yüzdesi)', birim: '%' },
+        { grup: 'Montaj, nakliye ve genel gider' },
+        { k: 'montaj_is', ad: 'Montaj ustası (iş başı sabit)', birim: '₺/iş' },
+        { k: 'montaj_m2', ad: 'Montaj (m² başı)', birim: '₺/m² dolap' },
+        { k: 'nakliye_is', ad: 'Nakliye / araç', birim: '₺/iş' },
+        { k: 'genel_gider_yuzde', ad: 'Genel gider payı (kira, elektrik, vergi vb.)', birim: '% satış' }
+    ];
+    function maliyetKalemleri() { return (maliyetOranlari && maliyetOranlari.kalemler) || {}; }
+    function maliyetYontemi() { return (maliyetOranlari && maliyetOranlari.yontem) || 'oran'; }
+    function maliyetKalemleriFormunuDoldur() {
+        let kutu = document.getElementById('mkAlanlar');
+        if (!kutu) return;
+        let km = maliyetKalemleri();
+        if (!kutu.dataset.kuruldu) {
+            let h = '';
+            MALIYET_KALEMLERI.forEach(x => {
+                if (x.grup) { h += `<div class="mk-grup">${esc(x.grup)}</div>`; return; }
+                h += `<label class="mk-satir"><span>${esc(x.ad)}</span><span class="mk-giris"><input type="number" min="0" step="any" id="mk_${x.k}" placeholder="—"><em>${esc(x.birim)}</em></span></label>`;
+            });
+            kutu.innerHTML = h;
+            kutu.dataset.kuruldu = '1';
+        }
+        MALIYET_KALEMLERI.forEach(x => {
+            if (!x.k) return;
+            let el = document.getElementById('mk_' + x.k);
+            if (el && document.activeElement !== el) el.value = (typeof km[x.k] === 'number') ? km[x.k] : '';
+        });
+        let y = document.getElementById('mk_yontem'); if (y) y.value = maliyetYontemi();
+        let sg = document.getElementById('mkSonGuncelleme');
+        if (sg) sg.innerText = maliyetOranlari.kalemGuncelleyen ? ('Son değiştiren: ' + maliyetOranlari.kalemGuncelleyen) : '';
+    }
+    function maliyetKalemleriniKaydet() {
+        if (!['yonetici', 'ortak'].includes(aktifRol)) { alert("Bu ayarı yalnız yönetici ve ortak değiştirebilir."); return; }
+        let kalemler = {};
+        for (let x of MALIYET_KALEMLERI) {
+            if (!x.k) continue;
+            let ham = document.getElementById('mk_' + x.k).value.trim();
+            if (ham === '') continue;
+            let v = parseFloat(ham.replace(',', '.'));
+            if (isNaN(v) || v < 0) { alert(x.ad + ": geçerli bir sayı girin."); return; }
+            if (x.birim.startsWith('%') && v > 100) { alert(x.ad + ": yüzde 0-100 arasında olmalı."); return; }
+            kalemler[x.k] = v;
+        }
+        let yontem = document.getElementById('mk_yontem').value;
+        let kim = (document.getElementById('profileName').innerText || '') + ' · ' + new Date().toLocaleString('tr-TR');
+        db.collection('ayarlar_gizli').doc('maliyet').set({ kalemler, yontem, kalemGuncelleyen: kim }, { merge: true })
+            .then(() => alert("Maliyet kalemleri kaydedildi."))
+            .catch(err => alert("Kaydedilemedi: " + err.message));
+    }
+
+    // Detaylı maliyet: parça listesi + alış fiyatları. Uygulanamıyorsa null döner (oran yöntemi kullanılır).
+    function detayliMaliyetHesapla(c) {
+        if (maliyetYontemi() !== 'detayli' || c.type === 'ozel') return null;
+        let km = maliyetKalemleri();
+        let f = k => (typeof km[k] === 'number' ? km[k] : null);
+        let parcalar = [];
+        try { parcalar = getPartsListFromCurrentOffer() || []; } catch (e) { parcalar = []; }
+        if (!parcalar.length) return null;
+        let onMu = p => /kapak|önü/i.test(p.name || '');
+        let govdeP = parcalar.filter(p => !onMu(p)), onP = parcalar.filter(onMu);
+        let alan = arr => arr.reduce((t, p) => t + (p.w * p.h * (p.qty || 0)) / 1e6, 0);
+        let kapakM2 = alan(onP);
+        let govdeTabaka = calculateSheetsDryRun(govdeP);
+        let kapakTabaka = (c.matKey === 'lake' || c.matKey === 'mdf') ? calculateSheetsDryRun(onP) : 0;
+        let tabakaAlani = 2.8 * 2.1;
+        let olcu = (document.getElementById('opt_stock_size') || {}).value || '2800x2100';
+        if (olcu === '3660x1830') tabakaAlani = 3.66 * 1.83;
+        let arkTabaka = Math.ceil((c.arkalikM2 || 0) / tabakaAlani);
+        let fire = 1 + (f('fire_yuzde') || 0) / 100;
+        let bantMt = 0;
+        parcalar.forEach(p => {
+            let uzun = Math.max(p.w, p.h), kisa = Math.min(p.w, p.h);
+            bantMt += (onMu(p) ? 2 * (uzun + kisa) : uzun) * (p.qty || 0) / 1000;
+        });
+        let pre = { 'gardırop': 'g', mutfak: 'k', vestiyer: 'v', banyo: 'b', udolap: 'u' }[c.type];
+        let deger = id => { let el = document.getElementById(id); return el ? el.value : ''; };
+        let cekmece = parseInt(deger(pre + '_drawers')) || 0;
+        let mentese = parseInt(deger(pre + '_hinges')) || 0;
+        let rayTip = deger(pre + '_ray') || 'r_tandem';
+        let menteseTip = deger(pre + '_hinge_type') || 'samet';
+        let rayFiyat = f({ r_tele: 'ray_tele', r_tandem: 'ray_tandem', r_blum: 'ray_blum' }[rayTip] || 'ray_tandem');
+        let menteseFiyat = f(menteseTip === 'blum' ? 'mentese_blum' : 'mentese_samet');
+        let kapakTabakaFiyat = c.matKey === 'lake' ? f('tabaka_lake') : (c.matKey === 'mdf' ? f('tabaka_mdfkapak') : null);
+        let arkFiyat = f(c.backKey === 'ark8' ? 'tabaka_ark8' : 'tabaka_ark4');
+        let mo = maliyetOranlari;
+        let s = []; // {ad, miktar, tutar, oranla}
+        let ekle = (ad, miktar, tutar, oranla) => s.push({ ad, miktar, tutar: Math.round(tutar || 0), oranla: !!oranla });
+
+        // Gövde + kapak + arkalık
+        if (f('tabaka_govde') !== null) ekle('Gövde tabakası', govdeTabaka + ' tabaka', govdeTabaka * f('tabaka_govde') * fire);
+        if (c.matKey === 'cam') { if (f('cam_m2') !== null) ekle('Cam kapak', kapakM2.toFixed(2) + ' m²', kapakM2 * f('cam_m2')); }
+        else if (kapakTabaka && kapakTabakaFiyat !== null) ekle('Kapak tabakası', kapakTabaka + ' tabaka', kapakTabaka * kapakTabakaFiyat * fire);
+        if (arkFiyat !== null && arkTabaka) ekle('Arkalık', arkTabaka + ' tabaka', arkTabaka * arkFiyat * fire);
+        let plakaGirildi = f('tabaka_govde') !== null;
+        if (!plakaGirildi) ekle('Gövde/kapak/arkalık (oranla)', '%' + govdeOrani(c.matKey), (c.dolapTutar + c.arkalikTutar) * govdeOrani(c.matKey) / 100, true);
+        // Atölye işlemleri
+        let kesimTab = govdeTabaka + kapakTabaka + arkTabaka;
+        if (f('kesim_tabaka') !== null) ekle('Kesim', kesimTab + ' tabaka', kesimTab * f('kesim_tabaka'));
+        else ekle('Kesim/bantlama (fiyat listesinden)', '', c.kesimGideri, true);
+        if (f('bant_mt') !== null) ekle('Kenar bandı', bantMt.toFixed(1) + ' m', bantMt * f('bant_mt'));
+        if (f('cnc_m2') !== null && kapakM2 && c.matKey !== 'cam') ekle('CNC', kapakM2.toFixed(2) + ' m²', kapakM2 * f('cnc_m2'));
+        if (f('boya_m2') !== null && c.matKey === 'lake') ekle('Lake boya', kapakM2.toFixed(2) + ' m²', kapakM2 * f('boya_m2'));
+        if (f('iscilik_m2') !== null) ekle('Atölye işçiliği', c.m2.toFixed(2) + ' m²', c.m2 * f('iscilik_m2'));
+        // Donanım
+        if (cekmece) { if (rayFiyat !== null) ekle('Çekmece rayı', cekmece + ' takım', cekmece * rayFiyat); else ekle('Çekmece/ray (oranla)', '%' + mo.donanim, c.cekmeceTutar * mo.donanim / 100, true); }
+        if (mentese) { if (menteseFiyat !== null) ekle('Menteşe', mentese + ' adet', mentese * menteseFiyat); else ekle('Menteşe (oranla)', '%' + mo.mentese, c.menteseTutar * mo.mentese / 100, true); }
+        if (c.ekK.kulpAdet) { if (f('kulp_adet') !== null) ekle('Kulp', c.ekK.kulpAdet + ' adet', c.ekK.kulpAdet * f('kulp_adet')); else ekle('Kulp (oranla)', '%' + mo.ekstra, c.ekK.kulpTutar * mo.ekstra / 100, true); }
+        let digerEkstra = Math.max(0, c.ekstralarTutar - c.ekK.kulpTutar);
+        if (digerEkstra) { let y = f('aksesuar_yuzde') !== null ? f('aksesuar_yuzde') : mo.ekstra; ekle('Tezgah / aksesuar', '%' + y, digerEkstra * y / 100, f('aksesuar_yuzde') === null); }
+        // Montaj, nakliye, genel gider
+        if (f('montaj_is') !== null || f('montaj_m2') !== null) ekle('Montaj', c.m2.toFixed(2) + ' m²', (f('montaj_is') || 0) + c.m2 * (f('montaj_m2') || 0));
+        else ekle('Montaj (oranla)', '%' + mo.montaj, (c.montajTutar - c.ekK.nakliye) * mo.montaj / 100, true);
+        if (f('nakliye_is') !== null) ekle('Nakliye', '1 iş', f('nakliye_is'));
+        else if (c.ekK.nakliye) ekle('Nakliye (oranla)', '%' + mo.montaj, c.ekK.nakliye * mo.montaj / 100, true);
+        if (f('genel_gider_yuzde') !== null) ekle('Genel gider payı', '%' + f('genel_gider_yuzde'), c.toplam * f('genel_gider_yuzde') / 100);
+        if (c.ekMaliyet) ekle('Ek maliyet (teklif ekranı)', '', c.ekMaliyet);
+        let detay = {};
+        s.forEach((x, i) => { detay['k' + String(i).padStart(2, '0') + '_' + x.ad] = x.tutar; });
+        return { satirlar: s, toplam: s.reduce((t, x) => t + x.tutar, 0), detay };
+    }
+
     function govdeOrani(malzeme) {
         let mo = maliyetOranlari;
         if (malzeme === 'lake' && typeof mo.govde_lake === 'number') return mo.govde_lake;
@@ -4167,7 +4345,7 @@
             if (isNaN(v) || v < 0 || v > 100) { alert("Oranlar 0 ile 100 arasında olmalı."); return; }
             veri[k] = v;
         }
-        db.collection('ayarlar_gizli').doc('maliyet').set(veri).then(() => alert("Maliyet oranları kaydedildi."))
+        db.collection('ayarlar_gizli').doc('maliyet').set(veri, { merge: true }).then(() => alert("Maliyet oranları kaydedildi."))
             .catch(err => alert("Kaydedilemedi: " + err.message));
     }
     // Teklifin maliyet özetini, müşterinin okuyamadığı ayrı bir koleksiyona yazar.
@@ -5803,7 +5981,10 @@
         });
         
         let plan = enIyiKesimPlani(flatParts, effStockW, effStockH, kerf);
-        return plan ? plan.length : 1;
+        if (plan) return plan.length;
+        // Tabakaya sığmayan (çok uzun) parça varsa plan çıkmaz: alana göre %85 verimle tahmin et
+        let toplamAlan = flatParts.reduce((t, p) => t + p.w * p.h, 0);
+        return Math.max(1, Math.ceil(toplamAlan / (effStockW * effStockH * 0.85)));
     }
 
     function toggleKitchenShapeInputs() {
@@ -6916,10 +7097,31 @@
             ek: ekMaliyet
         };
         let maliyet = Object.values(maliyetDetay).reduce((a, b) => a + b, 0);
+        let dokumHtml = Object.entries({ 'Gövde/kapak/arkalık': maliyetDetay.govde, 'Çekmece/ray': maliyetDetay.donanim, 'Menteşe': maliyetDetay.mentese, 'Ekstralar': maliyetDetay.ekstra, 'Montaj/sevk': maliyetDetay.montaj, 'Kesim/bantlama': maliyetDetay.kesim, 'Ek maliyet': maliyetDetay.ek })
+            .filter(e => e[1]).map(e => `<div class="mk-dokum"><span>${e[0]}</span><b>${tl(e[1])}</b></div>`).join('');
+        let yontemYazi = 'oranla';
+        if (['yonetici', 'ortak'].includes(aktifRol)) {
+            let arkM2 = m2;
+            if (type === 'mutfak') {
+                let v = id => parseFloat((document.getElementById(id) || {}).value) || 0;
+                let sk = (document.getElementById('k_shape') || {}).value || 'duz';
+                arkM2 = 0.8 * (sk === 'kose' ? v('k_wall1_len') + v('k_wall2_len') : (sk === 'u' ? v('k_u_left') + v('k_u_back') + v('k_u_right') : v('k_upper_len')));
+            }
+            let bk = type === 'gardırop' ? (document.getElementById('g_back') || {}).value : (type === 'udolap' ? (document.getElementById('u_back_panel') || {}).value : 'ark4');
+            let dm = null;
+            try { dm = detayliMaliyetHesapla({ type, matKey, m2, arkalikM2: arkM2, backKey: bk, toplam, dolapTutar, arkalikTutar, cekmeceTutar, menteseTutar, ekstralarTutar, montajTutar, kesimGideri, ekK, ekMaliyet }); } catch (e) { console.warn('Detaylı maliyet hesaplanamadı', e); }
+            if (dm) {
+                maliyetDetay = dm.detay; maliyet = dm.toplam; yontemYazi = 'detaylı';
+                dokumHtml = dm.satirlar.map(x => `<div class="mk-dokum${x.oranla ? ' oranla' : ''}"><span>${esc(x.ad)}${x.miktar ? ' <small>' + esc(x.miktar) + '</small>' : ''}</span><b>${tl(x.tutar)}</b></div>`).join('')
+                    + (dm.satirlar.some(x => x.oranla) ? '<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">İtalik satırlar fiyatı girilmediği için oranla hesaplandı.</div>' : '');
+            }
+        }
         let kar = toplam - maliyet;
         let teslimVal = document.getElementById('customerDeliveryDate') ? document.getElementById('customerDeliveryDate').value : '';
         if (document.getElementById('lblMaliyet')) {
             document.getElementById('lblMaliyet').innerText = tl(maliyet);
+            let ly = document.getElementById('lblMaliyetYontem'); if (ly) ly.innerText = '(' + yontemYazi + ')';
+            let md = document.getElementById('maliyetDokum'); if (md) md.innerHTML = dokumHtml;
             document.getElementById('lblSatis').innerText = tl(toplam);
             document.getElementById('lblKar').innerText = tl(kar) + (toplam > 0 ? "  (%" + Math.round(kar / toplam * 100) + ")" : "");
             document.getElementById('lblKar').style.color = kar >= 0 ? 'var(--success)' : 'var(--danger)';
