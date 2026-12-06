@@ -16,6 +16,7 @@
     <!-- Google Firebase SDKs (Compat version) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     
     <!-- Three.js & OrbitControls for 3D Interactive Configurator -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1744,23 +1745,25 @@
         <div id="staffLoginGroup" style="display: flex; flex-direction: column; gap: 12px;">
             <div style="text-align: left; display: flex; flex-direction: column; gap: 12px; margin-top: 5px;">
                 <div class="form-group" style="margin: 0;">
-                    <label>Giriş Yetkisi</label>
-                    <input type="text" id="loginUser" placeholder="Kullanıcı adı" autocomplete="username">
+                    <label>E-posta</label>
+                    <input type="email" id="loginUser" placeholder="ornek@eposta.com" autocomplete="username" autocapitalize="none" spellcheck="false">
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label>Şifre</label>
-                    <input type="password" id="loginPass" placeholder="••••" autocomplete="current-password">
+                    <input type="password" id="loginPass" placeholder="Şifreniz" autocomplete="current-password" onkeydown="if(event.key==='Enter')girisYap(false)">
                 </div>
             </div>
-            <button class="btn btn-primary btn-block" style="margin-top: 10px;" onclick="girisYap(false)">Sisteme Güvenli Giriş Yap</button>
+            <button class="btn btn-primary btn-block" id="btnGiris" style="margin-top: 10px;" onclick="girisYap(false)">Giriş Yap</button>
+            <div id="girisMesaj" style="display:none; font-size:12.5px; line-height:1.5; text-align:left; padding:10px 12px; border-radius:10px; background:#fdf3e7; color:#8a5a1f;"></div>
+            <button type="button" onclick="sifremiUnuttum()" style="background:none; border:0; color:var(--text-muted); font-size:12.5px; cursor:pointer; text-decoration:underline;">Şifremi unuttum</button>
         </div>
         
         <!-- MÜŞTERİ TAKİP GRUBU -->
         <div id="customerSearchGroup" style="display: none; flex-direction: column; gap: 12px; text-align: left;">
             <div class="form-group" style="margin: 0; margin-top: 5px;">
                 <label>Telefon Numarası veya Sipariş Kodu</label>
-                <input type="text" id="trackSearchInput" placeholder="Örn: 05551234567 veya dm_8J9aPbc">
-                <small style="color: var(--text-muted); font-size: 11px; margin-top: 4px; display: block; line-height: 1.3;">Sipariş verdiğiniz telefon numarasını veya usta tarafından iletilen sipariş kodunu giriniz.</small>
+                <input type="text" id="trackSearchInput" placeholder="Sipariş kodunuz, örn: dm_8J9APBC">
+                <small style="color: var(--text-muted); font-size: 11px; margin-top: 4px; display: block; line-height: 1.3;">Size iletilen sipariş kodunu veya takip linkini kullanın.</small>
             </div>
             <button class="btn btn-primary btn-block" style="margin-top: 10px;" onclick="sorgulaSiparis()">Siparişi Bul ve Takip Et</button>
         </div>
@@ -2465,6 +2468,10 @@
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
                     Malzeme Fiyat Ayarları
                 </button>
+                <button class="nav-item" style="display: none;" onclick="switchTab('kullanicilarView', this)">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    Kullanıcılar ve Yetkiler
+                </button>
             </nav>
 
             <div class="user-profile">
@@ -2504,6 +2511,10 @@
             <button class="bottom-nav-item" id="mNavAyarlar" style="display: none;" onclick="switchTab('ayarlarView', this)">
                 <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
                 <span>Ayarlar</span>
+            </button>
+            <button class="bottom-nav-item" style="display: none;" onclick="switchTab('kullanicilarView', this)">
+                <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                <span>Kullanıcı</span>
             </button>
         </nav>
 
@@ -3301,6 +3312,38 @@
             </section>
 
             <!-- SECTION: MÜŞTERİ YORUMLARI -->
+            <section id="kullanicilarView" class="view-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">👥 Kullanıcılar ve Yetkiler</h2>
+                    </div>
+                    <div id="eskiGirisUyari" style="display:none; font-size:13px; line-height:1.6; background:#fdf3e7; color:#8a5a1f; border-radius:10px; padding:12px 14px; margin-bottom:16px;">
+                        Şu an <b>eski giriş</b> ile içeridesiniz. İlk iş olarak aşağıdan <b>kendi e-postanızı "Yönetici" rolüyle</b> ekleyin, sonra çıkış yapıp e-postanızla girin. Güvenlik kuralları yayına alındığında eski giriş çalışmayacak.
+                    </div>
+                    <div class="form-row" style="flex-wrap: wrap;">
+                        <div class="form-group" style="flex:1; min-width:200px;"><label>Ad Soyad</label><input type="text" id="yeniKullaniciAd" placeholder="Örn: Mustafa Doğançay"></div>
+                        <div class="form-group" style="flex:1; min-width:200px;"><label>E-posta</label><input type="email" id="yeniKullaniciEposta" placeholder="ornek@eposta.com" autocapitalize="none"></div>
+                    </div>
+                    <div class="form-row" style="flex-wrap: wrap;">
+                        <div class="form-group" style="flex:1; min-width:200px;"><label>Geçici Şifre (en az 8 karakter)</label><input type="text" id="yeniKullaniciSifre" placeholder="Hesabı zaten varsa boş bırakın" autocomplete="new-password"></div>
+                        <div class="form-group" style="flex:1; min-width:200px;"><label>Rol</label>
+                            <select id="yeniKullaniciRol">
+                                <option value="yonetici">Yönetici – her şey</option>
+                                <option value="ortak">Ortak – teklif, sipariş, muhasebe</option>
+                                <option value="personel" selected>Personel – teklif ve sipariş</option>
+                                <option value="atolye">Atölye – sipariş görüntüleme ve aşama güncelleme</option>
+                                <option value="izleyici">Sadece görüntüleme</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="kullaniciEkle()">Kullanıcıyı Ekle / Yetki Ver</button>
+                    <div id="kullaniciEkleDurum" style="font-size:13px; margin-top:10px; min-height:18px;"></div>
+                    <h3 style="font-size:15px; margin:22px 0 6px;">Mevcut kullanıcılar</h3>
+                    <div id="kullaniciListesi"><div style="color:var(--text-muted); font-size:13px;">Yükleniyor...</div></div>
+                    <p style="font-size:12px; color:var(--text-muted); margin-top:14px; line-height:1.6;">Kullanıcı şifresini unutursa giriş ekranındaki "Şifremi unuttum" ile kendi e-postasına yenileme bağlantısı gider. Erişimi kapatılan kişi giriş yapsa bile hiçbir veriyi göremez.</p>
+                </div>
+            </section>
+
             <section id="reviewsView" class="view-section">
                 <div class="card">
                     <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 15px;">
@@ -3725,64 +3768,236 @@
         optYasarYeniSatir();
     };
 
+    // ============================================================
+    // 🔐 GİRİŞ VE ROLLER (Firebase Authentication)
+    // Roller Firestore'da "kullanicilar/{e-posta}" belgesinde tutulur ve
+    // asıl koruma Firestore güvenlik kurallarındadır (docs/firestore.rules).
+    // ============================================================
+    const ROLLER = {
+        yonetici: { ad: "Yönetici",            menuler: ['teklifView', 'takipView', 'kesimView', 'reviewsView', 'muhasebeView', 'ayarlarView', 'kullanicilarView'] },
+        ortak:    { ad: "Ortak",               menuler: ['teklifView', 'takipView', 'kesimView', 'reviewsView', 'muhasebeView'] },
+        personel: { ad: "Personel",            menuler: ['teklifView', 'takipView', 'kesimView', 'reviewsView'] },
+        atolye:   { ad: "Atölye Personeli",    menuler: ['takipView', 'kesimView'] },
+        izleyici: { ad: "Sadece Görüntüleme",  menuler: ['takipView', 'kesimView', 'reviewsView'] }
+    };
+    let aktifRol = null;
+    let oturumAcildi = false;
+    const auth = firebase.auth();
+
+    function girisMesaji(metin) {
+        let el = document.getElementById('girisMesaj');
+        if (!el) return;
+        el.style.display = metin ? 'block' : 'none';
+        el.innerText = metin || '';
+    }
+
     function checkAutoLogin() {
+        // Firebase oturumu kendiliğinden hatırlanır (onAuthStateChanged).
+        // Eski tip kayıtlı giriş bilgisi varsa geçiş süresince kullanılır.
         let kayitliUser = localStorage.getItem('dogancay_user');
         let kayitliPass = localStorage.getItem('dogancay_pass');
-        
-        if (kayitliUser && kayitliPass) {
+        if (kayitliUser && kayitliPass && !auth.currentUser) {
             document.getElementById('loginUser').value = kayitliUser;
             document.getElementById('loginPass').value = kayitliPass;
             girisYap(true);
         }
     }
 
+    auth.onAuthStateChanged(async (user) => {
+        if (!user || oturumAcildi) return;
+        // Müşteri takip / tasarım linkiyle açılan sayfada paneli kendiliğinden açma.
+        if (/[?&](takip|ara|mod)=/.test(window.location.search)) return;
+        let eposta = (user.email || '').toLowerCase();
+        try {
+            let doc = await db.collection('kullanicilar').doc(eposta).get();
+            let veri = doc.exists ? doc.data() : null;
+            if (!veri || !ROLLER[veri.rol] || veri.aktif === false) {
+                girisMesaji("Bu hesaba henüz bir yetki verilmemiş. Yöneticinizden, panelde Kullanıcılar ekranından size rol atamasını isteyin.");
+                await auth.signOut();
+                return;
+            }
+            localStorage.removeItem('dogancay_user');
+            localStorage.removeItem('dogancay_pass');
+            oturumAc(veri.rol, veri.ad || eposta, eposta);
+        } catch (err) {
+            console.error("Rol okunamadı:", err);
+            girisMesaji("Yetki bilgisi okunamadı: " + err.message);
+            await auth.signOut();
+        }
+    });
+
     function girisYap(isAuto) {
         if (isAuto === undefined || isAuto === null) { isAuto = false; }
-        
         let user = document.getElementById('loginUser').value.trim();
-        let pass = document.getElementById('loginPass').value.trim();
-        
+        let pass = document.getElementById('loginPass').value;
+        girisMesaji('');
+
+        if (user.includes('@')) {
+            let btn = document.getElementById('btnGiris');
+            if (btn) { btn.disabled = true; btn.innerText = "Giriş yapılıyor..."; }
+            auth.signInWithEmailAndPassword(user, pass).catch(err => {
+                let kod = err && err.code || '';
+                let msg = "Giriş yapılamadı: " + (err.message || kod);
+                if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'].includes(kod)) msg = "E-posta veya şifre hatalı.";
+                else if (kod === 'auth/too-many-requests') msg = "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.";
+                else if (kod === 'auth/invalid-email') msg = "E-posta adresi geçersiz.";
+                girisMesaji(msg);
+            }).finally(() => {
+                if (btn) { btn.disabled = false; btn.innerText = "Giriş Yap"; }
+            });
+            return;
+        }
+
+        // ⚠️ GEÇİCİ: Eski kullanıcı adı/şifre girişi. Güvenlik kuralları yayına alınınca bu giriş
+        // veritabanına erişemez ve koddan tamamen kaldırılacaktır.
         if((user === "ortak" && pass === "5566") || (user === "patron" && pass === "1234")) {
             localStorage.setItem('dogancay_user', user);
             localStorage.setItem('dogancay_pass', pass);
-
-            document.getElementById('loginScreen').style.display = "none";
-            document.getElementById('appScreen').style.display = "block";
-            
-            // Set User Profiles Visuals
-            document.getElementById('avatarName').innerText = user.charAt(0).toUpperCase();
-            document.getElementById('profileName').innerText = user === "patron" ? "Patron (Yönetim)" : "Ortak Girişi";
-            document.getElementById('profileRole').innerText = "Doğançay Mobilya Yetkilisi";
-            let mProfile = document.getElementById('mobileProfileName');
-            if (mProfile) mProfile.innerText = user === "patron" ? "Patron (Yönetim)" : "Ortak Girişi";
-
-            if(user === "patron") {
-                isPatron = true;
-                // Show admin views in Nav Menu
-                document.getElementById('navMuhasebe').style.display = "flex";
-                document.getElementById('navAyarlar').style.display = "flex";
-                document.getElementById('mNavMuhasebe').style.display = "flex";
-                document.getElementById('mNavAyarlar').style.display = "flex";
-                muhasebeHesapla();
-            }
-            
-            // Listen for changes in Material Prices is handled globally on page load
-            hesaplaVeCiz();
-
-            // Run Live updates for Tracking Pool list
-            canliGezgin();
-            initErpReviewsListener();
+            oturumAc(user === "patron" ? "yonetici" : "ortak", user === "patron" ? "Patron (eski giriş)" : "Ortak (eski giriş)", null);
+            let uyari = document.getElementById('eskiGirisUyari');
+            if (uyari) uyari.style.display = 'block';
         } else {
-            if(isAuto === false) { alert("Hatalı kullanıcı adı veya şifre!"); }
+            if(isAuto === false) { girisMesaji("E-posta adresinizle giriş yapın."); }
         }
+    }
+
+    function oturumAc(rol, gorunenAd, eposta) {
+        if (oturumAcildi) return;
+        oturumAcildi = true;
+        aktifRol = rol;
+        isPatron = (rol === 'yonetici');
+        let rolBilgi = ROLLER[rol];
+
+        document.getElementById('loginScreen').style.display = "none";
+        document.getElementById('appScreen').style.display = "block";
+        document.getElementById('avatarName').innerText = (gorunenAd || "?").charAt(0).toLocaleUpperCase('tr-TR');
+        document.getElementById('profileName').innerText = gorunenAd;
+        document.getElementById('profileRole').innerText = rolBilgi.ad + (eposta ? " · " + eposta : "");
+        let mProfile = document.getElementById('mobileProfileName');
+        if (mProfile) mProfile.innerText = gorunenAd;
+        document.body.setAttribute('data-rol', rol);
+
+        // Menüleri role göre göster/gizle
+        document.querySelectorAll('.nav-item, .bottom-nav-item').forEach(btn => {
+            let m = (btn.getAttribute('onclick') || '').match(/switchTab\('([a-zA-Z]+)'/);
+            if (m) btn.style.display = rolBilgi.menuler.includes(m[1]) ? 'flex' : 'none';
+        });
+        if (!rolBilgi.menuler.includes('teklifView')) {
+            let ilk = document.querySelector(`.nav-item[onclick*="'${rolBilgi.menuler[0]}'"]`);
+            switchTab(rolBilgi.menuler[0], ilk);
+        }
+
+        if (rolBilgi.menuler.includes('muhasebeView')) muhasebeHesapla();
+        if (rolBilgi.menuler.includes('teklifView')) hesaplaVeCiz();
+        canliGezgin();
+        initErpReviewsListener();
+        if (rol === 'yonetici') kullanicilariDinle();
+    }
+
+    function sifremiUnuttum() {
+        let e = document.getElementById('loginUser').value.trim();
+        if (!e.includes('@')) { girisMesaji("Önce e-posta adresinizi yazın, sonra 'Şifremi unuttum'a dokunun."); return; }
+        auth.sendPasswordResetEmail(e).then(() => {
+            girisMesaji("Şifre yenileme bağlantısı " + e + " adresine gönderildi. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin.");
+        }).catch(err => girisMesaji("Gönderilemedi: " + err.message));
     }
 
     function cikisYap() {
         if(confirm("Sistem oturumunu kapatmak istediğinize emin misiniz?")) {
             localStorage.removeItem('dogancay_user');
             localStorage.removeItem('dogancay_pass');
-            location.reload();
+            auth.signOut().finally(() => location.reload());
         }
+    }
+
+    // ============================================================
+    // 👥 KULLANICI YÖNETİMİ (yalnızca yönetici)
+    // ============================================================
+    let kullaniciDinleyici = null;
+    function kullanicilariDinle() {
+        if (kullaniciDinleyici) return;
+        kullaniciDinleyici = db.collection('kullanicilar').onSnapshot(snap => {
+            let liste = document.getElementById('kullaniciListesi');
+            if (!liste) return;
+            if (snap.empty) {
+                liste.innerHTML = '<div style="color:var(--text-muted); font-size:13px; padding:16px 0;">Henüz kullanıcı yok. İlk olarak kendinizi "Yönetici" rolüyle ekleyin.</div>';
+                return;
+            }
+            let satirlar = [];
+            snap.forEach(d => {
+                let k = d.data();
+                let secenekler = Object.keys(ROLLER).map(r => `<option value="${r}" ${k.rol === r ? 'selected' : ''}>${ROLLER[r].ad}</option>`).join('');
+                let benim = auth.currentUser && (auth.currentUser.email || '').toLowerCase() === d.id;
+                satirlar.push(`
+                    <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);">
+                        <div style="min-width:0;">
+                            <div style="font-weight:600;">${esc(k.ad || '-')}${benim ? ' <span style="font-size:11px; color:var(--primary);">(siz)</span>' : ''}</div>
+                            <div style="font-size:12px; color:var(--text-muted); word-break:break-all;">${esc(d.id)}${k.aktif === false ? ' · <b style="color:var(--danger)">erişim kapalı</b>' : ''}</div>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select onchange="kullaniciRolDegistir('${esc(d.id)}', this.value)" ${benim ? 'disabled' : ''} style="padding:6px 8px; border-radius:8px;">${secenekler}</select>
+                            ${benim ? '' : `<button class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="kullaniciErisim('${esc(d.id)}', ${k.aktif === false})">${k.aktif === false ? 'Erişimi aç' : 'Erişimi kapat'}</button>`}
+                        </div>
+                    </div>`);
+            });
+            liste.innerHTML = satirlar.join('');
+        }, err => {
+            let liste = document.getElementById('kullaniciListesi');
+            if (liste) liste.innerHTML = '<div style="color:var(--danger); font-size:13px;">Kullanıcılar okunamadı: ' + esc(err.message) + '</div>';
+        });
+    }
+
+    async function kullaniciEkle() {
+        let ad = document.getElementById('yeniKullaniciAd').value.trim();
+        let eposta = document.getElementById('yeniKullaniciEposta').value.trim().toLowerCase();
+        let sifre = document.getElementById('yeniKullaniciSifre').value;
+        let rol = document.getElementById('yeniKullaniciRol').value;
+        let durum = document.getElementById('kullaniciEkleDurum');
+        durum.style.color = 'var(--text-muted)';
+        if (!ad || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(eposta)) { durum.innerText = "Ad ve geçerli bir e-posta girin."; return; }
+        if (sifre && sifre.length < 8) { durum.innerText = "Şifre en az 8 karakter olmalı."; return; }
+        durum.innerText = "Hesap oluşturuluyor...";
+        let hesapNotu = "";
+        if (sifre) {
+            // Yeni hesabı, yöneticinin oturumunu kapatmadan ikinci bir Firebase örneğiyle açar.
+            let ikincil = firebase.apps.find(a => a.name === 'hesapOlusturucu') || firebase.initializeApp(firebaseConfig, 'hesapOlusturucu');
+            try {
+                await ikincil.auth().createUserWithEmailAndPassword(eposta, sifre);
+                await ikincil.auth().signOut();
+                hesapNotu = "Giriş hesabı oluşturuldu. ";
+            } catch (err) {
+                if (err.code === 'auth/email-already-in-use') {
+                    hesapNotu = "Bu e-postanın giriş hesabı zaten vardı; mevcut şifresi geçerli. ";
+                } else {
+                    durum.style.color = 'var(--danger)';
+                    durum.innerText = "Hesap açılamadı: " + (err.code === 'auth/weak-password' ? "şifre çok zayıf." : err.message);
+                    return;
+                }
+            }
+        }
+        try {
+            await db.collection('kullanicilar').doc(eposta).set({
+                ad: ad, rol: rol, aktif: true,
+                ekleyen: auth.currentUser ? auth.currentUser.email : 'eski-giris',
+                tarih: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            durum.style.color = 'var(--success)';
+            durum.innerText = hesapNotu + ad + " → " + ROLLER[rol].ad + " yetkisi verildi.";
+            ['yeniKullaniciAd', 'yeniKullaniciEposta', 'yeniKullaniciSifre'].forEach(id => document.getElementById(id).value = '');
+        } catch (err) {
+            durum.style.color = 'var(--danger)';
+            durum.innerText = "Yetki kaydedilemedi: " + err.message;
+        }
+    }
+
+    function kullaniciRolDegistir(eposta, rol) {
+        db.collection('kullanicilar').doc(eposta).update({ rol: rol })
+            .catch(err => alert("Rol değiştirilemedi: " + err.message));
+    }
+    function kullaniciErisim(eposta, ac) {
+        if (!ac && !confirm(eposta + " kullanıcısının panele erişimi kapatılsın mı?")) return;
+        db.collection('kullanicilar').doc(eposta).update({ aktif: !!ac })
+            .catch(err => alert("Güncellenemedi: " + err.message));
     }
 
     function switchTab(viewId, buttonEl) {
@@ -7144,6 +7359,10 @@
         let isPhone = /^[0-9+\s()-]{7,15}$/.test(query);
         let cleanQuery = query.replace(/[^0-9]/g, "");
         
+        if (isPhone && !oturumAcildi) {
+            alert("Müşteri bilgilerinin gizliliği için telefon numarasıyla sorgulama kapatıldı. Lütfen size iletilen sipariş kodunu (veya takip linkini) kullanın.");
+            return;
+        }
         if (isPhone) {
             let phoneQuery1 = cleanQuery;
             let phoneQuery2 = cleanQuery.startsWith('0') ? cleanQuery.substring(1) : '0' + cleanQuery;

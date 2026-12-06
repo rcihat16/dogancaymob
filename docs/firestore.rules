@@ -1,0 +1,78 @@
+// ============================================================================
+// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI
+// Firebase Console > Firestore Database > Rules sekmesine olduğu gibi yapıştırın.
+// Roller: "kullanicilar/{e-posta}" belgesindeki "rol" alanı
+//   yonetici | ortak | personel | atolye | izleyici   (aktif: false → erişim yok)
+// ============================================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function girisli() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+    function kayit() {
+      return get(/databases/$(database)/documents/kullanicilar/$(request.auth.token.email.lower())).data;
+    }
+    function rol() {
+      return girisli()
+        && exists(/databases/$(database)/documents/kullanicilar/$(request.auth.token.email.lower()))
+        && kayit().get('aktif', true) == true
+        ? kayit().get('rol', '') : '';
+    }
+    function yonetici() { return rol() == 'yonetici'; }
+    function ofis()     { return rol() in ['yonetici', 'ortak', 'personel']; }
+    function ekip()     { return rol() in ['yonetici', 'ortak', 'personel', 'atolye', 'izleyici']; }
+
+    // Kullanıcılar ve rolleri: herkes yalnız kendi kaydını okur, yönetici hepsini yönetir.
+    match /kullanicilar/{eposta} {
+      allow get: if girisli() && request.auth.token.email.lower() == eposta;
+      allow read, write: if yonetici();
+    }
+
+    // Malzeme fiyatları: "Kendin Tasarla" fiyat hesabı için herkes okur, yalnız yönetici değiştirir.
+    match /ayarlar/{doc} {
+      allow read: if true;
+      allow write: if yonetici();
+    }
+
+    // Teklif / siparişler
+    match /ortak_teklifler/{id} {
+      // Müşteri, kodunu bildiği tek siparişi görebilir; listeleme/arama yalnız ekip içindir.
+      allow get: if true;
+      allow list: if ekip();
+      allow create, update: if ofis();
+      // Atölye personeli yalnızca sipariş aşamasını değiştirebilir.
+      allow update: if rol() == 'atolye'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum']);
+      allow delete: if yonetici();
+      // "Kendin Tasarla" ekranından gelen müşteri talebi (giriş gerekmez).
+      allow create: if id.matches('dm_[A-Z0-9]{5,12}')
+                    && request.resource.data.durum == 'Teklif Verildi'
+                    && request.resource.data.kaparoNum == 0
+                    && request.resource.data.odemeler.size() == 0;
+    }
+
+    // Giderler: yönetici ve ortak.
+    match /giderler/{id} {
+      allow read, create: if rol() in ['yonetici', 'ortak'];
+      allow update, delete: if yonetici();
+    }
+
+    // Müşteri yorumları: herkes okur; yorum yalnız var olan bir sipariş için bir kez yazılır.
+    match /reviews/{siparisId} {
+      allow read: if true;
+      allow create: if exists(/databases/$(database)/documents/ortak_teklifler/$(siparisId))
+                    && request.resource.data.orderId == siparisId
+                    && request.resource.data.rating is int
+                    && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+                    && request.resource.data.comment is string
+                    && request.resource.data.comment.size() <= 1000;
+      allow update, delete: if yonetici();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
