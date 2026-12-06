@@ -3640,7 +3640,9 @@
                     </p>
                     <div id="moUyari" style="font-size:12.5px; background:#fdf3e7; color:#8a5a1f; padding:10px 12px; border-radius:8px; margin-bottom:12px;">Şu an başlangıç değerleri kullanılıyor. Kendi oranlarınızı girip kaydedin.</div>
                     <div class="form-row" style="flex-wrap:wrap;">
-                        <div class="form-group" style="flex:1; min-width:150px;"><label>Gövde + kapak + arkalık (%)</label><input type="number" id="mo_govde" min="0" max="100"></div>
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Gövde – Lake (%)</label><input type="number" id="mo_govde_lake" min="0" max="100" placeholder="boşsa genel oran"></div>
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Gövde – MDF-Lam (%)</label><input type="number" id="mo_govde_mdf" min="0" max="100" placeholder="boşsa genel oran"></div>
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Gövde – diğer / genel (%)</label><input type="number" id="mo_govde" min="0" max="100"></div>
                         <div class="form-group" style="flex:1; min-width:150px;"><label>Çekmece rayı / donanım (%)</label><input type="number" id="mo_donanim" min="0" max="100"></div>
                         <div class="form-group" style="flex:1; min-width:150px;"><label>Menteşe (%)</label><input type="number" id="mo_mentese" min="0" max="100"></div>
                     </div>
@@ -4136,18 +4138,32 @@
     function maliyetOranlariniYukle() {
         db.collection('ayarlar_gizli').doc('maliyet').onSnapshot(doc => {
             if (doc.exists) { maliyetOranlari = { ...maliyetOranlari, ...doc.data() }; maliyetOranlariKaydedildi = true; }
-            ['govde', 'donanim', 'mentese', 'ekstra', 'montaj'].forEach(k => {
-                let el = document.getElementById('mo_' + k); if (el) el.value = maliyetOranlari[k];
+            ['govde', 'govde_lake', 'govde_mdf', 'donanim', 'mentese', 'ekstra', 'montaj'].forEach(k => {
+                let el = document.getElementById('mo_' + k); if (el) el.value = (maliyetOranlari[k] === undefined || maliyetOranlari[k] === null) ? '' : maliyetOranlari[k];
             });
             let uyari = document.getElementById('moUyari');
             if (uyari) uyari.style.display = maliyetOranlariKaydedildi ? 'none' : 'block';
             if (document.getElementById('appScreen').style.display === 'block') hesaplaVeCiz();
         }, err => console.warn('Maliyet oranları okunamadı:', err.message));
     }
+    function govdeOrani(malzeme) {
+        let mo = maliyetOranlari;
+        if (malzeme === 'lake' && typeof mo.govde_lake === 'number') return mo.govde_lake;
+        if (malzeme === 'mdf' && typeof mo.govde_mdf === 'number') return mo.govde_mdf;
+        return mo.govde;
+    }
     function maliyetOranlariniKaydet() {
         let veri = {};
         for (let k of ['govde', 'donanim', 'mentese', 'ekstra', 'montaj']) {
             let v = parseFloat(document.getElementById('mo_' + k).value);
+            if (isNaN(v) || v < 0 || v > 100) { alert("Oranlar 0 ile 100 arasında olmalı."); return; }
+            veri[k] = v;
+        }
+        // Malzemeye özel gövde oranları isteğe bağlı: boş bırakılırsa genel gövde oranı kullanılır
+        for (let k of ['govde_lake', 'govde_mdf']) {
+            let ham = document.getElementById('mo_' + k).value.trim();
+            if (ham === '') { veri[k] = null; continue; }
+            let v = parseFloat(ham);
             if (isNaN(v) || v < 0 || v > 100) { alert("Oranlar 0 ile 100 arasında olmalı."); return; }
             veri[k] = v;
         }
@@ -6891,7 +6907,7 @@
         let ekMaliyet = ekMaliyetEl ? (parseFloat(ekMaliyetEl.value) || 0) : 0;
         let mo = maliyetOranlari;
         let maliyetDetay = {
-            govde: Math.round((dolapTutar + arkalikTutar) * mo.govde / 100),
+            govde: Math.round((dolapTutar + arkalikTutar) * govdeOrani(matKey) / 100),
             donanim: Math.round(cekmeceTutar * mo.donanim / 100),
             mentese: Math.round(menteseTutar * mo.mentese / 100),
             ekstra: Math.round(ekstralarTutar * mo.ekstra / 100),
