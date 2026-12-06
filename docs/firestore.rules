@@ -36,6 +36,19 @@ service cloud.firestore {
       allow write: if yonetici();
     }
 
+    // Gizli ayarlar (maliyet oranları): yönetici ve ortak okur, yönetici değiştirir.
+    match /ayarlar_gizli/{doc} {
+      allow read: if rol() in ['yonetici', 'ortak'];
+      allow write: if yonetici();
+    }
+
+    // Teklif maliyet / kâr özetleri: müşteri ve personel okuyamaz.
+    match /teklif_maliyet/{siparisId} {
+      allow read: if rol() in ['yonetici', 'ortak'];
+      allow create, update: if ofis();
+      allow delete: if yonetici();
+    }
+
     // Teklif / siparişler
     match /ortak_teklifler/{id} {
       // Müşteri, kodunu bildiği tek siparişi görebilir; listeleme/arama yalnız ekip içindir.

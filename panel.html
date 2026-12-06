@@ -1674,6 +1674,13 @@
             border-color: var(--border-focus);
         }
 
+        /* ===== Maliyet / kâr (yalnız yönetici ve ortak) ===== */
+        .maliyet-kutu, .maliyet-ayar { display:none; }
+        body[data-rol="yonetici"] .maliyet-kutu, body[data-rol="ortak"] .maliyet-kutu { display:block; margin-top:14px; padding:12px 14px; border:1px dashed #c9bfae; border-radius:10px; background:#fbf8f3; }
+        body[data-rol="yonetici"] .maliyet-ayar { display:block; }
+        .maliyet-baslik { font-size:11.5px; font-weight:700; color:#8a5a1f; margin-bottom:6px; letter-spacing:.02em; }
+        @media print { .maliyet-kutu, .maliyet-ayar { display:none !important; } }
+
         /* ===== Genel Durum & CRM ===== */
         .gd-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:12px; }
         .gd-kart { background:var(--bg-deep); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
@@ -3119,6 +3126,15 @@
                             <span>TAHSİL EDİLECEK KALAN:</span>
                             <span id="lblKalan">0 ₺</span>
                         </div>
+                        <div class="maliyet-kutu">
+                            <div class="maliyet-baslik">🔒 İşletme içi – müşteriye gösterilmez</div>
+                            <div class="summary-row"><span>Ek maliyet (nakliye, özel malzeme vb.)</span><span><input type="number" id="ekMaliyet" value="0" min="0" oninput="hesaplaVeCiz()" style="width:110px; padding:4px 8px; text-align:right;"></span></div>
+                            <div class="summary-row"><span>Tahmini maliyet</span><span id="lblMaliyet">0 ₺</span></div>
+                            <div class="summary-row"><span>Satış fiyatı</span><span id="lblSatis">0 ₺</span></div>
+                            <div class="summary-row" style="font-weight:700;"><span>Tahmini kâr</span><span id="lblKar">0 ₺</span></div>
+                            <div class="summary-row"><span>Tahmini teslim</span><span id="lblTeslim">-</span></div>
+                            <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Maliyet, Ayarlar'daki maliyet oranlarıyla hesaplanır.</div>
+                        </div>
                     </div>
 
                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
@@ -3364,6 +3380,27 @@
                     <button class="btn btn-primary btn-block" style="margin-top: 15px;" onclick="fiyatlariBulutaKaydet()">
                         💾 Yeni Fiyat Listesini Buluta Kilitle
                     </button>
+                </div>
+
+                <div class="card maliyet-ayar">
+                    <div class="card-header">
+                        <h2 class="card-title">🔒 Maliyet Oranları (gizli)</h2>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 14px; line-height:1.6;">
+                        Teklif ekranındaki tahmini maliyet ve kâr bu oranlarla hesaplanır: her kalemin satış tutarının yüzde kaçı size maliyettir?
+                        Kesim/bantlama gideri ve teklif ekranındaki "ek maliyet" doğrudan eklenir. Bu bilgiler müşteri ekranlarına, PDF'e ve WhatsApp mesajına girmez.
+                    </p>
+                    <div id="moUyari" style="font-size:12.5px; background:#fdf3e7; color:#8a5a1f; padding:10px 12px; border-radius:8px; margin-bottom:12px;">Şu an başlangıç değerleri kullanılıyor. Kendi oranlarınızı girip kaydedin.</div>
+                    <div class="form-row" style="flex-wrap:wrap;">
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Gövde + kapak + arkalık (%)</label><input type="number" id="mo_govde" min="0" max="100"></div>
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Çekmece rayı / donanım (%)</label><input type="number" id="mo_donanim" min="0" max="100"></div>
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Menteşe (%)</label><input type="number" id="mo_mentese" min="0" max="100"></div>
+                    </div>
+                    <div class="form-row" style="flex-wrap:wrap;">
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Tezgah / ekstra (%)</label><input type="number" id="mo_ekstra" min="0" max="100"></div>
+                        <div class="form-group" style="flex:1; min-width:150px;"><label>Montaj işçiliği + sevk (%)</label><input type="number" id="mo_montaj" min="0" max="100"></div>
+                    </div>
+                    <button class="btn btn-primary btn-block" onclick="maliyetOranlariniKaydet()">💾 Maliyet Oranlarını Kaydet</button>
                 </div>
             </section>
 
@@ -3740,6 +3777,40 @@
 
     let isPatron = false;
 
+    // 🔒 Maliyet oranları: satış bileşenlerinin yüzde kaçı işletmeye maliyettir.
+    // Değerler "ayarlar_gizli/maliyet" belgesinde tutulur (yalnız yönetici/ortak okur). Aşağıdakiler başlangıç değeridir.
+    let maliyetOranlari = { govde: 55, donanim: 70, mentese: 70, ekstra: 75, montaj: 60 };
+    let maliyetOranlariKaydedildi = false;
+    function maliyetOranlariniYukle() {
+        db.collection('ayarlar_gizli').doc('maliyet').onSnapshot(doc => {
+            if (doc.exists) { maliyetOranlari = { ...maliyetOranlari, ...doc.data() }; maliyetOranlariKaydedildi = true; }
+            ['govde', 'donanim', 'mentese', 'ekstra', 'montaj'].forEach(k => {
+                let el = document.getElementById('mo_' + k); if (el) el.value = maliyetOranlari[k];
+            });
+            let uyari = document.getElementById('moUyari');
+            if (uyari) uyari.style.display = maliyetOranlariKaydedildi ? 'none' : 'block';
+            if (document.getElementById('appScreen').style.display === 'block') hesaplaVeCiz();
+        }, err => console.warn('Maliyet oranları okunamadı:', err.message));
+    }
+    function maliyetOranlariniKaydet() {
+        let veri = {};
+        for (let k of ['govde', 'donanim', 'mentese', 'ekstra', 'montaj']) {
+            let v = parseFloat(document.getElementById('mo_' + k).value);
+            if (isNaN(v) || v < 0 || v > 100) { alert("Oranlar 0 ile 100 arasında olmalı."); return; }
+            veri[k] = v;
+        }
+        db.collection('ayarlar_gizli').doc('maliyet').set(veri).then(() => alert("Maliyet oranları kaydedildi."))
+            .catch(err => alert("Kaydedilemedi: " + err.message));
+    }
+    // Teklifin maliyet özetini, müşterinin okuyamadığı ayrı bir koleksiyona yazar.
+    function teklifMaliyetiniKaydet(docId, v) {
+        if (!docId || !v || !['yonetici', 'ortak', 'personel'].includes(aktifRol)) return Promise.resolve();
+        return db.collection('teklif_maliyet').doc(docId).set({
+            satis: v.toplam, maliyet: v.maliyet, kar: v.kar, detay: v.maliyetDetay, ekMaliyet: v.ekMaliyet,
+            oranlar: maliyetOranlari, guncelleme: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(err => console.warn('Maliyet kaydı yazılamadı:', err.message));
+    }
+
     // 🛡️ HTML kaçış yardımcısı (müşteri/yorum metinlerinin sayfaya kod olarak işlenmesini engeller)
     function esc(v) {
         return String(v === undefined || v === null ? '' : v)
@@ -3998,6 +4069,7 @@
         initErpReviewsListener();
         if (rol === 'yonetici') kullanicilariDinle();
         if (rolBilgi.menuler.includes('musterilerView')) musterileriDinle();
+        if (['yonetici', 'ortak'].includes(rol)) maliyetOranlariniYukle();
     }
 
     function sifremiUnuttum() {
@@ -6096,7 +6168,31 @@
         document.getElementById('lblToplam').innerText = toplam.toLocaleString('tr-TR') + " ₺";
         document.getElementById('lblKalan').innerText = kalan.toLocaleString('tr-TR') + " ₺";
 
-        return { m2, toplam, kaparo: advancePayment, kalan, kapakAdet, type, detailsText: getSpecificationText(), useSheetCosting, gövdeSheetCount, arkalikSheetCount };
+        // 🔒 İşletme içi maliyet ve kâr (müşteriye giden çıktılarda yer almaz)
+        let ekMaliyetEl = document.getElementById('ekMaliyet');
+        let ekMaliyet = ekMaliyetEl ? (parseFloat(ekMaliyetEl.value) || 0) : 0;
+        let mo = maliyetOranlari;
+        let maliyetDetay = {
+            govde: Math.round((dolapTutar + arkalikTutar) * mo.govde / 100),
+            donanim: Math.round(cekmeceTutar * mo.donanim / 100),
+            mentese: Math.round(menteseTutar * mo.mentese / 100),
+            ekstra: Math.round(ekstralarTutar * mo.ekstra / 100),
+            montaj: Math.round(montajTutar * mo.montaj / 100),
+            kesim: Math.round(kesimGideri),
+            ek: ekMaliyet
+        };
+        let maliyet = Object.values(maliyetDetay).reduce((a, b) => a + b, 0);
+        let kar = toplam - maliyet;
+        let teslimVal = document.getElementById('customerDeliveryDate') ? document.getElementById('customerDeliveryDate').value : '';
+        if (document.getElementById('lblMaliyet')) {
+            document.getElementById('lblMaliyet').innerText = tl(maliyet);
+            document.getElementById('lblSatis').innerText = tl(toplam);
+            document.getElementById('lblKar').innerText = tl(kar) + (toplam > 0 ? "  (%" + Math.round(kar / toplam * 100) + ")" : "");
+            document.getElementById('lblKar').style.color = kar >= 0 ? 'var(--success)' : 'var(--danger)';
+            document.getElementById('lblTeslim').innerText = teslimVal ? new Date(teslimVal).toLocaleDateString('tr-TR') : 'Girilmezse 25 gün sonra';
+        }
+
+        return { m2, toplam, kaparo: advancePayment, kalan, kapakAdet, type, detailsText: getSpecificationText(), useSheetCosting, gövdeSheetCount, arkalikSheetCount, maliyet, kar, maliyetDetay, ekMaliyet };
     }
 
     // Helper to draw CAD dimensions
@@ -6560,7 +6656,9 @@
             });
         }
 
-        savePromise.then(() => {
+        savePromise.then((ref) => {
+            let kayitId = editingDocId || (ref && ref.id);
+            teklifMaliyetiniKaydet(kayitId, v);
             alert(editingDocId ? "Sipariş başarıyla güncellendi!" : "Teklif başarıyla bulut havuzuna kaydedildi!");
             duzenlemeyiIptalEt(true);
             switchTab('takipView');
