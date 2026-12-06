@@ -1,0 +1,22 @@
+const run=require('./tarayici'); const seed=require('./ornek-veri'); const {yaz,iso}=require('./veri');
+(async()=>{ await seed();
+ await yaz('ortak_teklifler','K1',{musteri:'Hakan',durum:'Tamamlandı',m2:'6',tahminiTeslimat:iso(-5),mobilyaTuru:'mutfak',toplamNum:100000,odemeler:[{tutar:100000,tarih:'01.12.2026'}],telefon:'05321112255',timestamp:'2026-11-01'});
+ await yaz('teklif_maliyet','K1',{satis:100000,maliyet:60000,kar:40000});
+ await yaz('giderler','G1',{tur:'İşçilik & Usta',tutar:15000,siparisId:'K1',tarih:'02.12.2026',timestamp:'2026-12-02'});
+ await yaz('montajlar','K1',{teslim:{tarih:iso(-5)}});
+ const h=await run(async p=>{
+  await p.goto('http://localhost:5599/panel.html'); await p.waitForTimeout(600);
+  await p.fill('#loginUser','ortak@x.com'); await p.fill('#loginPass','sifre1234'); await p.evaluate(()=>girisYap());
+  await p.waitForFunction(()=>typeof aktifRol!=='undefined' && aktifRol==='ortak',null,{timeout:15000});
+  await p.evaluate(()=>switchTab('karlilikView',null)); await p.waitForTimeout(1500);
+  console.log('liste:', (await p.textContent('#krListe')).replace(/\s+/g,' '));
+  await p.evaluate(()=>DM.gercekMaliyetAc('K1')); await p.fill('.gmEl[data-k="malzeme"]','30000'); await p.fill('.gmEl[data-k="nakliye"]','2000');
+  await p.evaluate(()=>DM.gercekMaliyetKaydet('K1')); await p.waitForTimeout(1000);
+  console.log('liste2:', (await p.textContent('#krListe')).replace(/\s+/g,' '));
+  console.log('özet:', (await p.textContent('#krOzet')).replace(/\s+/g,' '));
+  await p.evaluate(()=>switchTab('servisView',null)); await p.evaluate(()=>DM.servisAc(null,'K1')); await p.waitForTimeout(200);
+  await p.fill('#svAciklama','Sol üst kapak düştü'); await p.evaluate(()=>DM.servisKaydet(null)); await p.waitForTimeout(1000);
+  console.log('servis:', (await p.textContent('#svListe')).replace(/\s+/g,' '));
+ });
+ console.log('HATALAR', h.filter(x=>!/Failed to load resource/i.test(x)));
+})();

@@ -1,0 +1,23 @@
+const run=require('./tarayici'); const seed=require('./ornek-veri');
+(async()=>{ await seed();
+ const h=await run(async p=>{
+  await p.goto('http://localhost:5599/panel.html'); await p.waitForTimeout(600);
+  await p.fill('#loginUser','personel@x.com'); await p.fill('#loginPass','sifre1234'); await p.evaluate(()=>girisYap());
+  await p.waitForFunction(()=>typeof aktifRol!=='undefined' && aktifRol==='personel',null,{timeout:15000});
+  console.log('menüler', await p.evaluate(()=>ROLLER.personel.menuler.join(',')));
+  await p.evaluate(()=>switchTab('satisView',null));
+  await p.evaluate(()=>DM.adayAc(null));
+  await p.fill('#adAd','Aday Bir'); await p.fill('#adTel','05321112299'); await p.selectOption('#adKanal','Instagram'); await p.fill('#adTutar','45000'); await p.fill('#adTarih','2026-12-01');
+  await p.evaluate(()=>DM.adayKaydet(null)); await p.waitForTimeout(1200);
+  console.log('kanban:', (await p.textContent('#shKanban')).replace(/\s+/g,' ').slice(0,200));
+  console.log('özet:', (await p.textContent('#shOzet')).replace(/\s+/g,' '));
+  const id=await p.evaluate(()=>DM.adaylar()[0].id);
+  await p.evaluate(i=>DM.adayAc(i), id); await p.selectOption('#adAsama','Keşif'); await p.evaluate(i=>DM.adayKaydet(i), id); await p.waitForTimeout(800);
+  console.log('aşama:', await p.evaluate(()=>DM.adaylar()[0].asama+' geçmiş '+DM.adaylar()[0].gecmis.length));
+  await p.evaluate(i=>DM.adayTeklif(i), id); await p.evaluate(()=>{hesaplaVeCiz(); kaydetSistem();}); await p.waitForTimeout(2500);
+  console.log('teklif sonrası:', await p.evaluate(()=>DM.adaylar()[0].asama+' '+!!DM.adaylar()[0].siparisId));
+  await p.setViewportSize({width:390,height:844}); await p.evaluate(()=>switchTab('satisView',null)); await p.waitForTimeout(400);
+  await p.screenshot({path:'/tmp/satis.png'});
+ });
+ console.log('HATALAR', h.filter(x=>!/Failed to load resource/.test(x)));
+})();

@@ -1,0 +1,24 @@
+const run=require('./tarayici'); const seed=require('./ornek-veri'); const {yaz}=require('./veri');
+(async()=>{ await seed();
+ await yaz('stok','ST1',{ad:'Samet menteşe',kategori:'Menteşe',birim:'adet',miktar:10,minimum:40});
+ const h=await run(async p=>{
+  await p.goto('http://localhost:5599/panel.html'); await p.waitForTimeout(600);
+  await p.fill('#loginUser','ortak@x.com'); await p.fill('#loginPass','sifre1234'); await p.evaluate(()=>girisYap());
+  await p.waitForFunction(()=>typeof aktifRol!=='undefined' && aktifRol==='ortak',null,{timeout:15000});
+  await p.evaluate(()=>switchTab('tedarikView',null)); await p.waitForTimeout(1000);
+  await p.evaluate(()=>DM.tedarikciAc(null)); await p.fill('#tdAd','Bursa Hırdavat'); await p.fill('#tdTel','02242223344'); await p.evaluate(()=>DM.tedarikciKaydet(null)); await p.waitForTimeout(800);
+  console.log('öneri:', (await p.textContent('#tdOneri')).replace(/\s+/g,' '));
+  await p.evaluate(()=>DM.oneridenSiparis('ST1',70)); await p.waitForTimeout(200);
+  const tid=await p.evaluate(()=>document.querySelector('#saTed option:nth-child(2)').value); await p.selectOption('#saTed',tid);
+  await p.fill('.saFiyat[data-i="0"]','35');
+  await p.evaluate(()=>DM.alimKaydet(null,true)); await p.waitForTimeout(1500);
+  console.log('stok miktar:', await p.evaluate(()=>stokVerisi.find(s=>s.id==='ST1').miktar));
+  console.log('özet:', (await p.textContent('#tdOzet')).replace(/\s+/g,' '));
+  await p.evaluate(t=>DM.odemeAc(t), tid); await p.fill('#toTutar','1000'); await p.evaluate(t=>DM.odemeKaydet(t), tid); await p.waitForTimeout(1200);
+  console.log('özet2:', (await p.textContent('#tdOzet')).replace(/\s+/g,' '));
+  console.log('gider sayısı:', await p.evaluate(()=>db.collection('giderler').get().then(s=>s.size+' '+s.docs[0].data().tur+' '+s.docs[0].data().tutar)));
+  await p.evaluate(t=>DM.tedarikciAc(t), tid); await p.waitForTimeout(200);
+  console.log('kart:', (await p.textContent('.dm-pencere-govde')).replace(/\s+/g,' ').slice(-260));
+ });
+ console.log('HATALAR', h.filter(x=>!/Failed to load resource/i.test(x)));
+})();

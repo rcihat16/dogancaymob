@@ -11561,7 +11561,15 @@
         }
         let ogeler = [...nav.querySelectorAll('.bottom-nav-item:not(.m-menu-btn)')];
         ogeler.forEach(b => b.classList.remove('m-fazla'));
-        ogeler.filter(b => b.style.display !== 'none').slice(4).forEach(b => b.classList.add('m-fazla'));
+        // Alt menüde en sık kullanılan 4 ekran; geri kalanlar "Menü"de
+        const ONCELIK = ['kontrolView', 'genelView', 'teklifView', 'takipView', 'uretimView', 'planView', 'montajView', 'ajandaView', 'satisView'];
+        let gorunen = ogeler.filter(b => b.style.display !== 'none');
+        let gorunum = b => ((b.getAttribute('onclick') || '').match(/switchTab\('([a-zA-Z]+)'/) || [])[1];
+        let kontrolVar = gorunen.some(b => gorunum(b) === 'kontrolView');
+        let sirali = gorunen.filter(b => !(kontrolVar && gorunum(b) === 'genelView'))
+            .sort((a, b) => { let i = ONCELIK.indexOf(gorunum(a)), j = ONCELIK.indexOf(gorunum(b)); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+        let secilen = new Set(sirali.slice(0, 4));
+        gorunen.forEach(b => { if (!secilen.has(b)) b.classList.add('m-fazla'); });
         yuklemeDurumGuncelle();
     }
     function mobilMenuAc() {
@@ -11600,5 +11608,6 @@
 <script src="assets/js/v2-servis.js"></script>
 <script src="assets/js/vendor/qrcode.js"></script>
 <script src="assets/js/v2-siparis-dosyasi.js"></script>
+<script src="assets/js/v2-kontrol.js"></script>
 </body>
 </html>

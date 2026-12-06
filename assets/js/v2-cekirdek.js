@@ -27,8 +27,10 @@
     modul(m) {
       moduller[m.id] = m;
       let sec = m.sonra ? `[onclick*="'${m.sonra}'"]` : null;
-      sonrasinaEkle(document.querySelector('.sidebar .nav-menu'), sec, dugme('nav-item', m, false));
-      sonrasinaEkle(document.querySelector('.bottom-nav'), sec, dugme('bottom-nav-item', m, true));
+      [['.sidebar .nav-menu', 'nav-item', false], ['.bottom-nav', 'bottom-nav-item', true]].forEach(([kap, sinif, kisa]) => {
+        let k = document.querySelector(kap), b = dugme(sinif, m, kisa);
+        if (m.basa) k.insertBefore(b, k.firstChild); else sonrasinaEkle(k, sec, b);
+      });
       let bolum = document.createElement('section');
       bolum.id = m.id; bolum.className = 'view-section';
       bolum.innerHTML = m.html;

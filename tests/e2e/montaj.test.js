@@ -1,0 +1,22 @@
+const run=require('./tarayici'); const seed=require('./ornek-veri'); const {yaz,iso}=require('./veri');
+(async()=>{ await seed();
+ await yaz('ortak_teklifler','M1',{musteri:'Fatma',durum:'Montaja Hazır',m2:'6',tahminiTeslimat:iso(2),mobilyaTuru:'mutfak',toplamNum:80000,odemeler:[],telefon:'05321112244',detaylar:'Mutfak 4m',timestamp:'2026-12-01'});
+ await yaz('ortak_teklifler','M2',{musteri:'Gül',durum:'Onaylandı / İmalatta',m2:'4',tahminiTeslimat:iso(-1),mobilyaTuru:'gardırop',toplamNum:40000,odemeler:[],telefon:'05321112245',timestamp:'2026-12-02'});
+ const h=await run(async p=>{
+  await p.goto('http://localhost:5599/panel.html'); await p.waitForTimeout(600);
+  await p.fill('#loginUser','atolye@x.com'); await p.fill('#loginPass','sifre1234'); await p.evaluate(()=>girisYap());
+  await p.waitForFunction(()=>typeof aktifRol!=='undefined' && aktifRol==='atolye',null,{timeout:15000});
+  await p.evaluate(()=>switchTab('montajView',null)); await p.waitForTimeout(1200);
+  console.log('özet:', (await p.textContent('#mtOzet')).replace(/\s+/g,' '));
+  console.log('montajAc:', await p.evaluate(()=>{try{DM.montajAc('M1'); return 'ok '+!!document.getElementById('mtSorumlu')+' '+!!DM.siparis('M1');}catch(e){return 'HATA '+e.message}})); await p.fill('#mtSorumlu','Ali Usta'); await p.fill('#mtAdres','Nilüfer, Bursa');
+  await p.fill('#mtYeniEksik','Sol kapak kulbu'); await p.evaluate(()=>DM.montajEksikEkle('M1')); await p.waitForTimeout(1000);
+  await p.fill('#mtFoto','https://drive.google.com/x'); await p.evaluate(()=>DM.montajFotoEkle('M1')); await p.waitForTimeout(1000);
+  await p.evaluate(()=>{document.querySelectorAll('.kkMontaj').forEach(c=>c.checked=true); document.querySelectorAll('.mtEksik').forEach(c=>c.checked=true);});
+  await p.evaluate(()=>DM.montajKaydet('M1', true)); await p.waitForTimeout(1500);
+  console.log('M1 durum:', await p.evaluate(()=>DM.siparis('M1').durum), JSON.stringify(await p.evaluate(()=>{const m=DM.montajlar().M1; return {s:m.sorumlu,d:m.durum,e:m.eksikler,f:m.fotoLinkleri.length};})));
+  console.log('kalite:', await p.evaluate(()=>Object.values(DM.kalite().M1.montajKontrol).filter(Boolean).length));
+  console.log('liste:', (await p.textContent('#mtListe')).replace(/\s+/g,' ').slice(0,250));
+  await p.setViewportSize({width:390,height:844}); await p.evaluate(()=>DM.montajAc('M2')); await p.waitForTimeout(300); await p.screenshot({path:'/tmp/montaj.png'});
+ });
+ console.log('HATALAR', h.filter(x=>!/Failed to load resource/i.test(x)));
+})();

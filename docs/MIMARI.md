@@ -49,6 +49,25 @@ GitHub Pages yalnızca statik dosya sunar; şifre kontrolü, yetki ve gizli hesa
 5. Güvenlik kurallarını yayına al, eski girişi kaldır.
 6. CRM (müşteri profili), üretim emri, stok, gelişmiş finans modüllerini bu güvenli altyapı üzerine ekle.
 
+## V2 modül yapısı (Aralık 2026)
+
+Yeni ekranlar `panel.html` içine gömülmez; her biri `assets/js/v2-*.js` dosyasında `DM.modul({...})` ile kaydolur (menü düğmesi, bölüm, rol izni otomatik).
+
+| Dosya | Ekran | Koleksiyonlar | Roller |
+|---|---|---|---|
+| v2-guvenlik.js | Denetim kaydı, elle yedek | denetim_kaydi | yönetici |
+| v2-cekirdek.js | Ortak yardımcılar (DM) | – | – |
+| v2-kontrol.js | Kontrol Merkezi | (okuma) | yönetici, ortak |
+| v2-satis.js | Satış Hunisi | adaylar | yönetici, ortak, personel |
+| v2-uretim-plan.js | Üretim Planı | ayarlar_ic/uretim, sipariş.uretimPlan | ekip |
+| v2-montaj.js | Montaj ve Teslimat | montajlar, kalite | saha |
+| v2-tedarik.js | Tedarik ve Satın Alma | tedarikciler, satin_alma, tedarikci_odemeleri | yönetici, ortak |
+| v2-karlilik.js | Gerçek Maliyet / Kârlılık | gercek_maliyet | yönetici, ortak |
+| v2-servis.js | Kalite, Garanti, Servis | servis_kayitlari | ekip |
+| v2-siparis-dosyasi.js | Sipariş dosyası, Proje Arşivi, QR, tasarım onayı | proje_dosyalari, tasarim_onaylari | ekip / müşteri (yalnız onay) |
+
+Yetki asıl olarak `docs/firestore.rules` ile sağlanır; menüde gizlemek yalnız kolaylıktır. Testler: `tests/firestore-kurallar.test.js` (kurallar) ve `tests/e2e/` (5 rolle gerçek tarayıcı). Kurulum adımları: `docs/GUVENLIK-KURULUM.md`.
+
 ## Branch ve yedek stratejisi
 
 - `main`: GitHub Pages'te yayında olan sürüm.
