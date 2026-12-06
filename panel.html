@@ -1672,6 +1672,53 @@
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
             border-color: var(--border-focus);
         }
+
+        /* ===== v9.1 – Ana sitenin marka görünümü (sıcak nötr + meşe tonu) ===== */
+        :root {
+            --bg-dark: #efebe4;
+            --bg-deep: #f7f5f1;
+            --card-bg: #ffffff;
+            --border: #ddd6ca;
+            --border-focus: #c9bfae;
+            --text-main: #1c1b19;
+            --text-muted: #7a746a;
+            --primary: #7d5631;
+            --primary-hover: #5f4024;
+            --primary-glow: rgba(125, 86, 49, 0.10);
+        }
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        #loginScreen, #customerTrackingScreen { background: var(--bg-deep); }
+        #loginScreen { justify-content: flex-start; padding: 28px 18px 140px; }
+        #loginScreen .login-card {
+            border-radius: 22px; padding: 30px 24px 28px; gap: 18px;
+            box-shadow: 0 18px 50px -24px rgba(28, 27, 25, .35); border-color: var(--border);
+        }
+        #loginScreen .login-card > a { color: var(--text-muted) !important; font-size: 13px !important; }
+        #loginScreen .login-logo {
+            width: 220px; height: 74px; border-radius: 0; box-shadow: none; margin: 4px auto 6px;
+            background-image: url('assets/logo-yatay.jpg'); background-size: contain; mix-blend-mode: multiply;
+        }
+        #loginScreen .login-card h2 { display: none; }
+        #loginScreen .login-card h2 + p { font-size: 12px !important; letter-spacing: .16em; text-transform: uppercase; color: var(--primary) !important; font-weight: 600; margin-top: 0 !important; }
+        #loginScreen .login-tabs { background: var(--bg-dark) !important; border: 0 !important; border-radius: 999px !important; padding: 5px !important; }
+        #loginScreen .login-tabs .btn-toggle { border-radius: 999px !important; font-size: 13px; padding: 10px 8px !important; color: var(--text-muted); line-height: 1.2; }
+        #loginScreen .login-tabs .btn-toggle.active { background: #1c1b19; color: #fff; box-shadow: 0 4px 12px -4px rgba(28,27,25,.45); }
+        #loginScreen input, #customerTrackingScreen input, #customerTrackingScreen textarea {
+            border-radius: 12px !important; border: 1px solid var(--border) !important; background: #fbfaf7 !important;
+            font-size: 16px !important; padding: 14px 16px !important; color: var(--text-main) !important;
+        }
+        #loginScreen input:focus, #customerTrackingScreen input:focus, #customerTrackingScreen textarea:focus {
+            outline: 2px solid rgba(168, 120, 74, .45) !important; border-color: transparent !important;
+        }
+        #loginScreen label { color: var(--text-muted) !important; letter-spacing: .06em; font-size: 11.5px !important; text-align: left; }
+        #loginScreen .btn, #customerTrackingScreen .btn {
+            border-radius: 999px !important; padding: 15px 22px !important; font-size: 15px !important; font-weight: 600 !important;
+        }
+        #loginScreen .btn-primary, #customerTrackingScreen .btn-primary { background: #1c1b19 !important; color: #fff !important; box-shadow: none !important; }
+        #loginScreen .btn-primary:hover, #customerTrackingScreen .btn-primary:hover { background: #33312d !important; }
+        #loginScreen .watermark-bg { display: none; }
+        .testimonial-card { border-radius: 14px; border-color: var(--border); }
+        .badge-teklif, .badge-imalat, .badge-montaj, .badge-tamam { border-radius: 999px; }
     </style>
 </head>
 <body>
@@ -1698,7 +1745,7 @@
             <div style="text-align: left; display: flex; flex-direction: column; gap: 12px; margin-top: 5px;">
                 <div class="form-group" style="margin: 0;">
                     <label>Giriş Yetkisi</label>
-                    <input type="text" id="loginUser" placeholder="Kullanıcı adı (patron veya ortak)" autocomplete="username">
+                    <input type="text" id="loginUser" placeholder="Kullanıcı adı" autocomplete="username">
                 </div>
                 <div class="form-group" style="margin: 0;">
                     <label>Şifre</label>
