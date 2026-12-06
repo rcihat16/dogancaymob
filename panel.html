@@ -1779,6 +1779,9 @@
         #loginScreen .watermark-bg { display: none; }
         .testimonial-card { border-radius: 14px; border-color: var(--border); }
         .badge-teklif, .badge-imalat, .badge-montaj, .badge-tamam { border-radius: 999px; }
+        .ek-kalemler { margin-top: 18px; padding: 14px; border: 1px dashed var(--border); border-radius: 10px; }
+        .ek-kalemler-baslik { font-weight: 700; margin-bottom: 10px; }
+        .ek-kalemler-baslik small { font-weight: 400; color: var(--text-muted); }
     </style>
 </head>
 <body>
@@ -2985,6 +2988,19 @@
                         <!-- Özel Tasarım Form Alanları -->
                         <div id="formOzel" class="furniture-form-group" style="display: none;">
                             <div class="form-group">
+                                <label>Kategori</label>
+                                <select id="o_kategori" onchange="hesaplaVeCiz()">
+                                    <option value="Özel Tasarım" selected>Özel Tasarım</option>
+                                    <option value="Yatak Odası">Yatak Odası</option>
+                                    <option value="Çocuk Odası">Çocuk Odası</option>
+                                    <option value="Genç Odası">Genç Odası</option>
+                                    <option value="TV Ünitesi">TV Ünitesi</option>
+                                    <option value="Dresuar">Dresuar</option>
+                                    <option value="Kitaplık">Kitaplık</option>
+                                    <option value="Komple Ev">Komple Ev</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
                                 <label>Yapılacak Projenin Tanımı</label>
                                 <textarea id="o_desc" rows="2" placeholder="Örn: Salon TV Ünitesi, Kitaplık ve Gizli Işık Yuvalı Ahşap Giydirme Paneli"></textarea>
                             </div>
@@ -3086,6 +3102,35 @@
                             <div class="form-group">
                                 <label>Alınan Kaparo Tutarı (₺)</label>
                                 <input type="number" id="u_advance" value="0" oninput="hesaplaVeCiz()">
+                            </div>
+                        </div>
+
+                        <!-- Tüm teklif türleri için ortak ek kalemler -->
+                        <div id="ekKalemler" class="ek-kalemler">
+                            <div class="ek-kalemler-baslik">➕ Ek Kalemler <small>(isteğe bağlı, tüm türlerde)</small></div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Kulp Adedi</label>
+                                    <input type="number" id="ek_kulp_adet" value="0" min="0" oninput="hesaplaVeCiz()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Kulp Birim Fiyatı (₺)</label>
+                                    <input type="number" id="ek_kulp_fiyat" value="0" min="0" oninput="hesaplaVeCiz()">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Aksesuar / Aydınlatma (₺)</label>
+                                    <input type="number" id="ek_aksesuar" value="0" min="0" oninput="hesaplaVeCiz()">
+                                </div>
+                                <div class="form-group">
+                                    <label>Nakliye / Sevk (₺)</label>
+                                    <input type="number" id="ek_nakliye" value="0" min="0" oninput="hesaplaVeCiz()">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Teklife Not (müşteri görür)</label>
+                                <input type="text" id="ek_not" placeholder="Örn: Kulplar gizli profil, LED dahil" oninput="hesaplaVeCiz()">
                             </div>
                         </div>
 
@@ -5109,6 +5154,22 @@
     }
 
     // 🎨 DİNAMİK DETAY METNİ DERLEYİCİ
+    // Ortak ek kalemler: kulp, aksesuar, nakliye (satış fiyatına eklenir)
+    function ekKalemleriOku() {
+        const sayi = (id) => { let el = document.getElementById(id); return el ? Math.max(0, parseFloat(el.value) || 0) : 0; };
+        let notEl = document.getElementById('ek_not');
+        let kulpAdet = Math.round(sayi('ek_kulp_adet'));
+        let kulpFiyat = sayi('ek_kulp_fiyat');
+        let r = { kulpAdet, kulpFiyat, kulpTutar: kulpAdet * kulpFiyat, aksesuar: sayi('ek_aksesuar'), nakliye: sayi('ek_nakliye'), not: notEl ? notEl.value.trim() : '' };
+        r.toplam = r.kulpTutar + r.aksesuar + r.nakliye;
+        return r;
+    }
+    function ekKalemleriSifirla() {
+        ['ek_kulp_adet', 'ek_kulp_fiyat', 'ek_aksesuar', 'ek_nakliye'].forEach(id => { let el = document.getElementById(id); if (el) el.value = '0'; });
+        let n = document.getElementById('ek_not'); if (n) n.value = '';
+        let k = document.getElementById('o_kategori'); if (k) k.value = 'Özel Tasarım';
+    }
+
     function getSpecificationText() {
         let type = document.getElementById('mobilyaTuru').value;
         let origText = "";
@@ -5153,7 +5214,8 @@
             let desc = document.getElementById('o_desc').value.trim() || "Özel Mobilya Projesi";
             let method = document.getElementById('o_method').options[document.getElementById('o_method').selectedIndex].text;
             let qty = parseFloat(document.getElementById('o_qty').value) || 0;
-            origText = `Özel Tasarım: ${desc} (Hesap: ${qty} x ${method})`;
+            let kat = document.getElementById('o_kategori') ? document.getElementById('o_kategori').value : 'Özel Tasarım';
+            origText = `${kat}: ${desc} (Hesap: ${qty} x ${method})`;
         }
         else if(type === 'udolap') {
             let left = parseFloat(document.getElementById('u_left').value) || 0;
@@ -5213,6 +5275,14 @@
             let aSheets = Math.ceil(calcM2 / sheetArea);
             origText += ` [Plaka Bazlı: ${gSheets} Plaka Gövde + ${aSheets} Plaka Arkalık (${w}x${h}mm)]`;
         }
+
+        let ek = ekKalemleriOku();
+        let ekParca = [];
+        if (ek.kulpAdet > 0) ekParca.push(`${ek.kulpAdet} Kulp`);
+        if (ek.aksesuar > 0) ekParca.push('Aksesuar/Aydınlatma');
+        if (ek.nakliye > 0) ekParca.push('Nakliye');
+        if (ekParca.length) origText += ` + Ek: ${ekParca.join(', ')}`;
+        if (ek.not) origText += ` (Not: ${ek.not})`;
 
         return origText;
     }
@@ -6605,6 +6675,11 @@
             kesimGideri = (gövdeSheetCount + arkalikSheetCount) * sheetArea * (dynamicPrices.kesim_m2 || 350);
         }
 
+        // Ortak ek kalemler: kulp ve aksesuar "Ekstralar"a, nakliye "Montaj & Sevk"e eklenir
+        let ekK = ekKalemleriOku();
+        ekstralarTutar += ekK.kulpTutar + ekK.aksesuar;
+        montajTutar += ekK.nakliye;
+
         let toplam = dolapTutar + arkalikTutar + cekmeceTutar + menteseTutar + ekstralarTutar + montajTutar;
         let kalan = toplam - advancePayment;
 
@@ -7021,6 +7096,14 @@
                 u_advance: parseFloat(document.getElementById('u_advance').value) || 0
             };
         }
+
+        if (v.type === 'ozel' && document.getElementById('o_kategori')) inputState.o_kategori = document.getElementById('o_kategori').value;
+        let ekS = ekKalemleriOku();
+        inputState.ek_kulp_adet = ekS.kulpAdet;
+        inputState.ek_kulp_fiyat = ekS.kulpFiyat;
+        inputState.ek_aksesuar = ekS.aksesuar;
+        inputState.ek_nakliye = ekS.nakliye;
+        inputState.ek_not = ekS.not;
 
         inputState.customerPhone = phone;
         inputState.customerDeliveryDate = deliveryDateVal;
@@ -7538,6 +7621,7 @@
                 
                 let type = data.mobilyaTuru || "gardırop";
                 selectFurnitureType(type);
+                ekKalemleriSifirla();
                 
                 if(data.inputState) {
                     for(let key in data.inputState) {
@@ -7712,6 +7796,7 @@
             document.getElementById('b_advance').value = "0";
             document.getElementById('o_advance').value = "0";
             document.getElementById('u_advance').value = "0";
+            ekKalemleriSifirla();
             
             if (document.getElementById('chkUseSheetCosting')) {
                 document.getElementById('chkUseSheetCosting').checked = false;
