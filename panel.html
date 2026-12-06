@@ -3654,6 +3654,17 @@
                                     <label>Kenar Temizleme Payı (mm)</label>
                                     <input type="number" id="opt_margin" value="10" min="0" max="100">
                                 </div>
+                                <div class="form-group">
+                                    <label>Malzeme</label>
+                                    <select id="opt_malzeme">
+                                        <option>18 mm MDF-Lam</option>
+                                        <option>18 mm Suntalam</option>
+                                        <option>18 mm Lake panel</option>
+                                        <option>8 mm Arkalık</option>
+                                        <option>4 mm Arkalık</option>
+                                        <option>Diğer / özel plaka</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
@@ -3681,6 +3692,7 @@
                                                      <input type="checkbox" id="toggleAllDamar" style="transform: scale(1.1); cursor: pointer;" onchange="optYasarHepsiniTikla(this.checked)" title="Tümünü Seç / Kaldır">
                                                  </div>
                                              </th>
+                                            <th style="padding: 10px; color: var(--text-muted); width: 120px;">Kenar Bandı</th>
                                             <th style="padding: 10px; color: var(--text-muted); width: 50px; text-align: center;">Sil</th>
                                         </tr>
                                     </thead>
@@ -3724,6 +3736,8 @@
                                 <b id="optResWaste" style="font-size:20px; color:var(--danger);">-</b>
                             </div>
                         </div>
+
+                        <div id="optResBant" style="font-size:12.5px; margin-top:10px; padding:8px 12px; border-radius:8px; background:var(--bg-deep); border:1px solid var(--border);">Hesaplamadan sonra kenar bandı ve malzeme burada görünür.</div>
 
                         <!-- Layout Diagrams list -->
                         <div id="optLayoutsContainer" style="display:flex; flex-direction:column; gap:15px; margin-top:20px;">
@@ -3837,7 +3851,8 @@
         </div>
         <div class="print-meta-box" style="border: 1px solid #333; padding: 10px; border-radius: 4px; font-size: 12px; line-height: 1.6;">
             <strong>Toplam Parça Sayısı:</strong> <span id="printOptResPartsVal">-</span> Adet<br>
-            <strong>Toplam Fire Oranı:</strong> <span id="printOptResWasteVal">-</span>
+            <strong>Toplam Fire Oranı:</strong> <span id="printOptResWasteVal">-</span><br>
+            <strong>Malzeme / Bant:</strong> <span id="printOptBant">-</span>
         </div>
     </div>
 
@@ -5513,26 +5528,8 @@
             return (b.w * b.h) - (a.w * a.h);
         });
         
-        let sheets = [];
-        flatParts.forEach(part => {
-            let packed = false;
-            
-            for(let sheet of sheets) {
-                let placement = sheet.packer.insert(part.w, part.h, part.rotate);
-                if (placement) {
-                    packed = true;
-                    break;
-                }
-            }
-            
-            if(!packed) {
-                let newPacker = new GuillotinePacker(effStockW, effStockH, kerf);
-                let placement = newPacker.insert(part.w, part.h, part.rotate);
-                sheets.push({ packer: newPacker });
-            }
-        });
-        
-        return sheets.length;
+        let plan = enIyiKesimPlani(flatParts, effStockW, effStockH, kerf);
+        return plan ? plan.length : 1;
     }
 
     function toggleKitchenShapeInputs() {
@@ -7743,14 +7740,15 @@
         optYasarEkleSatirVeri("", "", "", "", false);
     }
 
-    function optYasarEkleSatirVeri(name, w, h, qty, damarli) {
+    function optYasarEkleSatirVeri(name, w, h, qty, damarli, bant) {
+        if (bant === undefined) bant = /kapak|önü/i.test(name || '') ? '2U2K' : '0';
         let body = document.getElementById('optPartsBody');
         let tr = document.createElement('tr');
         tr.style.borderBottom = "1px solid var(--border)";
         
         tr.innerHTML = `
             <td style="padding: 6px 10px;">
-                <input type="text" class="opt-part-name" value="${name}" placeholder="Örn: Yan Dikme" style="width:100%; border:1px solid var(--border); border-radius:4px; padding:4px 6px; font-size:12px; background:var(--bg-dark); color:var(--text-main); box-sizing:border-box;">
+                <input type="text" class="opt-part-name" value="${esc(name)}" placeholder="Örn: Yan Dikme" style="width:100%; border:1px solid var(--border); border-radius:4px; padding:4px 6px; font-size:12px; background:var(--bg-dark); color:var(--text-main); box-sizing:border-box;">
             </td>
             <td style="padding: 6px 10px;">
                 <input type="number" class="opt-part-w" value="${w || ''}" placeholder="mm" style="width:100%; border:1px solid var(--border); border-radius:4px; padding:4px 6px; font-size:12px; background:var(--bg-dark); color:var(--text-main); box-sizing:border-box;">
@@ -7763,6 +7761,11 @@
             </td>
             <td style="padding: 6px 10px; text-align:center;">
                 <input type="checkbox" class="opt-part-damarli" ${damarli ? 'checked' : ''} style="transform: scale(1.2);">
+            </td>
+            <td style="padding: 6px 6px;">
+                <select class="opt-part-bant" style="width:100%; border:1px solid var(--border); border-radius:4px; padding:4px; font-size:12px;">
+                    ${Object.entries(BANT_SECENEKLERI).map(([k, v]) => `<option value="${k}" ${k === bant ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
             </td>
             <td style="padding: 6px 10px; text-align:center;">
                 <button type="button" style="color:var(--danger); border:none; background:none; padding:4px; cursor:pointer;" onclick="optYasarSatirSil(this)">
@@ -7907,6 +7910,81 @@
         }
     }
 
+    // ✂️ Gelişmiş giyotin yerleşimi: boş dikdörtgen listesi, en iyi uyum seçimi ve farklı bölme kuralları.
+    // Her yerleşim, panel ebatlama makinesinde uygulanabilir giyotin kesimlerdir (kerf = testere payı).
+    function giyotinYerlestir(parcalar, W, H, kerf, secim, bolme) {
+        let plakalar = [];
+        function yeniPlaka() { let p = { serbest: [{ x: 0, y: 0, w: W, h: H }], placed: [] }; plakalar.push(p); return p; }
+        function skor(r, w, h) {
+            let kalanW = r.w - w, kalanH = r.h - h;
+            if (secim === 'alan') return r.w * r.h - w * h;
+            if (secim === 'kisa') return Math.min(kalanW, kalanH);
+            return Math.max(kalanW, kalanH); // 'uzun'
+        }
+        function enIyi(plaka, p) {
+            let iyi = null;
+            plaka.serbest.forEach((r, i) => {
+                [[p.w, p.h, false], [p.h, p.w, true]].forEach(([w, h, dondu]) => {
+                    if (dondu && (!p.rotate || p.w === p.h)) return;
+                    if (w <= r.w && h <= r.h) {
+                        let s = skor(r, w, h);
+                        if (!iyi || s < iyi.s) iyi = { i, w, h, dondu, s };
+                    }
+                });
+            });
+            return iyi;
+        }
+        for (let p of parcalar) {
+            let hedef = null, yer = null;
+            for (let pl of plakalar) { let y = enIyi(pl, p); if (y && (!yer || y.s < yer.s)) { yer = y; hedef = pl; } }
+            if (!yer) { hedef = yeniPlaka(); yer = enIyi(hedef, p); if (!yer) return null; }
+            let r = hedef.serbest.splice(yer.i, 1)[0];
+            hedef.placed.push({ name: p.name, w: yer.w, h: yer.h, x: r.x, y: r.y, rotated: yer.dondu });
+            let kw = Math.min(r.w, yer.w + kerf), kh = Math.min(r.h, yer.h + kerf);
+            let sagW = r.w - kw, altH = r.h - kh;
+            let yatay; // true: önce boydan boya yatay kesim (alt parça tam genişlik)
+            if (bolme === 'yatay') yatay = true;
+            else if (bolme === 'dikey') yatay = false;
+            else if (bolme === 'kisaKalan') yatay = sagW < altH;
+            else yatay = sagW >= altH; // 'uzunKalan'
+            let sag, alt;
+            // Testere payı (kerf) iki parça arasında kalır; şeritler tam parça ölçüsündedir.
+            if (yatay) { sag = { x: r.x + kw, y: r.y, w: sagW, h: yer.h }; alt = { x: r.x, y: r.y + kh, w: r.w, h: altH }; }
+            else { sag = { x: r.x + kw, y: r.y, w: sagW, h: r.h }; alt = { x: r.x, y: r.y + kh, w: yer.w, h: altH }; }
+            [sag, alt].forEach(f => { if (f.w > 0 && f.h > 0) hedef.serbest.push(f); });
+        }
+        return plakalar;
+    }
+    function enIyiKesimPlani(parcalar, W, H, kerf) {
+        let siralar = [
+            (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h,
+            (a, b) => b.w * b.h - a.w * a.h,
+            (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h) || b.w * b.h - a.w * a.h,
+            (a, b) => b.w - a.w || b.h - a.h,
+            (a, b) => b.h - a.h || b.w - a.w,
+            (a, b) => (b.w + b.h) - (a.w + a.h)
+        ];
+        let en = null, enSkor = Infinity;
+        for (let sira of siralar) for (let secim of ['alan', 'kisa', 'uzun']) for (let bolme of ['kisaKalan', 'uzunKalan', 'yatay', 'dikey']) {
+            let liste = parcalar.map(p => ({ ...p })).sort(sira);
+            let sonuc = giyotinYerlestir(liste, W, H, kerf, secim, bolme);
+            if (!sonuc) continue;
+            let enBuyukArtik = Math.max(0, ...sonuc.flatMap(pl => pl.serbest.map(f => f.w * f.h)));
+            let sonDoluluk = sonuc[sonuc.length - 1].placed.reduce((t, p) => t + p.w * p.h, 0);
+            let skor = sonuc.length * 1e13 + sonDoluluk * 10 - enBuyukArtik / 1e6;
+            if (skor < enSkor) { enSkor = skor; en = sonuc; }
+        }
+        return en;
+    }
+
+    const BANT_SECENEKLERI = { '0': 'Yok', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1 uzun + 1 kısa', '2U1K': '2 uzun + 1 kısa', '2U2K': '4 kenar' };
+    function bantMetre(w, h, kod) {
+        let uzun = Math.max(w, h), kisa = Math.min(w, h);
+        let u = parseInt((kod.match(/(\d)U/) || [0, 0])[1]), k = parseInt((kod.match(/(\d)K/) || [0, 0])[1]);
+        return (u * uzun + k * kisa) / 1000;
+    }
+    let sonKesimOzeti = null;
+
     function optimizasyonHesaplaCiz() {
         let sizeSelect = document.getElementById('opt_stock_size').value;
         let stockW = 2800;
@@ -7940,9 +8018,11 @@
                 let qty = parseInt(qtyInput.value) || 0;
                 let damarli = damarliInput.checked;
                 let rotate = !damarli;
+                let bantInput = tr.querySelector('.opt-part-bant');
+                let bant = bantInput ? bantInput.value : '0';
                 
                 if(w > 0 && h > 0 && qty > 0) {
-                    partsInput.push({ name, w, h, qty, rotate });
+                    partsInput.push({ name, w, h, qty, rotate, bant });
                 }
             }
         });
@@ -7984,129 +8064,18 @@
             }
         }
 
-        // Helper to find the largest unused contiguous area in a GuillotineNode tree.
-        // We use this as a secondary score to choose the best layout among ties in sheet counts.
-        function getLargestOffcut(node) {
-            if (!node) return 0;
-            if (node.right || node.down) {
-                return Math.max(getLargestOffcut(node.right), getLargestOffcut(node.down));
-            }
-            if (!node.used) {
-                return node.w * node.h;
-            }
-            return 0;
-        }
-
-        // Define multiple sorting heuristics to evaluate.
-        // Multiple-Heuristic Search finds the absolute best arrangement among different sorting options.
-        let sortingHeuristics = [
-            // 1. Longest Side First (LSF) - Standard for panel packing
-            (a, b) => {
-                let maxA = Math.max(a.w, a.h);
-                let maxB = Math.max(b.w, b.h);
-                if (maxA !== maxB) return maxB - maxA;
-                return (b.w * b.h) - (a.w * a.h);
-            },
-            // 2. Area Descending - Fits large pieces first
-            (a, b) => {
-                let areaA = a.w * a.h;
-                let areaB = b.w * b.h;
-                if (areaA !== areaB) return areaB - areaA;
-                return Math.max(b.w, b.h) - Math.max(a.w, a.h);
-            },
-            // 3. Shortest Side First (SSF) - Helps with stacking
-            (a, b) => {
-                let minA = Math.min(a.w, a.h);
-                let minB = Math.min(b.w, b.h);
-                if (minA !== minB) return minB - minA;
-                return (b.w * b.h) - (a.w * a.h);
-            },
-            // 4. Width Descending
-            (a, b) => {
-                if (b.w !== a.w) return b.w - a.w;
-                return b.h - a.h;
-            },
-            // 5. Height Descending
-            (a, b) => {
-                if (b.h !== a.h) return b.h - a.h;
-                return b.w - a.w;
-            }
-        ];
-
-        let bestResult = null;
-        let bestScore = Infinity;
-
-        sortingHeuristics.forEach((sortFn) => {
-            // Clone and sort flatParts
-            let testParts = [];
-            flatParts.forEach(p => {
-                testParts.push({
-                    id: p.id,
-                    name: p.name,
-                    w: p.w,
-                    h: p.h,
-                    rotate: p.rotate
-                });
-            });
-            testParts.sort(sortFn);
-            
-            let testSheets = [];
-            
-            testParts.forEach(part => {
-                let packed = false;
-                
-                for(let sheet of testSheets) {
-                    let placement = sheet.packer.insert(part.w, part.h, part.rotate);
-                    if (placement) {
-                        sheet.placed.push({
-                            name: part.name,
-                            w: placement.w,
-                            h: placement.h,
-                            x: placement.x + margin,
-                            y: placement.y + margin,
-                            rotated: placement.rotated
-                        });
-                        packed = true;
-                        break;
-                    }
-                }
-                
-                if(!packed) {
-                    let newPacker = new GuillotinePacker(effStockW, effStockH, kerf);
-                    let placement = newPacker.insert(part.w, part.h, part.rotate);
-                    if (placement) {
-                        testSheets.push({
-                            packer: newPacker,
-                            placed: [{
-                                name: part.name,
-                                w: placement.w,
-                                h: placement.h,
-                                x: placement.x + margin,
-                                y: placement.y + margin,
-                                rotated: placement.rotated
-                            }]
-                        });
-                    }
-                }
-            });
-            
-            if (testSheets.length > 0) {
-                // Calculate score:
-                // Primary: sheets count (minimize)
-                // Secondary: -largestOffcutArea (maximize offcut area, i.e. minimize score)
-                let maxOffcut = Math.max(...testSheets.map(s => getLargestOffcut(s.packer.root)));
-                let score = testSheets.length * 100000000 - maxOffcut;
-                
-                if (score < bestScore) {
-                    bestScore = score;
-                    bestResult = testSheets;
-                }
-            }
-        });
-
+        // Gelişmiş giyotin araması (6 sıralama × 3 seçim × 4 bölme kuralı); testere payı parçalar arasında korunur.
+        let plan = enIyiKesimPlani(flatParts, effStockW, effStockH, kerf) || [];
+        let bestResult = plan.map(pl => ({ placed: pl.placed.map(p => ({ ...p, x: p.x + margin, y: p.y + margin })) }));
+        let bantToplam = partsInput.reduce((t, p) => t + bantMetre(p.w, p.h, p.bant) * p.qty, 0);
+        sonKesimOzeti = { parcalar: partsInput, bantToplam, malzeme: (document.getElementById('opt_malzeme') || {}).value || '', kerf, margin, stockW, stockH };
         let sheets = bestResult || [];
 
         renderOptResults(sheets, stockW, stockH, margin, flatParts);
+        let bantEl = document.getElementById('optResBant');
+        if (bantEl) bantEl.innerHTML = bantToplam > 0
+            ? `<b>${bantToplam.toFixed(1)} m</b> kenar bandı (%10 fire payıyla <b>${(bantToplam * 1.1).toFixed(1)} m</b>) · ${esc(sonKesimOzeti.malzeme)}`
+            : `Kenar bandı seçilmedi · ${esc(sonKesimOzeti.malzeme)}`;
     }
 
     function renderOptResults(sheets, stockW, stockH, margin, allParts) {
@@ -8287,6 +8256,16 @@
 
         let container = document.getElementById('printOptCanvasContainer');
         container.innerHTML = "";
+        if (sonKesimOzeti) {
+            document.getElementById('printOptBant').innerText = sonKesimOzeti.malzeme + ' · Kenar bandı ' + (sonKesimOzeti.bantToplam * 1.1).toFixed(1) + ' m (%10 fire dahil) · Testere payı ' + sonKesimOzeti.kerf + ' mm · Temizleme ' + sonKesimOzeti.margin + ' mm';
+            let tablo = document.createElement('div');
+            tablo.style.width = '100%'; tablo.style.pageBreakAfter = 'always';
+            tablo.innerHTML = `<div style="font-weight:bold; font-size:13px; margin-bottom:6px; color:#000;">PARÇA VE BANT LİSTESİ</div>
+                <table style="width:100%; border-collapse:collapse; font-size:11px; color:#000;">
+                <thead><tr>${['#', 'Parça', 'En', 'Boy', 'Adet', 'Damar', 'Kenar bandı', 'Bant (m)'].map(h => `<th style="border:1px solid #555; padding:4px; background:#eee; text-align:left;">${h}</th>`).join('')}</tr></thead>
+                <tbody>${sonKesimOzeti.parcalar.map((p, i) => `<tr>${[i + 1, esc(p.name), p.w, p.h, p.qty, p.rotate ? 'Serbest' : 'Sabit', BANT_SECENEKLERI[p.bant] || '-', (bantMetre(p.w, p.h, p.bant) * p.qty).toFixed(2)].map(v => `<td style="border:1px solid #555; padding:4px;">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+            container.appendChild(tablo);
+        }
 
         let canvases = document.querySelectorAll('#optLayoutsContainer canvas');
         canvases.forEach((c, idx) => {
