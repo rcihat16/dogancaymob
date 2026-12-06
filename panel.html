@@ -1674,6 +1674,46 @@
             border-color: var(--border-focus);
         }
 
+        /* ===== Genel Durum & CRM ===== */
+        .gd-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:12px; }
+        .gd-kart { background:var(--bg-deep); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+        .gd-kart small { display:block; font-size:11.5px; color:var(--text-muted); font-weight:600; letter-spacing:.02em; }
+        .gd-kart b { display:block; font-size:22px; font-family:'Outfit',sans-serif; font-weight:600; margin-top:4px; }
+        .gd-kart span { font-size:11.5px; color:var(--text-muted); }
+        .gd-kart.vurgu { background:#1c1b19; color:#fff; border-color:#1c1b19; }
+        .gd-kart.vurgu small, .gd-kart.vurgu span { color:#b9b3a8; }
+        .gd-kart.uyari b { color:#b45309; }
+        .gd-two { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; }
+        .gd-h { font-size:15px; margin-bottom:10px; }
+        .gd-list { display:flex; flex-direction:column; }
+        .gd-satir { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 2px; border-bottom:1px solid var(--border); font-size:13px; cursor:pointer; }
+        .gd-satir:last-child { border-bottom:0; }
+        .gd-satir:hover { background:var(--bg-deep); }
+        .gd-satir .sol { min-width:0; }
+        .gd-satir .sol b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .gd-satir .sol span { font-size:11.5px; color:var(--text-muted); }
+        .gd-satir .sag { text-align:right; white-space:nowrap; font-size:12px; }
+        .gd-bos { color:var(--text-muted); font-size:13px; padding:12px 0; }
+        .gd-bar { display:flex; align-items:center; gap:10px; font-size:12.5px; margin:6px 0; }
+        .gd-bar label { flex:0 0 170px; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .gd-bar div { flex:1; height:8px; background:var(--bg-dark); border-radius:99px; overflow:hidden; }
+        .gd-bar div i { display:block; height:100%; background:var(--primary); border-radius:99px; }
+        .gd-bar em { font-style:normal; width:24px; text-align:right; font-weight:600; }
+        .crm-ust { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+        .crm-avatar { width:52px; height:52px; border-radius:50%; background:#1c1b19; color:#fff; display:grid; place-items:center; font-weight:600; font-size:18px; flex-shrink:0; }
+        .crm-aksiyon { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+        .crm-aksiyon a, .crm-aksiyon button { text-decoration:none; font-size:13px; padding:8px 14px; border-radius:99px; border:1px solid var(--border); background:#fff; color:var(--text-main); cursor:pointer; font-weight:600; }
+        .crm-aksiyon .koyu { background:#1c1b19; color:#fff; border-color:#1c1b19; }
+        .crm-form textarea { min-height:70px; }
+        @media (max-width: 860px) {
+            .gd-two { grid-template-columns:1fr; }
+            .gd-grid { grid-template-columns:1fr 1fr; }
+            .gd-bar label { flex-basis:120px; }
+            .bottom-nav { overflow-x:auto; justify-content:flex-start !important; scrollbar-width:none; }
+            .bottom-nav::-webkit-scrollbar { display:none; }
+            .bottom-nav-item { flex:0 0 auto !important; min-width:66px; }
+        }
+
         /* ===== v9.1 – Ana sitenin marka görünümü (sıcak nötr + meşe tonu) ===== */
         :root {
             --bg-dark: #efebe4;
@@ -2444,6 +2484,10 @@
             </div>
             
             <nav class="nav-menu">
+                <button class="nav-item" style="display:none;" onclick="switchTab('genelView', this)">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                    Genel Durum
+                </button>
                 <button class="nav-item active" onclick="switchTab('teklifView', this)">
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2zm0 8H7v-2h10v2z"/></svg>
                     Teklif Hazırla
@@ -2451,6 +2495,10 @@
                 <button class="nav-item" onclick="switchTab('takipView', this)">
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10H8v-2h6v2zm4-4H8v-2h10v2z"/></svg>
                     Sipariş Takip Havuzu
+                </button>
+                <button class="nav-item" style="display:none;" onclick="switchTab('musterilerView', this)">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    Müşteriler
                 </button>
                 <button class="nav-item" onclick="switchTab('kesimView', this)">
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M17 15.58V21H3V3h14v5.42c1.72-.73 3.47-1.42 5.23-2.1L23 8l-6 6 6 6-.77 1.68c-1.76-.68-3.51-1.37-5.23-2.1zM5 19h10v-3H5v3zm0-5h10v-3H5v3zm0-5h10V5H5v4z"/></svg>
@@ -2488,6 +2536,10 @@
 
         <!-- BOTTOM NAV (Mobile Devices Only) -->
         <nav class="bottom-nav">
+            <button class="bottom-nav-item" style="display:none;" onclick="switchTab('genelView', this)">
+                <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                <span>Özet</span>
+            </button>
             <button class="bottom-nav-item active" onclick="switchTab('teklifView', this)">
                 <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2zm0 8H7v-2h10v2z"/></svg>
                 <span>Teklif</span>
@@ -2495,6 +2547,10 @@
             <button class="bottom-nav-item" onclick="switchTab('takipView', this)">
                 <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10H8v-2h6v2zm4-4H8v-2h10v2z"/></svg>
                 <span>Takip</span>
+            </button>
+            <button class="bottom-nav-item" style="display:none;" onclick="switchTab('musterilerView', this)">
+                <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <span>Müşteri</span>
             </button>
             <button class="bottom-nav-item" onclick="switchTab('kesimView', this)">
                 <svg viewBox="0 0 24 24"><path d="M17 15.58V21H3V3h14v5.42c1.72-.73 3.47-1.42 5.23-2.1L23 8l-6 6 6 6-.77 1.68c-1.76-.68-3.51-1.37-5.23-2.1zM5 19h10v-3H5v3zm0-5h10v-3H5v3zm0-5h10V5H5v4z"/></svg>
@@ -3312,6 +3368,55 @@
             </section>
 
             <!-- SECTION: MÜŞTERİ YORUMLARI -->
+            <section id="genelView" class="view-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">📊 Genel Durum</h2>
+                        <span id="gdTarih" style="font-size:12px; color:var(--text-muted);"></span>
+                    </div>
+                    <div class="gd-grid" id="gdKartlar"></div>
+                </div>
+                <div class="gd-two">
+                    <div class="card">
+                        <h3 class="gd-h">⏰ Geciken İşler</h3>
+                        <div id="gdGeciken" class="gd-list"></div>
+                    </div>
+                    <div class="card">
+                        <h3 class="gd-h">🚚 Yaklaşan Teslimatlar (14 gün)</h3>
+                        <div id="gdYaklasan" class="gd-list"></div>
+                    </div>
+                </div>
+                <div class="gd-two">
+                    <div class="card">
+                        <h3 class="gd-h">🏭 Aşamalara Göre Siparişler</h3>
+                        <div id="gdAsamalar"></div>
+                    </div>
+                    <div class="card">
+                        <h3 class="gd-h">🕘 Son Müşteri Hareketleri</h3>
+                        <div id="gdHareketler" class="gd-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="musterilerView" class="view-section">
+                <div class="card" id="musteriListeKart">
+                    <div class="card-header">
+                        <h2 class="card-title">👤 Müşteriler</h2>
+                        <span id="musteriSayi" style="font-size:12px; color:var(--text-muted);"></span>
+                    </div>
+                    <div class="filter-bar">
+                        <input type="text" id="musteriAra" placeholder="Ad veya telefonla ara..." oninput="musteriListesiCiz()">
+                        <select id="musteriSirala" onchange="musteriListesiCiz()">
+                            <option value="son">Son işleme göre</option>
+                            <option value="alacak">Alacağa göre</option>
+                            <option value="ad">Ada göre</option>
+                        </select>
+                    </div>
+                    <div id="musteriListesi" class="gd-list"><div class="gd-bos">Yükleniyor...</div></div>
+                </div>
+                <div id="musteriProfil" style="display:none;"></div>
+            </section>
+
             <section id="kullanicilarView" class="view-section">
                 <div class="card">
                     <div class="card-header">
@@ -3774,11 +3879,11 @@
     // asıl koruma Firestore güvenlik kurallarındadır (docs/firestore.rules).
     // ============================================================
     const ROLLER = {
-        yonetici: { ad: "Yönetici",            menuler: ['teklifView', 'takipView', 'kesimView', 'reviewsView', 'muhasebeView', 'ayarlarView', 'kullanicilarView'] },
-        ortak:    { ad: "Ortak",               menuler: ['teklifView', 'takipView', 'kesimView', 'reviewsView', 'muhasebeView'] },
-        personel: { ad: "Personel",            menuler: ['teklifView', 'takipView', 'kesimView', 'reviewsView'] },
+        yonetici: { ad: "Yönetici",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView', 'muhasebeView', 'ayarlarView', 'kullanicilarView'] },
+        ortak:    { ad: "Ortak",               menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView', 'muhasebeView'] },
+        personel: { ad: "Personel",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView'] },
         atolye:   { ad: "Atölye Personeli",    menuler: ['takipView', 'kesimView'] },
-        izleyici: { ad: "Sadece Görüntüleme",  menuler: ['takipView', 'kesimView', 'reviewsView'] }
+        izleyici: { ad: "Sadece Görüntüleme",  menuler: ['genelView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView'] }
     };
     let aktifRol = null;
     let oturumAcildi = false;
@@ -3882,7 +3987,7 @@
             let m = (btn.getAttribute('onclick') || '').match(/switchTab\('([a-zA-Z]+)'/);
             if (m) btn.style.display = rolBilgi.menuler.includes(m[1]) ? 'flex' : 'none';
         });
-        if (!rolBilgi.menuler.includes('teklifView')) {
+        {
             let ilk = document.querySelector(`.nav-item[onclick*="'${rolBilgi.menuler[0]}'"]`);
             switchTab(rolBilgi.menuler[0], ilk);
         }
@@ -3892,6 +3997,7 @@
         canliGezgin();
         initErpReviewsListener();
         if (rol === 'yonetici') kullanicilariDinle();
+        if (rolBilgi.menuler.includes('musterilerView')) musterileriDinle();
     }
 
     function sifremiUnuttum() {
@@ -3990,6 +4096,312 @@
         }
     }
 
+    // ============================================================
+    // 📊 GENEL DURUM ve 👤 MÜŞTERİLER (CRM)
+    // Siparişler "ortak_teklifler"den, müşteri kartı bilgileri "musteriler/{anahtar}"dan gelir.
+    // Anahtar: telefonun son 10 hanesi (yoksa ada göre). Eski siparişler değiştirilmez.
+    // ============================================================
+    const TUR_ADLARI = { 'gardırop': "Gardırop", mutfak: "Mutfak Dolabı", vestiyer: "Vestiyer", banyo: "Banyo Dolabı", udolap: "U Dolap", ozel: "Özel Tasarım" };
+    let musteriKartlari = {};
+    let musteriDinleyici = null;
+    let acikMusteri = null;
+
+    function telAnahtar(tel, ad) {
+        let d = String(tel || '').replace(/[^0-9]/g, '');
+        if (d.length >= 10) return d.slice(-10);
+        let a = String(ad || '').replace(/^Tasarım:\s*/i, '').toLocaleLowerCase('tr-TR').trim().replace(/\s+/g, '_').replace(/[\/.#\[\]]/g, '');
+        return 'ad_' + (a || 'bilinmiyor');
+    }
+    function gunBaslangic(d) { let x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+    function isoTarih(s) {
+        if (!s || typeof s !== 'string') return null;
+        let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+    }
+    function siparisOdemeleri(d) {
+        return Array.isArray(d.odemeler) && d.odemeler.length ? d.odemeler
+            : ((d.kaparoNum || 0) > 0 ? [{ tutar: d.kaparoNum, tarih: d.tarih, aciklama: 'Kaparo' }] : []);
+    }
+    function siparisTarihi(d) {
+        if (d.timestamp && typeof d.timestamp.toDate === 'function') return d.timestamp.toDate();
+        return trTarihParse(d.tarih);
+    }
+    function siparisleriListele() {
+        let arr = [];
+        if (siparisSnapshot) siparisSnapshot.forEach(doc => arr.push({ id: doc.id, ...doc.data() }));
+        return arr;
+    }
+    function goreceliGun(t) {
+        let fark = Math.round((gunBaslangic(t) - gunBaslangic(new Date())) / 86400000);
+        if (fark === 0) return "bugün";
+        if (fark === 1) return "yarın";
+        if (fark === -1) return "dün";
+        return fark > 0 ? fark + " gün sonra" : (-fark) + " gün gecikti";
+    }
+
+    function genelDurumCiz() {
+        let kartDiv = document.getElementById('gdKartlar');
+        if (!kartDiv || !siparisSnapshot) return;
+        let bugun = gunBaslangic(new Date());
+        let haftaOnce = new Date(bugun); haftaOnce.setDate(haftaOnce.getDate() - 6);
+        let parayiGorur = ['yonetici', 'ortak'].includes(aktifRol);
+        let siparisler = siparisleriListele();
+        let aktif = 0, teklifBekleyen = 0, teklifTutar = 0, alacak = 0;
+        let tGun = 0, tHafta = 0, tAy = 0;
+        let geciken = [], yaklasan = [], asamaSay = {}, hareketler = [];
+
+        siparisler.forEach(d => {
+            let b = durumBilgi(d.durum);
+            asamaSay[b.ad] = (asamaSay[b.ad] || 0) + 1;
+            let odemeler = siparisOdemeleri(d);
+            let alinan = odemeler.reduce((t, o) => t + (parseFloat(o.tutar) || 0), 0);
+            if (b.sira < 7) { teklifBekleyen++; teklifTutar += (d.toplamNum || 0); }
+            else if (b.sira < 13) aktif++;
+            if (b.sira >= 7) {
+                alacak += Math.max(0, (d.toplamNum || 0) - alinan);
+                odemeler.forEach(o => {
+                    let t = trTarihParse(o.tarih); let v = parseFloat(o.tutar) || 0;
+                    if (!t) return;
+                    if (+t === +bugun) tGun += v;
+                    if (t >= haftaOnce && t <= bugun) tHafta += v;
+                    if (t.getMonth() === bugun.getMonth() && t.getFullYear() === bugun.getFullYear()) tAy += v;
+                    hareketler.push({ t: t, id: d.id, musteri: d.musteri, metin: (o.aciklama || 'Ödeme') + (parayiGorur ? ' · ' + tl(v) : '') });
+                });
+                let teslim = isoTarih(d.tahminiTeslimat);
+                if (teslim && b.sira < 13) {
+                    if (teslim < bugun) geciken.push({ d, teslim, b });
+                    else if ((teslim - bugun) / 86400000 <= 14) yaklasan.push({ d, teslim, b });
+                }
+            }
+            let st = siparisTarihi(d);
+            if (st) hareketler.push({ t: st, id: d.id, musteri: d.musteri, metin: 'Yeni kayıt · ' + (TUR_ADLARI[d.mobilyaTuru] || 'Sipariş') });
+        });
+
+        let aylikGider = 0;
+        if (parayiGorur && muhasebeGiderSnap) {
+            muhasebeGiderSnap.forEach(g => {
+                let t = trTarihParse(g.data().tarih);
+                if (t && t.getMonth() === bugun.getMonth() && t.getFullYear() === bugun.getFullYear()) aylikGider += parseFloat(g.data().tutar) || 0;
+            });
+        }
+
+        let kart = (baslik, deger, alt, sinif) => `<div class="gd-kart ${sinif || ''}"><small>${baslik}</small><b>${deger}</b>${alt ? `<span>${alt}</span>` : ''}</div>`;
+        let k = [];
+        k.push(kart('Aktif sipariş', aktif, 'Kaparo alındı → montaj', 'vurgu'));
+        k.push(kart('Bekleyen teklif', teklifBekleyen, parayiGorur ? tl(teklifTutar) : 'Onay bekleyen işler'));
+        k.push(kart('Geciken iş', geciken.length, 'Teslim tarihi geçmiş', geciken.length ? 'uyari' : ''));
+        k.push(kart('Yaklaşan teslimat', yaklasan.length, 'Önümüzdeki 14 gün'));
+        if (parayiGorur) {
+            k.push(kart('Bugün tahsilat', tl(tGun)));
+            k.push(kart('Son 7 gün tahsilat', tl(tHafta)));
+            k.push(kart('Bu ay tahsilat', tl(tAy), 'Gider: ' + tl(aylikGider) + ' · Net: ' + tl(tAy - aylikGider)));
+            k.push(kart('Bekleyen alacak', tl(alacak), 'Henüz tahsil edilmedi'));
+        }
+        kartDiv.innerHTML = k.join('');
+        document.getElementById('gdTarih').innerText = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
+
+        let satir = (x, sag) => `<div class="gd-satir" onclick="musteriProfilAc('${esc(telAnahtar(x.d.telefon, x.d.musteri))}')"><div class="sol"><b>${esc(x.d.musteri)}</b><span>${esc(TUR_ADLARI[x.d.mobilyaTuru] || 'Sipariş')} · ${esc(x.b.ad)}</span></div><div class="sag">${sag}</div></div>`;
+        geciken.sort((a, b) => a.teslim - b.teslim);
+        yaklasan.sort((a, b) => a.teslim - b.teslim);
+        document.getElementById('gdGeciken').innerHTML = geciken.length
+            ? geciken.map(x => satir(x, `<b style="color:#b45309">${goreceliGun(x.teslim)}</b><br><span style="color:var(--text-muted)">${x.teslim.toLocaleDateString('tr-TR')}</span>`)).join('')
+            : '<div class="gd-bos">Geciken iş yok. 👍</div>';
+        document.getElementById('gdYaklasan').innerHTML = yaklasan.length
+            ? yaklasan.map(x => satir(x, `<b>${goreceliGun(x.teslim)}</b><br><span style="color:var(--text-muted)">${x.teslim.toLocaleDateString('tr-TR')}</span>`)).join('')
+            : '<div class="gd-bos">Önümüzdeki 14 günde teslimat yok.</div>';
+
+        let enCok = Math.max(1, ...Object.values(asamaSay));
+        document.getElementById('gdAsamalar').innerHTML = DURUMLAR.filter(d => asamaSay[d.ad]).map((d, i) =>
+            `<div class="gd-bar"><label>${DURUMLAR.indexOf(d) + 1}. ${esc(d.ad)}</label><div><i style="width:${Math.round(asamaSay[d.ad] / enCok * 100)}%"></i></div><em>${asamaSay[d.ad]}</em></div>`
+        ).join('') || '<div class="gd-bos">Kayıt yok.</div>';
+
+        hareketler.sort((a, b) => b.t - a.t);
+        document.getElementById('gdHareketler').innerHTML = hareketler.slice(0, 8).map(h =>
+            `<div class="gd-satir" onclick="musteriProfilAc('${esc(telAnahtar((siparisler.find(s => s.id === h.id) || {}).telefon, h.musteri))}')"><div class="sol"><b>${esc(h.musteri)}</b><span>${esc(h.metin)}</span></div><div class="sag" style="color:var(--text-muted)">${h.t.toLocaleDateString('tr-TR')}</div></div>`
+        ).join('') || '<div class="gd-bos">Henüz hareket yok.</div>';
+    }
+
+    function musterileriDinle() {
+        if (musteriDinleyici) return;
+        musteriDinleyici = db.collection('musteriler').onSnapshot(snap => {
+            musteriKartlari = {};
+            snap.forEach(d => musteriKartlari[d.id] = d.data());
+            musteriListesiCiz();
+            if (acikMusteri) musteriProfilAc(acikMusteri, true);
+        }, err => console.warn('Müşteri kartları okunamadı:', err.message));
+    }
+
+    function musteriGruplari() {
+        let gruplar = {};
+        siparisleriListele().forEach(d => {
+            let k = telAnahtar(d.telefon, d.musteri);
+            let g = gruplar[k] || (gruplar[k] = { anahtar: k, ad: '', telefon: '', siparisler: [], toplam: 0, alinan: 0, alacak: 0, son: null });
+            g.siparisler.push(d);
+            if (!g.ad) g.ad = String(d.musteri || '').replace(/^Tasarım:\s*/i, '');
+            if (!g.telefon && d.telefon) g.telefon = d.telefon;
+            let alinan = siparisOdemeleri(d).reduce((t, o) => t + (parseFloat(o.tutar) || 0), 0);
+            if (durumOnayli(d.durum)) { g.toplam += d.toplamNum || 0; g.alinan += alinan; g.alacak += Math.max(0, (d.toplamNum || 0) - alinan); }
+            let t = siparisTarihi(d);
+            if (t && (!g.son || t > g.son)) g.son = t;
+        });
+        Object.keys(musteriKartlari).forEach(k => {
+            let kart = musteriKartlari[k];
+            let g = gruplar[k] || (gruplar[k] = { anahtar: k, ad: '', telefon: '', siparisler: [], toplam: 0, alinan: 0, alacak: 0, son: null });
+            if (kart.ad) g.ad = kart.ad;
+            if (kart.telefon) g.telefon = kart.telefon;
+        });
+        return gruplar;
+    }
+
+    function musteriListesiCiz() {
+        let liste = document.getElementById('musteriListesi');
+        if (!liste || !siparisSnapshot) return;
+        let ara = (document.getElementById('musteriAra').value || '').toLocaleLowerCase('tr-TR').trim();
+        let sira = document.getElementById('musteriSirala').value;
+        let parayiGorur = ['yonetici', 'ortak'].includes(aktifRol);
+        let arr = Object.values(musteriGruplari()).filter(g =>
+            !ara || g.ad.toLocaleLowerCase('tr-TR').includes(ara) || String(g.telefon).replace(/\D/g, '').includes(ara.replace(/\D/g, '') || '§'));
+        if (sira === 'ad') arr.sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+        else if (sira === 'alacak') arr.sort((a, b) => b.alacak - a.alacak);
+        else arr.sort((a, b) => (b.son || 0) - (a.son || 0));
+        document.getElementById('musteriSayi').innerText = arr.length + " müşteri";
+        liste.innerHTML = arr.map(g => {
+            let aktifIs = g.siparisler.filter(s => durumBilgi(s.durum).sira < 13).length;
+            return `<div class="gd-satir" onclick="musteriProfilAc('${esc(g.anahtar)}')">
+                <div class="sol"><b>${esc(g.ad || 'İsimsiz')}</b><span>${esc(g.telefon || 'Telefon yok')} · ${g.siparisler.length} kayıt${aktifIs ? ' · ' + aktifIs + ' açık iş' : ''}</span></div>
+                <div class="sag">${parayiGorur && g.alacak > 0 ? `<b style="color:#b45309">${tl(g.alacak)}</b><br><span style="color:var(--text-muted)">alacak</span>` : (g.son ? `<span style="color:var(--text-muted)">${g.son.toLocaleDateString('tr-TR')}</span>` : '')}</div>
+            </div>`;
+        }).join('') || '<div class="gd-bos">Müşteri bulunamadı.</div>';
+    }
+
+    function musteriProfilAc(anahtar, yenile) {
+        if (!yenile) {
+            let navBtn = document.querySelector(`.nav-item[onclick*="'musterilerView'"]`);
+            if (document.querySelector('#musterilerView.active') === null) switchTab('musterilerView', navBtn);
+        }
+        acikMusteri = anahtar;
+        let g = musteriGruplari()[anahtar];
+        if (!g) return;
+        let kart = musteriKartlari[anahtar] || {};
+        let duzenler = ['yonetici', 'ortak', 'personel'].includes(aktifRol);
+        let parayiGorur = ['yonetici', 'ortak'].includes(aktifRol);
+        let telDigits = String(g.telefon || '').replace(/\D/g, '');
+        let waNo = telDigits.length >= 10 ? '90' + telDigits.slice(-10) : '';
+        let ro = duzenler ? '' : 'disabled';
+
+        let siparisler = g.siparisler.slice().sort((a, b) => (siparisTarihi(b) || 0) - (siparisTarihi(a) || 0));
+        let odemeSatirlari = [];
+        siparisler.forEach(s => siparisOdemeleri(s).forEach(o => odemeSatirlari.push({ o, s, t: trTarihParse(o.tarih) })));
+        odemeSatirlari.sort((a, b) => (b.t || 0) - (a.t || 0));
+
+        let html = `
+        <div class="card">
+            <button class="btn btn-secondary" style="padding:6px 12px; font-size:12px; margin-bottom:14px;" onclick="musteriProfilKapat()">← Müşteri listesi</button>
+            <div class="crm-ust">
+                <div class="crm-avatar">${esc((g.ad || '?').charAt(0).toLocaleUpperCase('tr-TR'))}</div>
+                <div style="min-width:0;">
+                    <h2 style="font-size:20px; margin:0;">${esc(g.ad || 'İsimsiz')}</h2>
+                    <div style="font-size:13px; color:var(--text-muted);">${esc(g.telefon || 'Telefon yok')}${kart.eposta ? ' · ' + esc(kart.eposta) : ''}</div>
+                </div>
+            </div>
+            <div class="crm-aksiyon">
+                ${telDigits ? `<a href="tel:${esc(telDigits)}">📞 Ara</a>` : ''}
+                ${waNo ? `<a href="https://wa.me/${waNo}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+                ${duzenler ? `<button class="koyu" onclick="musteriTeklifBaslat('${esc(anahtar)}')">＋ Yeni teklif</button>` : ''}
+            </div>
+            ${parayiGorur ? `<div class="gd-grid" style="margin-top:16px;">
+                <div class="gd-kart"><small>Onaylı iş tutarı</small><b>${tl(g.toplam)}</b></div>
+                <div class="gd-kart"><small>Tahsil edilen</small><b>${tl(g.alinan)}</b></div>
+                <div class="gd-kart ${g.alacak > 0 ? 'uyari' : ''}"><small>Kalan alacak</small><b>${tl(g.alacak)}</b></div>
+            </div>` : ''}
+        </div>
+
+        <div class="card crm-form">
+            <h3 class="gd-h">📇 Müşteri Kartı</h3>
+            <div class="form-row" style="flex-wrap:wrap;">
+                <div class="form-group" style="flex:1; min-width:180px;"><label>Ad Soyad</label><input id="crmAd" ${ro} value="${esc(kart.ad || g.ad)}"></div>
+                <div class="form-group" style="flex:1; min-width:180px;"><label>Telefon</label><input id="crmTel" type="tel" ${ro} value="${esc(kart.telefon || g.telefon)}"></div>
+                <div class="form-group" style="flex:1; min-width:180px;"><label>E-posta</label><input id="crmEposta" type="email" ${ro} value="${esc(kart.eposta || '')}"></div>
+            </div>
+            <div class="form-group"><label>Adres</label><textarea id="crmAdres" ${ro} rows="2">${esc(kart.adres || '')}</textarea></div>
+            <div class="form-row" style="flex-wrap:wrap;">
+                <div class="form-group" style="flex:1; min-width:220px;"><label>Keşif Bilgileri</label><textarea id="crmKesif" ${ro} placeholder="Keşif tarihi, mekân durumu, tesisat, istekler...">${esc(kart.kesif || '')}</textarea></div>
+                <div class="form-group" style="flex:1; min-width:220px;"><label>Ölçüler</label><textarea id="crmOlcu" ${ro} placeholder="Örn: Mutfak sol duvar 312 cm, tavan 262 cm...">${esc(kart.olculer || '')}</textarea></div>
+            </div>
+            <div class="form-group"><label>Müşteri Notları</label><textarea id="crmNot" ${ro} placeholder="Tercihler, hatırlatmalar...">${esc(kart.notlar || '')}</textarea></div>
+            ${duzenler ? `<button class="btn btn-primary" onclick="musteriKaydet('${esc(anahtar)}')">Kartı Kaydet</button> <span id="crmDurum" style="font-size:12.5px; margin-left:8px;"></span>` : ''}
+            ${kart.guncelleyen ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:8px;">Son güncelleme: ${esc(kart.guncelleyen)}</div>` : ''}
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px;">Fotoğraf ve belge yükleme, sunucu tarafı dosya depolama (Firebase Storage) açıldığında bu karta eklenecek.</div>
+        </div>
+
+        <div class="card">
+            <h3 class="gd-h">🧾 Teklifler ve Siparişler (${siparisler.length})</h3>
+            ${siparisler.map(s => {
+                let b = durumBilgi(s.durum);
+                let alinan = siparisOdemeleri(s).reduce((t, o) => t + (parseFloat(o.tutar) || 0), 0);
+                return `<div class="gd-satir" style="cursor:default; align-items:flex-start;">
+                    <div class="sol"><b>${esc(TUR_ADLARI[s.mobilyaTuru] || 'Sipariş')} · ${esc(s.tarih || '')}</b>
+                        <span>${esc(s.detaylar || '').slice(0, 140)}</span><br>
+                        <span class="badge badge-${b.renk}" style="margin-top:6px; display:inline-block;">${b.sira}/13 · ${esc(b.ad)}</span>
+                        ${s.tahminiTeslimat ? `<span style="margin-left:6px;">Teslim: ${esc(s.tahminiTeslimat)}</span>` : ''}
+                    </div>
+                    <div class="sag">
+                        ${parayiGorur || aktifRol === 'personel' ? `<b>${tl(s.toplamNum)}</b><br><span style="color:var(--text-muted)">Kalan ${tl(Math.max(0, (s.toplamNum || 0) - alinan))}</span><br>` : ''}
+                        <a href="#" onclick="kopyalaTakipLinki('${s.id}'); return false;" style="font-size:11.5px;">Takip linki</a>
+                        ${duzenler ? ` · <a href="#" onclick="teklifDuzenle('${s.id}'); return false;" style="font-size:11.5px;">Düzenle</a>` : ''}
+                    </div>
+                </div>`;
+            }).join('') || '<div class="gd-bos">Bu müşteriye ait kayıt yok.</div>'}
+        </div>
+
+        ${parayiGorur ? `<div class="card">
+            <h3 class="gd-h">💳 Ödeme Geçmişi</h3>
+            ${odemeSatirlari.map(x => `<div class="gd-satir" style="cursor:default;"><div class="sol"><b>${tl(parseFloat(x.o.tutar) || 0)}</b><span>${esc(x.o.aciklama || 'Ödeme')} · ${esc(TUR_ADLARI[x.s.mobilyaTuru] || 'Sipariş')}${durumOnayli(x.s.durum) ? '' : ' · teklif aşamasında (kasaya sayılmadı)'}</span></div><div class="sag" style="color:var(--text-muted)">${esc(x.o.tarih || '')}</div></div>`).join('') || '<div class="gd-bos">Ödeme kaydı yok.</div>'}
+        </div>` : ''}`;
+
+        let profil = document.getElementById('musteriProfil');
+        profil.innerHTML = html;
+        profil.style.display = 'block';
+        document.getElementById('musteriListeKart').style.display = 'none';
+        if (!yenile) window.scrollTo(0, 0);
+    }
+
+    function musteriProfilKapat() {
+        acikMusteri = null;
+        document.getElementById('musteriProfil').style.display = 'none';
+        document.getElementById('musteriListeKart').style.display = 'block';
+    }
+
+    function musteriKaydet(anahtar) {
+        let durum = document.getElementById('crmDurum');
+        let veri = {
+            ad: document.getElementById('crmAd').value.trim(),
+            telefon: document.getElementById('crmTel').value.trim(),
+            eposta: document.getElementById('crmEposta').value.trim(),
+            adres: document.getElementById('crmAdres').value.trim(),
+            kesif: document.getElementById('crmKesif').value.trim(),
+            olculer: document.getElementById('crmOlcu').value.trim(),
+            notlar: document.getElementById('crmNot').value.trim(),
+            guncelleyen: (auth.currentUser ? auth.currentUser.email : 'panel') + ' · ' + new Date().toLocaleString('tr-TR'),
+            guncelleme: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        if (veri.eposta && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(veri.eposta)) { durum.style.color = 'var(--danger)'; durum.innerText = "E-posta geçersiz."; return; }
+        durum.style.color = 'var(--text-muted)'; durum.innerText = "Kaydediliyor...";
+        db.collection('musteriler').doc(anahtar).set(veri, { merge: true }).then(() => {
+            durum.style.color = 'var(--success)'; durum.innerText = "Kaydedildi.";
+        }).catch(err => { durum.style.color = 'var(--danger)'; durum.innerText = "Kaydedilemedi: " + err.message; });
+    }
+
+    function musteriTeklifBaslat(anahtar) {
+        let g = musteriGruplari()[anahtar] || {};
+        let kart = musteriKartlari[anahtar] || {};
+        if (typeof duzenlemeyiIptalEt === 'function') duzenlemeyiIptalEt(true);
+        switchTab('teklifView', document.querySelector(`.nav-item[onclick*="'teklifView'"]`));
+        document.getElementById('customerName').value = kart.ad || g.ad || '';
+        document.getElementById('customerPhone').value = kart.telefon || g.telefon || '';
+        window.scrollTo(0, 0);
+    }
+
     function kullaniciRolDegistir(eposta, rol) {
         db.collection('kullanicilar').doc(eposta).update({ rol: rol })
             .catch(err => alert("Rol değiştirilemedi: " + err.message));
@@ -4020,6 +4432,8 @@
         if(buttonEl) {
             buttonEl.classList.add('active');
         }
+        document.querySelectorAll(`.nav-item[onclick*="'${viewId}'"], .bottom-nav-item[onclick*="'${viewId}'"]`).forEach(b => b.classList.add('active'));
+        if (viewId === 'genelView' && typeof genelDurumCiz === 'function') genelDurumCiz();
 
         // Trigger redraw if returning to calculator screen
         if(viewId === 'teklifView') {
@@ -6195,6 +6609,7 @@
     }
     function muhasebeCiz() {
         if (!muhasebeTeklifSnap || !muhasebeGiderSnap) return;
+        try { genelDurumCiz(); } catch (e) { console.error(e); }
         let simdi = new Date();
         let buAyMi = d => d && d.getMonth() === simdi.getMonth() && d.getFullYear() === simdi.getFullYear();
         let tahsilat = 0, buAyTahsilat = 0, sozlesme = 0, alacak = 0, dogrulanmamisKaparo = 0, onayliAdet = 0;
@@ -6328,6 +6743,7 @@
             siparisDinleyici = db.collection("ortak_teklifler").orderBy("timestamp", "desc").onSnapshot((qs) => {
                 siparisSnapshot = qs;
                 siparisListesiCiz();
+                try { genelDurumCiz(); musteriListesiCiz(); } catch (e) { console.error(e); }
             }, err => console.error("Sipariş dinleme hatası:", err));
         } else if (siparisSnapshot) {
             siparisListesiCiz();

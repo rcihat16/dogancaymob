@@ -53,6 +53,13 @@ service cloud.firestore {
                     && request.resource.data.odemeler.size() == 0;
     }
 
+    // Müşteri kartları (CRM): ekip okur, ofis çalışanları düzenler, yönetici siler.
+    match /musteriler/{anahtar} {
+      allow read: if ekip();
+      allow create, update: if ofis();
+      allow delete: if yonetici();
+    }
+
     // Giderler: yönetici ve ortak.
     match /giderler/{id} {
       allow read, create: if rol() in ['yonetici', 'ortak'];
