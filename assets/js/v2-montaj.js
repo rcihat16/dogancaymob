@@ -103,8 +103,7 @@
         <div class="form-group"><label>Teslim alan (müşteri)</label><input id="mtTeslimAlan" value="${esc((m.teslim || {}).teslimAlan || s.musteri || '')}"></div>
         <div class="form-group"><label>Teslim tarihi</label><input id="mtTeslimTarih" type="date" value="${esc((m.teslim || {}).tarih || DM.bugunIso())}"></div>
         <div class="form-group tam"><label>Müşterinin notu / itirazı</label><input id="mtTeslimNot" value="${esc((m.teslim || {}).not || '')}"></div>
-      </div>
-      ${m.musteriOnay ? `<p class="dm-etiket yesil">✓ Müşteri dijital olarak onayladı: ${DM.tarihYaz(m.musteriOnay)}</p>` : ''}`,
+      </div>`,
       `${wa ? `<a class="btn dm-ikincil" href="https://wa.me/${wa}?text=${encodeURIComponent(`Merhaba ${s.musteri || ''}, Doğançay Mobilya montaj ekibimiz ${m.tarih ? DM.tarihYaz(m.tarih) + ' ' + (m.saat || '') : 'yakında'} adresinize gelecek. Sipariş takibi: ${takipLinki(id)}`)}" target="_blank" rel="noopener">💬 Müşteriye bildir</a>` : ''}
        <button class="btn dm-ikincil" onclick="DM.teslimTutanagi('${esc(id)}')">🖨️ Teslim tutanağı</button>
        ${yaz ? `<button class="btn dm-ikincil" onclick="DM.montajKaydet('${esc(id)}', false)">Kaydet</button>` : ''}
