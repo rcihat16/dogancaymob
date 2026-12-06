@@ -1916,6 +1916,41 @@
         .mk-dokum small { color: var(--text-muted); }
         .mk-dokum.oranla span { font-style: italic; color: var(--text-muted); }
         @media (max-width: 768px) { .mk-giris input { width: 92px; } .mk-giris em { width: 58px; } }
+        /* v2 modülleri */
+        .dm-pencere { max-width: 640px !important; width: 94vw; padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; max-height: 90vh; }
+        .dm-pencere-ust { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--border); }
+        .dm-pencere-ust h3 { margin: 0; font-size: 17px; font-family: 'Outfit', sans-serif; }
+        .dm-pencere-ust button { border: 0; background: var(--bg-dark); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
+        .dm-pencere-govde { padding: 16px 18px; overflow-y: auto; }
+        .dm-pencere-alt { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+        .dm-pencere-alt .btn { padding: 10px 16px; }
+        .dm-ikincil { background: #fff; color: var(--text-main); border: 1px solid var(--border); }
+        .dm-ust-arac { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .dm-ust-arac input:not([type=checkbox]), .dm-ust-arac select { width: auto; min-width: 140px; flex: 1 1 160px; }
+        .dm-ust-arac .dm-kontrol { flex: 1 1 100%; font-size: 13px; }
+        .dm-kart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .dm-kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+        .dm-sutun { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 14px; padding: 10px; min-height: 120px; }
+        .dm-sutun h4 { margin: 0 0 8px; font-size: 13px; display: flex; justify-content: space-between; }
+        .dm-sutun h4 em { font-style: normal; color: var(--text-muted); font-weight: 500; }
+        .dm-fis { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; font-size: 13px; }
+        .dm-fis b { display: block; }
+        .dm-fis small { color: var(--text-muted); display: block; margin-top: 2px; }
+        .dm-fis .gecikti { color: #b45309; font-weight: 600; }
+        .dm-etiket { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--bg-dark); color: var(--text-main); margin: 2px 4px 0 0; }
+        .dm-etiket.kirmizi { background: #fde8e8; color: #b91c1c; } .dm-etiket.yesil { background: #e7f8ee; color: #146c3a; } .dm-etiket.sari { background: #fdf3e7; color: #8a5a1f; }
+        .dm-tablo { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .dm-tablo th, .dm-tablo td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .dm-tablo th { font-size: 11.5px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+        .dm-tablo td.sag, .dm-tablo th.sag { text-align: right; }
+        .dm-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+        .dm-form-grid .tam { grid-column: 1 / -1; }
+        .dm-kontrol { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; text-transform: none !important; letter-spacing: 0 !important; color: var(--text-main) !important; }
+        .dm-kontrol input { width: 22px; height: 22px; min-height: 0 !important; flex-shrink: 0; }
+        .dm-bos { color: var(--text-muted); font-size: 13px; padding: 14px 0; text-align: center; }
+        .dm-ozet { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; }
+        .dm-ozet b { color: var(--text-main); }
+        @media (max-width: 768px) { .dm-form-grid { grid-template-columns: 1fr; } .dm-kanban { grid-auto-columns: 82%; } .dm-pencere { width: 100vw; max-height: 92vh; } }
         /* Uygulama olarak açıldığında (ana ekrandan) */
         html.uygulama body { overscroll-behavior-y: none; }
     </style>
@@ -7596,6 +7631,7 @@
         savePromise.then((ref) => {
             let kayitId = editingDocId || (ref && ref.id);
             teklifMaliyetiniKaydet(kayitId, v);
+            if (window.DM && DM.teklifKaydedildi) DM.teklifKaydedildi(kayitId);
             alert(editingDocId ? "Sipariş başarıyla güncellendi!" : "Teklif başarıyla bulut havuzuna kaydedildi!");
             duzenlemeyiIptalEt(true);
             switchTab('takipView');
@@ -7781,6 +7817,7 @@
                 siparisSnapshot = qs;
                 siparisListesiCiz();
                 try { genelDurumCiz(); musteriListesiCiz(); uretimListesiCiz(); finansRaporCiz(); ajandaCiz(); } catch (e) { console.error(e); }
+                if (window.DM) DM.siparislerGuncellendi();
             }, err => console.error("Sipariş dinleme hatası:", err));
         } else if (siparisSnapshot) {
             siparisListesiCiz();
@@ -11542,5 +11579,7 @@
     if (uygulamaModunda()) document.documentElement.classList.add('uygulama');
 </script>
 <script src="assets/js/v2-guvenlik.js"></script>
+<script src="assets/js/v2-cekirdek.js"></script>
+<script src="assets/js/v2-satis.js"></script>
 </body>
 </html>
