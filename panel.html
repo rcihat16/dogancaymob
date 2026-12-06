@@ -1682,6 +1682,11 @@
         .maliyet-baslik { font-size:11.5px; font-weight:700; color:#8a5a1f; margin-bottom:6px; letter-spacing:.02em; }
         @media print { .maliyet-kutu, .maliyet-ayar { display:none !important; } }
 
+        /* ===== Finans ===== */
+        .fin-tablo { width:100%; border-collapse:collapse; font-size:12.5px; min-width:560px; }
+        .fin-tablo th { text-align:left; background:var(--bg-deep); padding:8px; border-bottom:1px solid var(--border); font-size:11.5px; color:var(--text-muted); }
+        .fin-tablo td { padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+
         /* ===== Atölye ===== */
         .uretim-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:14px; }
         .uretim-kart { border:1px solid var(--border); border-radius:14px; padding:14px 16px; background:#fff; }
@@ -3255,8 +3260,15 @@
                                     <option value="Kör Kasa & Kereste">Sunta / MDF Plaka Alımı</option>
                                     <option value="Dükkan Kira & Elektrik">Dükkan Sabit Gideri</option>
                                     <option value="Yemek & Yol">Yemek & Yol Gideri</option>
+                                    <option value="Tedarikçi Ödemesi">Tedarikçi Ödemesi</option>
+                                    <option value="İşçilik & Usta">İşçilik / Usta Ödemesi</option>
+                                    <option value="Nakliye">Nakliye</option>
                                     <option value="Diğer">Diğer Giderler</option>
                                 </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Siparişe Bağla (sipariş bazlı kâr için)</label>
+                                <select id="expSiparis"><option value="">— Genel gider (siparişe bağlı değil) —</option></select>
                             </div>
                             <div class="form-group">
                                 <label>Gider Tutarı (₺)</label>
@@ -3280,6 +3292,23 @@
                             </div>
                         </div>
                     </div>
+                </div>
+                <div class="card" id="finansRaporAlani">
+                    <div class="card-header" style="flex-wrap:wrap; gap:8px;">
+                        <h2 class="card-title">📈 Raporlar</h2>
+                        <div class="fin-aksiyon crm-aksiyon" style="margin:0;">
+                            <button onclick="finansYazdir()">🖨️ PDF / Yazdır</button>
+                            <button onclick="finansDisaAktar('aylik')">⬇ Aylık (Excel)</button>
+                            <button onclick="finansDisaAktar('siparis')">⬇ Sipariş kâr (Excel)</button>
+                            <button onclick="finansDisaAktar('tahsilat')">⬇ Tahsilatlar (Excel)</button>
+                            <button onclick="finansDisaAktar('gider')">⬇ Giderler (Excel)</button>
+                        </div>
+                    </div>
+                    <h3 class="gd-h">Son 12 ay – gelir / gider</h3>
+                    <div id="finansAylik" style="overflow-x:auto;"></div>
+                    <h3 class="gd-h" style="margin-top:22px;">Sipariş bazlı maliyet ve kâr</h3>
+                    <div id="finansSiparis" style="overflow-x:auto;"></div>
+                    <p style="font-size:11.5px; color:var(--text-muted); margin-top:10px;">Gelir yalnızca fiilen alınan ödemelerdir; tahsil edilmemiş tutar gelir sayılmaz. Excel dosyaları Türkçe Excel'de doğrudan açılır (CSV, noktalı virgül ayraçlı).</p>
                 </div>
             </section>
 
@@ -4151,7 +4180,7 @@
         initErpReviewsListener();
         if (rol === 'yonetici') kullanicilariDinle();
         if (rolBilgi.menuler.includes('musterilerView')) musterileriDinle();
-        if (['yonetici', 'ortak'].includes(rol)) maliyetOranlariniYukle();
+        if (['yonetici', 'ortak'].includes(rol)) { maliyetOranlariniYukle(); teklifMaliyetleriniDinle(); }
         if (rolBilgi.menuler.includes('stokView')) { stoklariDinle(); stokHareketleriniDinle(); }
     }
 
@@ -4794,6 +4823,113 @@
             });
             l.innerHTML = satir.join('') || '<div class="gd-bos">Henüz hareket yok.</div>';
         }, err => console.warn('Stok hareketleri okunamadı:', err.message));
+    }
+
+    // ============================================================
+    // 📈 FİNANS RAPORLARI (yönetici / ortak)
+    // Gelir = fiilen alınan ödemeler (onaylı siparişler). Gider = giderler koleksiyonu.
+    // Sipariş kârı: satış − (kayıtlı tahmini maliyet) ve siparişe bağlanan gerçek giderler ayrı gösterilir.
+    // ============================================================
+    let teklifMaliyetleri = {};
+    let teklifMaliyetDinleyici = null;
+    function teklifMaliyetleriniDinle() {
+        if (teklifMaliyetDinleyici) return;
+        teklifMaliyetDinleyici = db.collection('teklif_maliyet').onSnapshot(snap => {
+            teklifMaliyetleri = {};
+            snap.forEach(d => teklifMaliyetleri[d.id] = d.data());
+            finansRaporCiz();
+        }, err => console.warn('Maliyet kayıtları okunamadı:', err.message));
+    }
+    function aylikRaporVerisi() {
+        let aylar = {};
+        let simdi = new Date();
+        for (let i = 11; i >= 0; i--) {
+            let t = new Date(simdi.getFullYear(), simdi.getMonth() - i, 1);
+            let k = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0');
+            aylar[k] = { ay: t.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }), tahsilat: 0, gider: 0, siparisAdet: 0, siparisTutar: 0 };
+        }
+        let ayAnahtar = t => t ? t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') : null;
+        siparisleriListele().forEach(d => {
+            if (!durumOnayli(d.durum)) return;
+            siparisOdemeleri(d).forEach(o => { let k = ayAnahtar(trTarihParse(o.tarih)); if (aylar[k]) aylar[k].tahsilat += parseFloat(o.tutar) || 0; });
+            let k = ayAnahtar(siparisTarihi(d));
+            if (aylar[k]) { aylar[k].siparisAdet++; aylar[k].siparisTutar += d.toplamNum || 0; }
+        });
+        if (muhasebeGiderSnap) muhasebeGiderSnap.forEach(g => { let k = ayAnahtar(trTarihParse(g.data().tarih)); if (aylar[k]) aylar[k].gider += parseFloat(g.data().tutar) || 0; });
+        return Object.values(aylar).reverse();
+    }
+    function siparisKarVerisi() {
+        let bagliGider = {};
+        if (muhasebeGiderSnap) muhasebeGiderSnap.forEach(g => { let x = g.data(); if (x.siparisId) bagliGider[x.siparisId] = (bagliGider[x.siparisId] || 0) + (parseFloat(x.tutar) || 0); });
+        return siparisleriListele().filter(d => durumOnayli(d.durum)).map(d => {
+            let alinan = siparisOdemeleri(d).reduce((t, o) => t + (parseFloat(o.tutar) || 0), 0);
+            let m = teklifMaliyetleri[d.id];
+            let satis = d.toplamNum || 0;
+            return {
+                id: d.id, musteri: d.musteri, tur: TUR_ADLARI[d.mobilyaTuru] || 'Sipariş', durum: d.durum, tarih: d.tarih || '',
+                satis, alinan, kalan: Math.max(0, satis - alinan),
+                tahminiMaliyet: m ? m.maliyet : null, tahminiKar: m ? satis - m.maliyet : null,
+                gercekGider: bagliGider[d.id] || 0
+            };
+        }).sort((a, b) => (trTarihParse(b.tarih) || 0) - (trTarihParse(a.tarih) || 0));
+    }
+    function finansRaporCiz() {
+        let aylikDiv = document.getElementById('finansAylik');
+        if (!aylikDiv || !siparisSnapshot) return;
+        let ay = aylikRaporVerisi();
+        aylikDiv.innerHTML = `<table class="fin-tablo"><thead><tr><th>Ay</th><th>Tahsilat</th><th>Gider</th><th>Net</th><th>Yeni onaylı sipariş</th></tr></thead><tbody>${
+            ay.map(r => `<tr><td>${esc(r.ay)}</td><td>${tl(r.tahsilat)}</td><td>${tl(r.gider)}</td><td style="font-weight:700; color:${r.tahsilat - r.gider >= 0 ? 'var(--success)' : 'var(--danger)'}">${tl(r.tahsilat - r.gider)}</td><td>${r.siparisAdet} · ${tl(r.siparisTutar)}</td></tr>`).join('')
+        }</tbody></table>`;
+        let sk = siparisKarVerisi();
+        document.getElementById('finansSiparis').innerHTML = sk.length ? `<table class="fin-tablo"><thead><tr><th>Müşteri</th><th>Satış</th><th>Tahmini maliyet</th><th>Tahmini kâr</th><th>Bağlı gerçek gider</th><th>Tahsil</th><th>Kalan</th></tr></thead><tbody>${
+            sk.map(r => `<tr><td><b>${esc(r.musteri)}</b><br><span style="color:var(--text-muted); font-size:11px">${esc(r.tur)} · ${esc(r.tarih)}</span></td><td>${tl(r.satis)}</td><td>${r.tahminiMaliyet === null ? '<span style="color:var(--text-muted)">kayıt yok</span>' : tl(r.tahminiMaliyet)}</td><td>${r.tahminiKar === null ? '—' : `<b style="color:${r.tahminiKar >= 0 ? 'var(--success)' : 'var(--danger)'}">${tl(r.tahminiKar)}</b>`}</td><td>${r.gercekGider ? tl(r.gercekGider) : '—'}</td><td>${tl(r.alinan)}</td><td>${r.kalan ? '<b style="color:#b45309">' + tl(r.kalan) + '</b>' : '✓'}</td></tr>`).join('')
+        }</tbody></table><div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">"Kayıt yok": bu teklif maliyet hesabı eklenmeden önce kaydedilmiş. Teklifi açıp yeniden kaydederseniz maliyeti oluşur.</div>` : '<div class="gd-bos">Onaylı sipariş yok.</div>';
+        let sec = document.getElementById('expSiparis');
+        if (sec) {
+            let secili = sec.value;
+            sec.innerHTML = '<option value="">— Genel gider (siparişe bağlı değil) —</option>' + siparisleriListele()
+                .filter(d => durumOnayli(d.durum) && durumBilgi(d.durum).sira < 13 || d.id === secili)
+                .map(d => `<option value="${d.id}">${esc(d.musteri)} · ${esc(TUR_ADLARI[d.mobilyaTuru] || '')}</option>`).join('');
+            sec.value = secili;
+        }
+    }
+    function csvIndir(dosya, basliklar, satirlar) {
+        let hucre = v => { let s = v === null || v === undefined ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+        let sayi = n => (typeof n === 'number') ? n.toFixed(2).replace('.', ',') : n;
+        let metin = '﻿' + [basliklar, ...satirlar].map(r => r.map(v => hucre(sayi(v))).join(';')).join('\r\n');
+        let blob = new Blob([metin], { type: 'text/csv;charset=utf-8' });
+        let a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = dosya;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    function finansDisaAktar(tur) {
+        let tarih = new Date().toISOString().slice(0, 10);
+        if (tur === 'aylik') {
+            csvIndir('dogancay-aylik-rapor-' + tarih + '.csv', ['Ay', 'Tahsilat', 'Gider', 'Net', 'Yeni onaylı sipariş adedi', 'Yeni onaylı sipariş tutarı'],
+                aylikRaporVerisi().map(r => [r.ay, r.tahsilat, r.gider, r.tahsilat - r.gider, r.siparisAdet, r.siparisTutar]));
+        } else if (tur === 'siparis') {
+            csvIndir('dogancay-siparis-kar-' + tarih + '.csv', ['Sipariş kodu', 'Müşteri', 'Ürün', 'Tarih', 'Durum', 'Satış', 'Tahmini maliyet', 'Tahmini kâr', 'Bağlı gerçek gider', 'Tahsil edilen', 'Kalan'],
+                siparisKarVerisi().map(r => [r.id, r.musteri, r.tur, r.tarih, r.durum, r.satis, r.tahminiMaliyet, r.tahminiKar, r.gercekGider, r.alinan, r.kalan]));
+        } else if (tur === 'tahsilat') {
+            let satir = [];
+            siparisleriListele().forEach(d => siparisOdemeleri(d).forEach(o => satir.push([o.tarih || '', d.musteri, TUR_ADLARI[d.mobilyaTuru] || '', o.aciklama || 'Ödeme', parseFloat(o.tutar) || 0, durumOnayli(d.durum) ? 'Evet' : 'Hayır (teklif aşaması)'])));
+            satir.sort((a, b) => (trTarihParse(b[0]) || 0) - (trTarihParse(a[0]) || 0));
+            csvIndir('dogancay-tahsilatlar-' + tarih + '.csv', ['Tarih', 'Müşteri', 'Ürün', 'Açıklama', 'Tutar', 'Kasaya sayıldı'], satir);
+        } else if (tur === 'gider') {
+            let siparisAd = {}; siparisleriListele().forEach(d => siparisAd[d.id] = d.musteri);
+            let satir = [];
+            if (muhasebeGiderSnap) muhasebeGiderSnap.forEach(g => { let x = g.data(); satir.push([x.tarih || '', x.tur || '', x.aciklama || '', parseFloat(x.tutar) || 0, x.siparisId ? (siparisAd[x.siparisId] || x.siparisId) : '']); });
+            csvIndir('dogancay-giderler-' + tarih + '.csv', ['Tarih', 'Tür', 'Açıklama', 'Tutar', 'Bağlı sipariş'], satir);
+        }
+    }
+    function finansYazdir() {
+        let icerik = document.getElementById('finansRaporAlani').innerHTML;
+        let p = window.open('', '_blank');
+        if (!p) { alert("Tarayıcı yeni pencereyi engelledi."); return; }
+        p.document.open();
+        p.document.write(`<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><title>Doğançay Mobilya – Finans Raporu</title><style>body{font-family:Inter,Arial,sans-serif;margin:24px;color:#1c1b19;font-size:12px}h1{font-size:18px}h3{font-size:14px;margin-top:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left}th{background:#efebe4}button,.fin-aksiyon{display:none}</style></head><body><h1>Doğançay Mobilya – Finans Raporu</h1><div>${new Date().toLocaleString('tr-TR')} · Yalnız işletme içi kullanım içindir.</div>${icerik}<script>setTimeout(()=>print(),300)<\/script></body></html>`);
+        p.document.close();
     }
 
     function kullaniciRolDegistir(eposta, rol) {
@@ -6997,10 +7133,12 @@
         
         if(tutar <= 0) { alert("Lütfen geçerli bir tutar girin!"); return; }
 
+        let siparisSec = document.getElementById('expSiparis');
         db.collection("giderler").add({
             tur: tur,
             tutar: tutar,
             aciklama: desc,
+            siparisId: siparisSec && siparisSec.value ? siparisSec.value : null,
             tarih: new Date().toLocaleDateString('tr-TR'),
             timestamp: firebase.firestore.FieldValue.serverTimestamp()
         }).then(() => {
@@ -7029,7 +7167,7 @@
     }
     function muhasebeCiz() {
         if (!muhasebeTeklifSnap || !muhasebeGiderSnap) return;
-        try { genelDurumCiz(); } catch (e) { console.error(e); }
+        try { genelDurumCiz(); finansRaporCiz(); } catch (e) { console.error(e); }
         let simdi = new Date();
         let buAyMi = d => d && d.getMonth() === simdi.getMonth() && d.getFullYear() === simdi.getFullYear();
         let tahsilat = 0, buAyTahsilat = 0, sozlesme = 0, alacak = 0, dogrulanmamisKaparo = 0, onayliAdet = 0;
@@ -7163,7 +7301,7 @@
             siparisDinleyici = db.collection("ortak_teklifler").orderBy("timestamp", "desc").onSnapshot((qs) => {
                 siparisSnapshot = qs;
                 siparisListesiCiz();
-                try { genelDurumCiz(); musteriListesiCiz(); uretimListesiCiz(); } catch (e) { console.error(e); }
+                try { genelDurumCiz(); musteriListesiCiz(); uretimListesiCiz(); finansRaporCiz(); } catch (e) { console.error(e); }
             }, err => console.error("Sipariş dinleme hatası:", err));
         } else if (siparisSnapshot) {
             siparisListesiCiz();
