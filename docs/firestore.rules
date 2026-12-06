@@ -73,6 +73,20 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // Stok: ekip okur; ofis ekler/düzenler; atölye yalnızca miktarı (giriş/çıkış) değiştirir.
+    match /stok/{id} {
+      allow read: if ekip();
+      allow create, update: if ofis();
+      allow update: if rol() == 'atolye'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miktar']);
+      allow delete: if yonetici();
+    }
+    match /stok_hareket/{id} {
+      allow read: if ekip();
+      allow create: if rol() in ['yonetici', 'ortak', 'personel', 'atolye'];
+      allow update, delete: if yonetici();
+    }
+
     // Giderler: yönetici ve ortak.
     match /giderler/{id} {
       allow read, create: if rol() in ['yonetici', 'ortak'];
