@@ -1,0 +1,51 @@
+# Günlük Firestore yedeği.
+# Çalışması için GitHub > Settings > Secrets and variables > Actions altına iki gizli değer eklenmeli:
+#   FIREBASE_SERVICE_ACCOUNT : Firebase Console > Proje ayarları > Hizmet hesapları > "Yeni özel anahtar oluştur" ile inen JSON'un tamamı
+#   YEDEK_SIFRESI            : Yedek dosyasını şifrelemek için uzun bir parola (depo herkese açık olduğundan yedek şifresiz yüklenmez)
+# Yedek, iş akışının "Artifacts" bölümünde 30 gün saklanır. Açmak için:
+#   openssl enc -d -aes-256-cbc -pbkdf2 -in yedek.json.enc -out yedek.json
+name: Günlük yedek
+on:
+  schedule:
+    - cron: '0 0 * * *'   # her gün 03:00 (Türkiye)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  yedek:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Gizli değerleri kontrol et
+        id: kontrol
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SIFRE: ${{ secrets.YEDEK_SIFRESI }}
+        run: |
+          if [ -z "$SA" ] || [ -z "$SIFRE" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT veya YEDEK_SIFRESI tanımlı değil; yedek atlandı."
+            echo "hazir=hayir" >> "$GITHUB_OUTPUT"
+          else
+            echo "hazir=evet" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.kontrol.outputs.hazir == 'evet'
+      - uses: actions/setup-node@v4
+        if: steps.kontrol.outputs.hazir == 'evet'
+        with:
+          node-version: 20
+      - name: Yedeği al ve şifrele
+        if: steps.kontrol.outputs.hazir == 'evet'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          YEDEK_SIFRESI: ${{ secrets.YEDEK_SIFRESI }}
+        run: |
+          npm install --no-save firebase-admin@12
+          node scripts/yedek-al.js
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in yedek.json -out yedek.json.enc -pass env:YEDEK_SIFRESI
+          rm -f yedek.json
+      - uses: actions/upload-artifact@v4
+        if: steps.kontrol.outputs.hazir == 'evet'
+        with:
+          name: firestore-yedek-${{ github.run_id }}
+          path: yedek.json.enc
+          retention-days: 30

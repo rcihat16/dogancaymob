@@ -3829,9 +3829,6 @@
                     <div class="card-header">
                         <h2 class="card-title">👥 Kullanıcılar ve Yetkiler</h2>
                     </div>
-                    <div id="eskiGirisUyari" style="display:none; font-size:13px; line-height:1.6; background:#fdf3e7; color:#8a5a1f; border-radius:10px; padding:12px 14px; margin-bottom:16px;">
-                        Şu an <b>eski giriş</b> ile içeridesiniz. İlk iş olarak aşağıdan <b>kendi e-postanızı "Yönetici" rolüyle</b> ekleyin, sonra çıkış yapıp e-postanızla girin. Güvenlik kuralları yayına alındığında eski giriş çalışmayacak.
-                    </div>
                     <div class="form-row" style="flex-wrap: wrap;">
                         <div class="form-group" style="flex:1; min-width:200px;"><label>Ad Soyad</label><input type="text" id="yeniKullaniciAd" placeholder="Örn: Mustafa Doğançay"></div>
                         <div class="form-group" style="flex:1; min-width:200px;"><label>E-posta</label><input type="email" id="yeniKullaniciEposta" placeholder="ornek@eposta.com" autocapitalize="none"></div>
@@ -3853,6 +3850,17 @@
                     <h3 style="font-size:15px; margin:22px 0 6px;">Mevcut kullanıcılar</h3>
                     <div id="kullaniciListesi"><div style="color:var(--text-muted); font-size:13px;">Yükleniyor...</div></div>
                     <p style="font-size:12px; color:var(--text-muted); margin-top:14px; line-height:1.6;">Kullanıcı şifresini unutursa giriş ekranındaki "Şifremi unuttum" ile kendi e-postasına yenileme bağlantısı gider. Erişimi kapatılan kişi giriş yapsa bile hiçbir veriyi göremez.</p>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">💾 Veri Yedeği</h2></div>
+                    <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin:0 0 12px;">Bütün kayıtları (siparişler, müşteriler, ödemeler, giderler, stok, ayarlar) tek bir dosya olarak indirir. Haftada bir indirip bilgisayarınızda ya da Google Drive'da saklayın. Dosya müşteri bilgileri içerir, kimseyle paylaşmayın.</p>
+                    <button class="btn btn-primary btn-block" onclick="yedekIndir()">⬇️ Tüm Verileri Yedek Olarak İndir</button>
+                    <div id="yedekDurum" style="font-size:12.5px; margin-top:8px; color:var(--text-muted);"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">🛡️ Denetim Kaydı</h2><span style="font-size:12px; color:var(--text-muted);">Son 150 işlem</span></div>
+                    <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 10px;">Panelden yapılan her kayıt, değişiklik ve silme; kimin yaptığı ve sunucu saatiyle burada tutulur. Kayıtlar silinemez ve değiştirilemez.</p>
+                    <div id="denetimListe" class="gd-list"><div class="gd-bos">Yükleniyor…</div></div>
                 </div>
             </section>
 
@@ -4515,14 +4523,9 @@
 
     function checkAutoLogin() {
         // Firebase oturumu kendiliğinden hatırlanır (onAuthStateChanged).
-        // Eski tip kayıtlı giriş bilgisi varsa geçiş süresince kullanılır.
-        let kayitliUser = localStorage.getItem('dogancay_user');
-        let kayitliPass = localStorage.getItem('dogancay_pass');
-        if (kayitliUser && kayitliPass && !auth.currentUser) {
-            document.getElementById('loginUser').value = kayitliUser;
-            document.getElementById('loginPass').value = kayitliPass;
-            girisYap(true);
-        }
+        // Eski sabit şifreli girişten kalan kayıtlar temizlenir.
+        localStorage.removeItem('dogancay_user');
+        localStorage.removeItem('dogancay_pass');
     }
 
     auth.onAuthStateChanged(async (user) => {
@@ -4570,17 +4573,7 @@
             return;
         }
 
-        // ⚠️ GEÇİCİ: Eski kullanıcı adı/şifre girişi. Güvenlik kuralları yayına alınınca bu giriş
-        // veritabanına erişemez ve koddan tamamen kaldırılacaktır.
-        if((user === "ortak" && pass === "5566") || (user === "patron" && pass === "1234")) {
-            localStorage.setItem('dogancay_user', user);
-            localStorage.setItem('dogancay_pass', pass);
-            oturumAc(user === "patron" ? "yonetici" : "ortak", user === "patron" ? "Patron (eski giriş)" : "Ortak (eski giriş)", null);
-            let uyari = document.getElementById('eskiGirisUyari');
-            if (uyari) uyari.style.display = 'block';
-        } else {
-            if(isAuto === false) { girisMesaji("E-posta adresinizle giriş yapın."); }
-        }
+        if (isAuto === false) girisMesaji("E-posta adresinizle giriş yapın. Hesabınız yoksa yöneticiden isteyin.");
     }
 
     function oturumAc(rol, gorunenAd, eposta) {
@@ -4617,7 +4610,7 @@
         if (rolBilgi.menuler.includes('teklifView')) hesaplaVeCiz();
         canliGezgin();
         initErpReviewsListener();
-        if (rol === 'yonetici') kullanicilariDinle();
+        if (rol === 'yonetici') { kullanicilariDinle(); if (window.denetimKaydiniDinle) setTimeout(denetimKaydiniDinle, 0); }
         if (rolBilgi.menuler.includes('musterilerView')) musterileriDinle();
         if (['yonetici', 'ortak'].includes(rol)) { maliyetOranlariniYukle(); teklifMaliyetleriniDinle(); }
         if (rolBilgi.menuler.includes('stokView')) { stoklariDinle(); stokHareketleriniDinle(); }
@@ -9454,8 +9447,7 @@
         document.getElementById('customerTrackingScreen').style.display = 'none';
         document.getElementById('selfDesignScreen').style.display = 'none';
         
-        let loggedUser = localStorage.getItem('dogancay_user');
-        if (loggedUser) {
+        if (oturumAcildi) {
             document.getElementById('appScreen').style.display = 'block';
         } else {
             document.getElementById('loginScreen').style.display = 'block';
@@ -11549,5 +11541,6 @@
     }
     if (uygulamaModunda()) document.documentElement.classList.add('uygulama');
 </script>
+<script src="assets/js/v2-guvenlik.js"></script>
 </body>
 </html>

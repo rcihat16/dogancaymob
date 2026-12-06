@@ -1,8 +1,11 @@
 // ============================================================================
-// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI
+// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (v2)
 // Firebase Console > Firestore Database > Rules sekmesine olduğu gibi yapıştırın.
+// Bu kurallar tests/firestore-kurallar.test.js ile Firebase emülatöründe test edilir.
+//
 // Roller: "kullanicilar/{e-posta}" belgesindeki "rol" alanı
 //   yonetici | ortak | personel | atolye | izleyici   (aktif: false → erişim yok)
+// Rol belgesini yalnız yönetici yazabilir; kullanıcı kendi rolünü değiştiremez.
 // ============================================================================
 rules_version = '2';
 service cloud.firestore {
@@ -11,89 +14,161 @@ service cloud.firestore {
     function girisli() {
       return request.auth != null && request.auth.token.email != null;
     }
-    function kayit() {
-      return get(/databases/$(database)/documents/kullanicilar/$(request.auth.token.email.lower())).data;
-    }
+    function eposta() { return request.auth.token.email.lower(); }
+    function kayitYolu() { return /databases/$(database)/documents/kullanicilar/$(eposta()); }
     function rol() {
-      return girisli()
-        && exists(/databases/$(database)/documents/kullanicilar/$(request.auth.token.email.lower()))
-        && kayit().get('aktif', true) == true
-        ? kayit().get('rol', '') : '';
+      return girisli() && exists(kayitYolu()) && get(kayitYolu()).data.get('aktif', true) == true
+        ? get(kayitYolu()).data.get('rol', '') : '';
     }
     function yonetici() { return rol() == 'yonetici'; }
-    function ofis()     { return rol() in ['yonetici', 'ortak', 'personel']; }
-    function ekip()     { return rol() in ['yonetici', 'ortak', 'personel', 'atolye', 'izleyici']; }
+    function patronlar() { return rol() in ['yonetici', 'ortak']; }            // para ve maliyet
+    function ofis()      { return rol() in ['yonetici', 'ortak', 'personel']; }
+    function saha()      { return rol() in ['yonetici', 'ortak', 'personel', 'atolye']; }
+    function ekip()      { return rol() in ['yonetici', 'ortak', 'personel', 'atolye', 'izleyici']; }
+    function degisen()   { return request.resource.data.diff(resource.data).affectedKeys(); }
 
-    // Kullanıcılar ve rolleri: herkes yalnız kendi kaydını okur, yönetici hepsini yönetir.
-    match /kullanicilar/{eposta} {
-      allow get: if girisli() && request.auth.token.email.lower() == eposta;
+    // ---------------------------------------------------------------- kullanıcılar
+    match /kullanicilar/{e} {
+      allow get: if girisli() && eposta() == e;
       allow read, write: if yonetici();
     }
 
-    // Malzeme fiyatları: "Kendin Tasarla" fiyat hesabı için herkes okur, yalnız yönetici değiştirir.
+    // ---------------------------------------------------------------- ayarlar
+    // Satış fiyat listesi: "Kendin Tasarla" hesabı için herkes okur.
     match /ayarlar/{doc} {
       allow read: if true;
       allow write: if yonetici();
     }
-
-    // Gizli ayarlar (maliyet oranları): yönetici ve ortak okur, yönetici değiştirir.
+    // Maliyet oranları ve kalemleri: yalnız yönetici ve ortak.
     match /ayarlar_gizli/{doc} {
-      allow read: if rol() in ['yonetici', 'ortak'];
-      allow write: if yonetici();
+      allow read, write: if patronlar();
+    }
+    // İç ayarlar (üretim kapasitesi vb.): ekip okur.
+    match /ayarlar_ic/{doc} {
+      allow read: if ekip();
+      allow write: if patronlar();
     }
 
-    // Teklif maliyet / kâr özetleri: müşteri ve personel okuyamaz.
-    match /teklif_maliyet/{siparisId} {
-      allow read: if rol() in ['yonetici', 'ortak'];
-      allow create, update: if ofis();
-      allow delete: if yonetici();
-    }
-
-    // Teklif / siparişler
+    // ---------------------------------------------------------------- sipariş / teklif
     match /ortak_teklifler/{id} {
-      // Müşteri, kodunu bildiği tek siparişi görebilir; listeleme/arama yalnız ekip içindir.
+      // Müşteri, kodunu bildiği tek siparişi görebilir; listeleme yalnız ekip içindir.
       allow get: if true;
       allow list: if ekip();
       allow create, update: if ofis();
-      // Atölye personeli yalnızca sipariş aşamasını değiştirebilir.
-      allow update: if rol() == 'atolye'
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum']);
+      // Atölye yalnız aşamayı değiştirir.
+      allow update: if rol() == 'atolye' && degisen().hasOnly(['durum', 'durumGecmisi']);
       allow delete: if yonetici();
+
       // "Kendin Tasarla" ekranından gelen müşteri talebi (giriş gerekmez).
       allow create: if id.matches('dm_[A-Z0-9]{5,12}')
                     && request.resource.data.durum == 'Teklif Verildi'
                     && request.resource.data.kaparoNum == 0
-                    && request.resource.data.odemeler.size() == 0;
+                    && request.resource.data.odemeler.size() == 0
+                    && request.resource.data.keys().hasOnly(['musteri', 'telefon', 'tahminiTeslimat', 'personel', 'durum', 'tarih',
+                         'timestamp', 'm2', 'kapakAdet', 'kapak', 'ray', 'toplamNum', 'kaparoNum', 'kalanNum', 'toplam', 'kaparo',
+                         'kalan', 'mobilyaTuru', 'detaylar', 'inputState', 'odemeler']);
+      // Müşteri, onaylanmamış kendi tasarımını güncelleyebilir (ödeme ve durum değişemez).
+      allow update: if id.matches('dm_[A-Z0-9]{5,12}')
+                    && resource.data.durum == 'Teklif Verildi'
+                    && request.resource.data.durum == 'Teklif Verildi'
+                    && degisen().hasOnly(['musteri', 'telefon', 'tahminiTeslimat', 'm2', 'kapakAdet', 'kapak', 'toplamNum',
+                         'kalanNum', 'toplam', 'kalan', 'detaylar', 'inputState']);
     }
 
-    // Müşteri kartları (CRM): ekip okur, ofis çalışanları düzenler, yönetici siler.
+    // Teklif anındaki tahmini maliyet / kâr: müşteri ve personel okuyamaz.
+    match /teklif_maliyet/{siparisId} {
+      allow read: if patronlar();
+      allow create, update: if ofis();
+      allow delete: if yonetici();
+    }
+    // Gerçekleşen maliyet: yalnız yönetici ve ortak.
+    match /gercek_maliyet/{siparisId} {
+      allow read, write: if patronlar();
+    }
+
+    // Dijital tasarım onayı: müşteri, siparişte yayınlanan revizyonu onaylar ya da revizyon ister.
+    // Belge kimliği: {siparisId}_r{revNo}. Bir kez yazılır, değiştirilemez.
+    match /tasarim_onaylari/{onayId} {
+      allow get: if true;
+      allow list: if ekip();
+      allow create: if request.resource.data.keys().hasOnly(['siparisId', 'revNo', 'karar', 'not', 'ad', 'zaman'])
+                    && request.resource.data.karar in ['onay', 'revizyon']
+                    && request.resource.data.zaman == request.time
+                    && request.resource.data.revNo is int
+                    && request.resource.data.get('not', '') is string
+                    && request.resource.data.get('not', '').size() <= 2000
+                    && onayId == request.resource.data.siparisId + '_r' + string(request.resource.data.revNo)
+                    && exists(/databases/$(database)/documents/ortak_teklifler/$(request.resource.data.siparisId))
+                    && get(/databases/$(database)/documents/ortak_teklifler/$(request.resource.data.siparisId)).data.get('tasarim', {}).get('revNo', -1) == request.resource.data.revNo;
+      allow delete: if yonetici();
+    }
+
+    // ---------------------------------------------------------------- müşteri ve satış
     match /musteriler/{anahtar} {
       allow read: if ekip();
       allow create, update: if ofis();
       allow delete: if yonetici();
     }
+    match /adaylar/{id} {
+      allow read, create, update: if ofis();
+      allow delete: if yonetici();
+    }
 
-    // Stok: ekip okur; ofis ekler/düzenler; atölye yalnızca miktarı (giriş/çıkış) değiştirir.
+    // ---------------------------------------------------------------- üretim, montaj, kalite
+    match /montajlar/{siparisId} {
+      allow read: if ekip();
+      allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+    match /kalite/{siparisId} {
+      allow read: if ekip();
+      allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+    match /servis_kayitlari/{id} {
+      allow read: if ekip();
+      allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+    // Teknik proje arşivi: kayıtlar silinmez, yeni sürüm yeni kayıt olarak eklenir.
+    match /proje_dosyalari/{id} {
+      allow read: if ekip();
+      allow create: if saha() && request.resource.data.ekleyen == eposta();
+      allow update, delete: if yonetici();
+    }
+
+    // ---------------------------------------------------------------- stok ve satın alma
     match /stok/{id} {
       allow read: if ekip();
       allow create, update: if ofis();
-      allow update: if rol() == 'atolye'
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miktar']);
+      allow update: if rol() == 'atolye' && degisen().hasOnly(['miktar']);
       allow delete: if yonetici();
     }
     match /stok_hareket/{id} {
       allow read: if ekip();
-      allow create: if rol() in ['yonetici', 'ortak', 'personel', 'atolye'];
+      allow create: if saha();
+      allow update, delete: if yonetici();
+    }
+    match /tedarikciler/{id} {
+      allow read, create, update: if patronlar();
+      allow delete: if yonetici();
+    }
+    match /satin_alma/{id} {
+      allow read, create, update: if patronlar();
+      allow delete: if yonetici();
+    }
+    match /tedarikci_odemeleri/{id} {
+      allow read, create: if patronlar();
       allow update, delete: if yonetici();
     }
 
-    // Giderler: yönetici ve ortak.
+    // ---------------------------------------------------------------- finans
     match /giderler/{id} {
-      allow read, create: if rol() in ['yonetici', 'ortak'];
+      allow read, create: if patronlar();
       allow update, delete: if yonetici();
     }
 
-    // Müşteri yorumları: herkes okur; yorum yalnız var olan bir sipariş için bir kez yazılır.
+    // ---------------------------------------------------------------- yorumlar
     match /reviews/{siparisId} {
       allow read: if true;
       allow create: if exists(/databases/$(database)/documents/ortak_teklifler/$(siparisId))
@@ -103,6 +178,17 @@ service cloud.firestore {
                     && request.resource.data.comment is string
                     && request.resource.data.comment.size() <= 1000;
       allow update, delete: if yonetici();
+    }
+
+    // ---------------------------------------------------------------- denetim kaydı (audit log)
+    // Ekip yalnız kendi adına, sunucu saatiyle kayıt ekler; kimse değiştiremez ya da silemez.
+    match /denetim_kaydi/{id} {
+      allow read: if yonetici();
+      allow create: if ekip()
+                    && request.resource.data.kullanici == eposta()
+                    && request.resource.data.zaman == request.time
+                    && request.resource.data.keys().hasOnly(['kullanici', 'rol', 'zaman', 'islem', 'koleksiyon', 'belge', 'ozet']);
+      allow update, delete: if false;
     }
 
     match /{document=**} {

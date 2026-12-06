@@ -1,0 +1,40 @@
+// ============================================================================
+// DOĞANÇAY MOBİLYA – FIREBASE STORAGE GÜVENLİK KURALLARI
+// Storage, Firebase'in Blaze (kullandıkça öde) planında açılır. Açıldığında
+// Firebase Console > Storage > Rules sekmesine yapıştırın.
+// Roller Firestore'daki kullanicilar/{e-posta} belgesinden okunur.
+// Dosya yolu: projeler/{siparisId}/{dosyaAdi}
+// ============================================================================
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function rol() {
+      return request.auth != null && request.auth.token.email != null
+        && firestore.exists(/databases/(default)/documents/kullanicilar/$(request.auth.token.email.lower()))
+        && firestore.get(/databases/(default)/documents/kullanicilar/$(request.auth.token.email.lower())).data.get('aktif', true) == true
+        ? firestore.get(/databases/(default)/documents/kullanicilar/$(request.auth.token.email.lower())).data.get('rol', '') : '';
+    }
+    function ekip() { return rol() in ['yonetici', 'ortak', 'personel', 'atolye', 'izleyici']; }
+    function saha() { return rol() in ['yonetici', 'ortak', 'personel', 'atolye']; }
+
+    // Teknik proje dosyaları: yalnız ekip okur; saha ekibi en fazla 50 MB yükler.
+    // Mevcut dosyanın üzerine yazılamaz (eski sürümler kaybolmasın); silmeyi yalnız yönetici yapar.
+    match /projeler/{siparisId}/{dosya} {
+      allow read: if ekip();
+      allow create: if saha() && request.resource.size < 50 * 1024 * 1024;
+      allow update: if false;
+      allow delete: if rol() == 'yonetici';
+    }
+    // Müşteriye gösterilecek render/teklif görselleri: bağlantıyı bilen görür.
+    match /musteri/{siparisId}/{dosya} {
+      allow read: if true;
+      allow create: if saha() && request.resource.size < 20 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*|application/pdf');
+      allow update: if false;
+      allow delete: if rol() == 'yonetici';
+    }
+    match /{tumu=**} {
+      allow read, write: if false;
+    }
+  }
+}
