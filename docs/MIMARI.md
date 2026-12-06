@@ -1,0 +1,56 @@
+# Doğançay Mobilya – Sistem Mimarisi ve Geliştirme Yol Haritası
+
+## Bugünkü yapı (v9)
+
+| Dosya | Görevi |
+|---|---|
+| `index.html` | Kurumsal ana sayfa (hizmetler, projeler, süreç, hakkımızda, yorumlar, iletişim, sipariş takip kutusu). |
+| `panel.html` | Mevcut ERP uygulaması: yetkili girişi, teklif hesaplama (gardırop, mutfak, U dolap, vestiyer, banyo, özel), sipariş havuzu, ödemeler, muhasebe/kasa, malzeme fiyatları, plaka kesim optimizasyonu, müşteri takip ekranı, "Kendin Tasarla" 2B/3B tasarım aracı. |
+| `site-ayarlar.js` | Ana sayfanın telefon, WhatsApp, adres ve proje galerisi ayarları. |
+| `assets/` | Logo ve görseller. |
+| `docs/firestore.rules.taslak` | Firebase Authentication'a geçişte kullanılacak güvenlik kuralları taslağı. |
+
+Veriler Google Firebase **Cloud Firestore** üzerinde tutulur:
+
+| Koleksiyon | İçerik |
+|---|---|
+| `ortak_teklifler` | Her teklif/sipariş: müşteri, telefon, durum, tutarlar, ödemeler dizisi (`odemeler`), teklif formunun tam hâli (`inputState`), tasarım bilgisi. |
+| `giderler` | Gider kayıtları (tür, tutar, açıklama, tarih). |
+| `ayarlar/malzeme_fiyatlari` | Teklif hesaplamasında kullanılan birim fiyatlar. |
+| `reviews` | Müşteri değerlendirmeleri (sipariş kimliğiyle). |
+
+Eski linkler korunur: `…/dogancaymob/?takip=KOD` adresi otomatik olarak `panel.html?takip=KOD` adresine yönlenir.
+
+## Sipariş aşamaları
+
+Panelde 13 aşama kullanılır. Eski kayıtlardaki 4 durum metni ("Teklif Verildi", "Onaylandı / İmalatta", "Montaj Aşamasında", "Tamamlandı") bu listenin içinde aynen yer aldığı için mevcut veriler dönüştürülmeden çalışır.
+
+1 Yeni Müşteri · 2 Keşif Bekliyor · 3 Ölçü Alındı · 4 Tasarım Hazırlanıyor · 5 Teklif Verildi · 6 Müşteri Onayı Bekleniyor · 7 Kaparo Alındı · 8 Üretim Planlandı · 9 Onaylandı / İmalatta · 10 Montaja Hazır · 11 Sevkiyatta · 12 Montaj Aşamasında · 13 Tamamlandı
+
+Kasa raporunda yalnızca 7. aşama ve sonrasındaki siparişlerin fiilen alınmış ödemeleri "tahsil edilen" sayılır.
+
+## Hedef mimari
+
+GitHub Pages yalnızca statik dosya sunar; şifre kontrolü, yetki ve gizli hesaplamalar burada güvenli yapılamaz. Önerilen yapı, mevcut Firebase projesini büyütmektir (veri taşıma gerektirmez):
+
+1. **Firebase Authentication** (e-posta/şifre): her çalışana ayrı hesap. Roller custom claim olarak: `yonetici`, `ortak`, `personel`, `atolye`, `izleyici`.
+2. **Firestore Security Rules**: `docs/firestore.rules.taslak` – rol bazlı okuma/yazma.
+3. **Cloud Functions** (sunucu tarafı): müşteri takip sorgusu, yorum ekleme, PDF üretimi, rol atama, günlük yedek.
+4. **Cloud Storage**: sipariş fotoğrafları ve belgeler.
+5. **Günlük otomatik yedek**: Firestore export → Cloud Storage (Blaze planı gerekir).
+6. Ön yüz GitHub Pages'te kalabilir.
+
+## Aşamalı geçiş planı (veri kaybı olmadan)
+
+1. Firestore'un tam yedeğini al (Console → Firestore → Import/Export).
+2. Firebase Authentication'ı aç, kullanıcıları ve rollerini oluştur.
+3. Panel girişini Firebase Authentication'a geçir; bir süre eski ve yeni giriş birlikte çalışsın.
+4. Müşteri takip ekranı için `takip_ozet` koleksiyonunu oluşturan fonksiyonu yaz, mevcut siparişler için bir kez çalıştır.
+5. Güvenlik kurallarını yayına al, eski girişi kaldır.
+6. CRM (müşteri profili), üretim emri, stok, gelişmiş finans modüllerini bu güvenli altyapı üzerine ekle.
+
+## Branch ve yedek stratejisi
+
+- `main`: GitHub Pages'te yayında olan sürüm.
+- `yedek-2026-12-06-v8`: Geliştirme başlamadan önceki sürümün birebir yedeği. Geri dönmek için bu branch'teki `index.html` main'e geri alınabilir.
+- Her geliştirme ayrı branch'te yapılır, test edilir, sonra main'e alınır.

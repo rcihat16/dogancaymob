@@ -1,0 +1,69 @@
+// ============================================================================
+// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (TASLAK – HENÜZ YAYINDA DEĞİL)
+// ----------------------------------------------------------------------------
+// Bu dosya, Firebase Authentication'a geçişten SONRA Firebase Console >
+// Firestore > Rules bölümüne yapıştırılmak üzere hazırlanmıştır.
+// Şu an panel giriş için Firebase Authentication kullanmadığından, bu kurallar
+// bugün yayınlanırsa yetkili paneli veriye erişemez. Geçiş adımları için
+// docs/MIMARI.md dosyasına bakın.
+//
+// Roller, kullanıcıya Firebase "custom claim" olarak verilir: request.auth.token.rol
+//   yonetici | ortak | personel | atolye | izleyici
+// ============================================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function girisli()   { return request.auth != null; }
+    function rol()       { return girisli() ? request.auth.token.rol : null; }
+    function yonetici()  { return rol() == 'yonetici'; }
+    function ofis()      { return rol() in ['yonetici', 'ortak', 'personel']; }
+    function ekip()      { return rol() in ['yonetici', 'ortak', 'personel', 'atolye', 'izleyici']; }
+
+    // Malzeme fiyatları: ekip okur, yalnızca yönetici değiştirir.
+    match /ayarlar/{doc} {
+      allow read: if ekip();
+      allow write: if yonetici();
+    }
+
+    // Siparişler / teklifler: müşteriler artık doğrudan okumaz (bkz. takip_ozet).
+    match /ortak_teklifler/{id} {
+      allow read: if ekip();
+      allow create, update: if ofis();
+      allow delete: if yonetici();
+    }
+
+    // Müşteri takip ekranı için yalnızca gösterilmesi gereken alanları içeren özet.
+    // Belge kimliği tahmin edilemeyen uzun bir koddur; telefonla listeleme yapılamaz.
+    match /takip_ozet/{kod} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if ofis();
+    }
+
+    // Giderler: yalnızca yönetici ve ortak.
+    match /giderler/{id} {
+      allow read, create: if rol() in ['yonetici', 'ortak'];
+      allow update, delete: if yonetici();
+    }
+
+    // Yorumlar: herkes okuyabilir; yeni yorum, takip kodu üzerinden sunucu
+    // fonksiyonu (Cloud Function) ile eklenir. Doğrudan istemci yazamaz.
+    match /reviews/{id} {
+      allow read: if true;
+      allow write: if yonetici();
+    }
+
+    // "Kendin Tasarla" ekranından gelen talepler: herkes oluşturabilir, kimse okuyamaz/değiştiremez.
+    match /web_talepleri/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ad', 'telefon', 'tasarim', 'tutar', 'olusturma'])
+                    && request.resource.data.telefon is string
+                    && request.resource.data.telefon.size() < 20;
+      allow read, update, delete: if ofis();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
