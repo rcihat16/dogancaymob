@@ -1681,6 +1681,12 @@
         .maliyet-baslik { font-size:11.5px; font-weight:700; color:#8a5a1f; margin-bottom:6px; letter-spacing:.02em; }
         @media print { .maliyet-kutu, .maliyet-ayar { display:none !important; } }
 
+        /* ===== Atölye ===== */
+        .uretim-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:14px; }
+        .uretim-kart { border:1px solid var(--border); border-radius:14px; padding:14px 16px; background:#fff; }
+        .uretim-kart.gecikti { border-color:#f0c48a; background:#fffaf2; }
+        @media (max-width: 860px) { .uretim-grid { grid-template-columns:1fr; } }
+
         /* ===== Genel Durum & CRM ===== */
         .gd-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:12px; }
         .gd-kart { background:var(--bg-deep); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
@@ -2507,6 +2513,10 @@
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                     Müşteriler
                 </button>
+                <button class="nav-item" style="display:none;" onclick="switchTab('uretimView', this)">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+                    Atölye / Üretim
+                </button>
                 <button class="nav-item" onclick="switchTab('kesimView', this)">
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M17 15.58V21H3V3h14v5.42c1.72-.73 3.47-1.42 5.23-2.1L23 8l-6 6 6 6-.77 1.68c-1.76-.68-3.51-1.37-5.23-2.1zM5 19h10v-3H5v3zm0-5h10v-3H5v3zm0-5h10V5H5v4z"/></svg>
                     Kesim Optimizasyonu
@@ -2558,6 +2568,10 @@
             <button class="bottom-nav-item" style="display:none;" onclick="switchTab('musterilerView', this)">
                 <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
                 <span>Müşteri</span>
+            </button>
+            <button class="bottom-nav-item" style="display:none;" onclick="switchTab('uretimView', this)">
+                <svg viewBox="0 0 24 24"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+                <span>Atölye</span>
             </button>
             <button class="bottom-nav-item" onclick="switchTab('kesimView', this)">
                 <svg viewBox="0 0 24 24"><path d="M17 15.58V21H3V3h14v5.42c1.72-.73 3.47-1.42 5.23-2.1L23 8l-6 6 6 6-.77 1.68c-1.76-.68-3.51-1.37-5.23-2.1zM5 19h10v-3H5v3zm0-5h10v-3H5v3zm0-5h10V5H5v4z"/></svg>
@@ -3435,6 +3449,27 @@
                 </div>
             </section>
 
+            <section id="uretimView" class="view-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">🏭 Atölye / Üretim</h2>
+                        <span id="uretimSayi" style="font-size:12px; color:var(--text-muted);"></span>
+                    </div>
+                    <div class="filter-bar">
+                        <select id="uretimFiltre" onchange="uretimListesiCiz()">
+                            <option value="">Tüm üretim işleri (kaparo alındı → montaj)</option>
+                            <option value="Kaparo Alındı">7. Kaparo Alındı</option>
+                            <option value="Üretim Planlandı">8. Üretim Planlandı</option>
+                            <option value="Onaylandı / İmalatta">9. İmalatta</option>
+                            <option value="Montaja Hazır">10. Montaja Hazır</option>
+                            <option value="Sevkiyatta">11. Sevkiyatta</option>
+                            <option value="Montaj Aşamasında">12. Montajda</option>
+                        </select>
+                    </div>
+                    <div id="uretimListesi" class="uretim-grid"><div class="gd-bos">Yükleniyor...</div></div>
+                </div>
+            </section>
+
             <section id="musterilerView" class="view-section">
                 <div class="card" id="musteriListeKart">
                     <div class="card-header">
@@ -3950,11 +3985,11 @@
     // asıl koruma Firestore güvenlik kurallarındadır (docs/firestore.rules).
     // ============================================================
     const ROLLER = {
-        yonetici: { ad: "Yönetici",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView', 'muhasebeView', 'ayarlarView', 'kullanicilarView'] },
-        ortak:    { ad: "Ortak",               menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView', 'muhasebeView'] },
-        personel: { ad: "Personel",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView'] },
-        atolye:   { ad: "Atölye Personeli",    menuler: ['takipView', 'kesimView'] },
-        izleyici: { ad: "Sadece Görüntüleme",  menuler: ['genelView', 'takipView', 'musterilerView', 'kesimView', 'reviewsView'] }
+        yonetici: { ad: "Yönetici",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'uretimView', 'kesimView', 'reviewsView', 'muhasebeView', 'ayarlarView', 'kullanicilarView'] },
+        ortak:    { ad: "Ortak",               menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'uretimView', 'kesimView', 'reviewsView', 'muhasebeView'] },
+        personel: { ad: "Personel",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'uretimView', 'kesimView', 'reviewsView'] },
+        atolye:   { ad: "Atölye Personeli",    menuler: ['uretimView', 'takipView', 'kesimView', 'musterilerView'] },
+        izleyici: { ad: "Sadece Görüntüleme",  menuler: ['genelView', 'takipView', 'musterilerView', 'uretimView', 'kesimView', 'reviewsView'] }
     };
     let aktifRol = null;
     let oturumAcildi = false;
@@ -4472,6 +4507,128 @@
         document.getElementById('customerName').value = kart.ad || g.ad || '';
         document.getElementById('customerPhone').value = kart.telefon || g.telefon || '';
         window.scrollTo(0, 0);
+    }
+
+    // ============================================================
+    // 🏭 ATÖLYE / ÜRETİM
+    // Kaparo alınmış (7) ile montajda (12) arasındaki işler. Üretim emri, kayıtlı teklif
+    // formundan (inputState) mevcut parça listesi hesabıyla üretilir; sipariş verisi değiştirilmez.
+    // ============================================================
+    function uretimListesiCiz() {
+        let liste = document.getElementById('uretimListesi');
+        if (!liste || !siparisSnapshot) return;
+        let filtre = document.getElementById('uretimFiltre') ? document.getElementById('uretimFiltre').value : '';
+        let bugun = gunBaslangic(new Date());
+        let guncelleyebilir = ['yonetici', 'ortak', 'personel', 'atolye'].includes(aktifRol);
+        let isler = siparisleriListele().filter(d => { let b = durumBilgi(d.durum); return b.sira >= 7 && b.sira <= 12 && (!filtre || d.durum === filtre); });
+        isler.sort((a, b) => (isoTarih(a.tahminiTeslimat) || new Date(8.64e15)) - (isoTarih(b.tahminiTeslimat) || new Date(8.64e15)));
+        let sayac = document.getElementById('uretimSayi');
+        if (sayac) sayac.innerText = isler.length + " iş";
+        liste.innerHTML = isler.map(d => {
+            let b = durumBilgi(d.durum);
+            let sonraki = DURUMLAR[b.sira] ? DURUMLAR[b.sira].ad : null;
+            let teslim = isoTarih(d.tahminiTeslimat);
+            let gecikti = teslim && teslim < bugun;
+            let kart = musteriKartlari[telAnahtar(d.telefon, d.musteri)] || {};
+            return `<div class="uretim-kart ${gecikti ? 'gecikti' : ''}">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
+                    <div style="min-width:0;">
+                        <div style="font-weight:700; font-size:15px;">${esc(d.musteri)}</div>
+                        <div style="font-size:12.5px; color:var(--text-muted);">${esc(TUR_ADLARI[d.mobilyaTuru] || 'Sipariş')} · ${esc(d.kapak || '')}</div>
+                    </div>
+                    <span class="badge badge-${b.renk}" style="white-space:nowrap;">${b.sira}/13 · ${esc(b.ad)}</span>
+                </div>
+                <div style="font-size:12.5px; margin-top:8px; line-height:1.5;">${esc(d.detaylar || '')}</div>
+                ${kart.olculer ? `<div style="font-size:12.5px; margin-top:6px; padding:8px 10px; background:var(--bg-deep); border-radius:8px;"><b>Ölçüler:</b> ${esc(kart.olculer)}</div>` : ''}
+                <div style="font-size:12.5px; margin-top:8px; ${gecikti ? 'color:#b45309; font-weight:700;' : 'color:var(--text-muted);'}">
+                    ${teslim ? 'Teslim: ' + teslim.toLocaleDateString('tr-TR') + ' (' + goreceliGun(teslim) + ')' : 'Teslim tarihi girilmemiş'}
+                </div>
+                <div class="crm-aksiyon">
+                    <button onclick="uretimEmriAc('${d.id}')">📋 Üretim emri</button>
+                    <button onclick="uretimKesimeAktar('${d.id}')">✂️ Kesim planına aktar</button>
+                    ${guncelleyebilir && sonraki ? `<button class="koyu" onclick="uretimAsamaIlerlet('${d.id}', '${esc(sonraki)}')">→ ${esc(sonraki)}</button>` : ''}
+                </div>
+            </div>`;
+        }).join('') || '<div class="gd-bos">Şu an üretimde iş yok. Kaparosu alınan siparişler burada görünür.</div>';
+    }
+
+    function uretimAsamaIlerlet(docId, yeniDurum) {
+        if (!confirm('Sipariş "' + yeniDurum + '" aşamasına geçirilsin mi?')) return;
+        db.collection("ortak_teklifler").doc(docId).update({ durum: yeniDurum })
+            .catch(err => alert("Aşama güncellenemedi: " + err.message));
+    }
+
+    // Kayıtlı teklifin parça listesini, formu geçici olarak doldurup mevcut hesapla çıkarır ve formu eski hâline getirir.
+    function kayittanParcaListesi(d) {
+        let st = d.inputState || {};
+        let alanlar = Object.keys(st).filter(k => document.getElementById(k) && typeof st[k] !== 'object');
+        let turEl = document.getElementById('mobilyaTuru');
+        let eski = { __tur: turEl.value };
+        alanlar.forEach(k => eski[k] = document.getElementById(k).value);
+        let parcalar = [];
+        try {
+            turEl.value = d.mobilyaTuru || 'gardırop';
+            alanlar.forEach(k => document.getElementById(k).value = st[k]);
+            parcalar = getPartsListFromCurrentOffer() || [];
+        } finally {
+            turEl.value = eski.__tur;
+            alanlar.forEach(k => document.getElementById(k).value = eski[k]);
+        }
+        return parcalar;
+    }
+
+    function uretimKesimeAktar(docId) {
+        let d = siparisleriListele().find(x => x.id === docId);
+        if (!d) return;
+        let parcalar = kayittanParcaListesi(d);
+        if (!parcalar.length) { alert("Bu kayıttan parça listesi çıkarılamadı (özel tasarım veya ölçü eksik). Parçaları kesim ekranına elle girin."); return; }
+        optYasarListeyiTemizle();
+        parcalar.forEach(p => optYasarEkleSatirVeri(p.name, p.w, p.h, p.qty, !p.rotate));
+        switchTab('kesimView', document.querySelector(`.nav-item[onclick*="'kesimView'"]`));
+        alert(d.musteri + " siparişinin " + parcalar.length + " kalem parçası kesim tablosuna aktarıldı.");
+    }
+
+    function uretimEmriAc(docId) {
+        let d = siparisleriListele().find(x => x.id === docId);
+        if (!d) return;
+        let parcalar = kayittanParcaListesi(d);
+        let kart = musteriKartlari[telAnahtar(d.telefon, d.musteri)] || {};
+        let b = durumBilgi(d.durum);
+        let toplamAdet = parcalar.reduce((t, p) => t + (p.qty || 0), 0);
+        let toplamM2 = parcalar.reduce((t, p) => t + (p.w * p.h * (p.qty || 0)) / 1e6, 0);
+        let satirlar = parcalar.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td class="r">${p.w}</td><td class="r">${p.h}</td><td class="r"><b>${p.qty}</b></td><td>${p.rotate ? 'Serbest' : 'Damar yönü sabit'}</td><td></td><td class="c">☐</td><td class="c">☐</td></tr>`).join('');
+        let html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Üretim Emri – ${esc(d.musteri)}</title>
+        <style>
+            body{font-family:Inter,Arial,sans-serif;color:#1c1b19;margin:24px;font-size:13px}
+            h1{font-size:20px;margin:0}.ust{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1c1b19;padding-bottom:10px;margin-bottom:14px}
+            .kod{font-size:12px;color:#555}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-bottom:14px}
+            .grid div b{display:inline-block;min-width:110px}
+            table{width:100%;border-collapse:collapse;margin-top:6px}th,td{border:1px solid #bbb;padding:6px 7px;text-align:left}th{background:#efebe4;font-size:12px}
+            td.r{text-align:right}td.c{text-align:center}.not{border:1px solid #bbb;padding:10px;min-height:50px;margin-top:6px;white-space:pre-wrap}
+            h2{font-size:14px;margin:18px 0 4px}.imza{display:flex;gap:30px;margin-top:30px}.imza div{flex:1;border-top:1px solid #1c1b19;padding-top:6px;font-size:12px}
+            .btn{position:fixed;right:16px;top:16px;padding:10px 16px;border-radius:99px;border:0;background:#1c1b19;color:#fff;font-weight:600}
+            @media print{.btn{display:none}body{margin:10mm}}
+        </style></head><body>
+        <button class="btn" onclick="window.print()">Yazdır / PDF</button>
+        <div class="ust"><div><h1>ÜRETİM EMRİ</h1><div class="kod">Doğançay Mobilya · Sipariş kodu: ${esc(d.id)}</div></div><div style="text-align:right">${new Date().toLocaleDateString('tr-TR')}<br><b>${b.sira}/13 · ${esc(b.ad)}</b></div></div>
+        <div class="grid">
+            <div><b>Müşteri:</b> ${esc(d.musteri)}</div><div><b>Telefon:</b> ${esc(d.telefon || '-')}</div>
+            <div><b>Ürün:</b> ${esc(TUR_ADLARI[d.mobilyaTuru] || 'Sipariş')}</div><div><b>Teslim:</b> ${d.tahminiTeslimat ? esc(new Date(d.tahminiTeslimat).toLocaleDateString('tr-TR')) : '-'}</div>
+            <div><b>Kapak/Malzeme:</b> ${esc(d.kapak || '-')}</div><div><b>Ray:</b> ${esc(d.ray || '-')}</div>
+            <div><b>Tasarımcı:</b> ${esc(d.personel || '-')}</div><div><b>Adres:</b> ${esc(kart.adres || '-')}</div>
+        </div>
+        <h2>Teknik özet</h2><div class="not">${esc(d.detaylar || '-')}</div>
+        ${kart.olculer ? `<h2>Yerinde alınan ölçüler</h2><div class="not">${esc(kart.olculer)}</div>` : ''}
+        <h2>Parça listesi (mm) – ${toplamAdet} parça, yaklaşık ${toplamM2.toFixed(2)} m²</h2>
+        ${parcalar.length ? `<table><thead><tr><th>#</th><th>Parça</th><th>En</th><th>Boy</th><th>Adet</th><th>Damar</th><th>Kenar bandı</th><th>Kesildi</th><th>Bant</th></tr></thead><tbody>${satirlar}</tbody></table>
+        <div style="font-size:11px;color:#666;margin-top:4px">Parça ölçüleri teklif formundaki standart hesaptan gelir; kesimden önce yerinde ölçülerle kontrol edin.</div>`
+        : '<div class="not">Bu kayıt için otomatik parça listesi çıkarılamadı. Parçaları elle yazın.</div>'}
+        <h2>Montaj notları</h2><div class="not">${esc(kart.notlar || '')}</div>
+        <div class="imza"><div>Hazırlayan</div><div>Kesim / Bant</div><div>Montaj</div></div>
+        </body></html>`;
+        let pencere = window.open('', '_blank');
+        if (!pencere) { alert("Tarayıcı yeni pencereyi engelledi. Açılır pencerelere izin verip tekrar deneyin."); return; }
+        pencere.document.open(); pencere.document.write(html); pencere.document.close();
     }
 
     function kullaniciRolDegistir(eposta, rol) {
@@ -6841,7 +6998,7 @@
             siparisDinleyici = db.collection("ortak_teklifler").orderBy("timestamp", "desc").onSnapshot((qs) => {
                 siparisSnapshot = qs;
                 siparisListesiCiz();
-                try { genelDurumCiz(); musteriListesiCiz(); } catch (e) { console.error(e); }
+                try { genelDurumCiz(); musteriListesiCiz(); uretimListesiCiz(); } catch (e) { console.error(e); }
             }, err => console.error("Sipariş dinleme hatası:", err));
         } else if (siparisSnapshot) {
             siparisListesiCiz();
