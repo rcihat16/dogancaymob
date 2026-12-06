@@ -2,10 +2,16 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#1c1b19">
     <link rel="icon" href="assets/logo.jpg">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Doğançay">
     <title>Doğançay Mobilya - Profesyonel ERP & Hızlı Teklif v8</title>
     
     <!-- Google Fonts Connection -->
@@ -1782,6 +1788,127 @@
         .ek-kalemler { margin-top: 18px; padding: 14px; border: 1px dashed var(--border); border-radius: 10px; }
         .ek-kalemler-baslik { font-weight: 700; margin-bottom: 10px; }
         .ek-kalemler-baslik small { font-weight: 400; color: var(--text-muted); }
+        /* ===== v10 – Uygulama görünümü (masaüstü + mobil) ===== */
+        :root { --koyu: #1c1b19; --mese: #a8784a; --guvenli-alt: env(safe-area-inset-bottom, 0px); --guvenli-ust: env(safe-area-inset-top, 0px); }
+        html { -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg-deep); }
+        .card { border-radius: 18px; box-shadow: 0 1px 2px rgba(28,27,25,.04), 0 10px 30px -18px rgba(28,27,25,.25); }
+        .card-title { font-family: 'Outfit', sans-serif; letter-spacing: -.01em; }
+        .btn { border-radius: 12px; }
+        .btn-primary { background: var(--koyu); }
+        .btn-primary:hover { background: #33312d; }
+        input, select, textarea { border-radius: 10px; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid rgba(168,120,74,.35); outline-offset: 0; }
+        /* Masaüstü yan menü: koyu, sıcak ton */
+        .sidebar { background: var(--koyu); border-right: 0; color: #f3efe8; overflow-y: auto; scrollbar-width: thin; }
+        .brand { border-bottom-color: rgba(255,255,255,.08); }
+        .brand-logo { width: 88px; height: 88px; border-radius: 22px; background-color: #f6f5f1; box-shadow: none; }
+        .brand-title { color: #fff; font-family: 'Outfit', sans-serif; }
+        .brand-subtitle { color: #9d968a; }
+        .nav-menu { gap: 2px; }
+        .nav-item { color: #b9b3a8; border-radius: 12px; padding: 11px 14px; }
+        .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .nav-item.active { background: rgba(168,120,74,.22); color: #fff; border-left: 0; border-radius: 12px; }
+        .nav-item.active .nav-icon { fill: #e0b98d; }
+        .sidebar .user-profile { border-top: 1px solid rgba(255,255,255,.08); }
+        .sidebar .user-name { color: #fff; }
+        .sidebar .user-role { color: #9d968a; }
+        .view-section.active { animation: gorunum .22s ease; }
+        @keyframes gorunum { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+        /* Ajanda */
+        .aj-ust { flex-wrap: wrap; gap: 10px; }
+        .aj-ay { display: flex; align-items: center; gap: 6px; }
+        .aj-ay b { min-width: 120px; text-align: center; font-family: 'Outfit', sans-serif; }
+        .aj-ok, .aj-bugun { border: 1px solid var(--border); background: #fff; border-radius: 10px; height: 36px; min-width: 36px; font-size: 18px; cursor: pointer; color: var(--text-main); }
+        .aj-bugun { font-size: 13px; font-weight: 600; padding: 0 12px; }
+        .aj-gunler, .aj-takvim { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .aj-gunler span { font-size: 11px; color: var(--text-muted); text-align: center; font-weight: 600; padding-bottom: 4px; }
+        .aj-gun { height: 64px; border: 1px solid var(--border); border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: inherit; color: var(--text-main); padding: 0; }
+        .aj-gun.bos { border: 0; background: transparent; cursor: default; }
+        .aj-gun span { font-size: 14px; font-weight: 600; }
+        .aj-gun.dolu { background: #fbf7f1; border-color: #e3d3bf; }
+        .aj-gun.bugun { border: 2px solid var(--koyu); }
+        .aj-gun.secili { background: var(--koyu); color: #fff; border-color: var(--koyu); }
+        .aj-noktalar { display: flex; gap: 3px; height: 7px; align-items: center; }
+        .aj-noktalar em { font-size: 9px; font-style: normal; color: var(--text-muted); }
+        .nokta { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--mese); }
+        .nokta.gecikti { background: #dc2626; }
+        .nokta.bitti { background: #16a34a; }
+        .aj-aciklama { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 11.5px; color: var(--text-muted); margin-top: 12px; }
+        .aj-aciklama .nokta { margin-right: -8px; }
+        .aj-satir { cursor: default; align-items: flex-start; }
+        .aj-satir .sol { flex: 1; cursor: pointer; }
+        .aj-satir .sag { text-align: right; flex-shrink: 0; }
+        .aj-bar { height: 6px; background: var(--bg-dark); border-radius: 99px; overflow: hidden; margin: 6px 0 3px; max-width: 220px; }
+        .aj-bar i { display: block; height: 100%; background: #16a34a; border-radius: 99px; }
+        .aj-wa, .aj-btn { display: inline-flex; align-items: center; margin-top: 6px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 99px; text-decoration: none; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text-main); }
+        .aj-wa { background: #e7f8ee; border-color: #bfe8cf; color: #146c3a; margin-left: 4px; }
+
+        /* Menü sayfası ve yükleme bandı (yalnız mobil) */
+        .m-menu-sayfa { display: none; }
+        .yukle-bandi { display: none; }
+        .m-logo { width: 34px; height: 34px; border-radius: 10px; background: #f6f5f1 url('assets/icon-192.png') center/cover; flex-shrink: 0; }
+
+        @media (max-width: 768px) {
+            body { background: var(--bg-deep); }
+            .mobile-header { background: var(--koyu) !important; border-bottom: 0 !important; padding: calc(10px + var(--guvenli-ust)) 16px 10px !important; box-shadow: none !important; }
+            .mobile-header h3 { color: #fff !important; font-size: 15px !important; }
+            .mobile-header #mobileProfileName { color: #b9b3a8 !important; font-size: 11px !important; }
+            .mobile-header .btn-delete-item { background: rgba(255,255,255,.08) !important; border-color: transparent !important; }
+            .mobile-header .btn-delete-item svg { fill: #f3efe8 !important; }
+            .main-content { padding: 14px 12px calc(92px + var(--guvenli-alt)) !important; }
+            .card { padding: 16px; border-radius: 18px; margin-bottom: 14px; }
+            .card-header { flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+            .card-title { font-size: 17px; }
+            input, select, textarea { font-size: 16px !important; min-height: 44px; }
+            textarea { min-height: 70px; }
+            .btn { min-height: 46px; }
+            .card table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; }
+            .modal-overlay { align-items: flex-end !important; padding: 0 !important; }
+            .modal-overlay .modal-content { width: 100% !important; max-width: 100% !important; max-height: 92vh; overflow-y: auto; border-radius: 22px 22px 0 0 !important; padding-bottom: calc(18px + var(--guvenli-alt)) !important; }
+
+            .bottom-nav { height: calc(66px + var(--guvenli-alt)) !important; padding: 6px 6px var(--guvenli-alt) !important; background: rgba(255,255,255,.92) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--border) !important; overflow: visible !important; justify-content: space-around !important; }
+            .bottom-nav-item { flex: 1 1 0 !important; min-width: 0 !important; border-radius: 14px; font-size: 10.5px !important; gap: 3px !important; height: 54px !important; color: #8a8378 !important; }
+            .bottom-nav-item.m-fazla { display: none !important; }
+            .bottom-nav-item.active { color: var(--koyu) !important; }
+            .bottom-nav-item.active svg { background: #efe4d6; border-radius: 99px; padding: 3px 14px; width: 48px !important; height: 26px !important; fill: var(--primary) !important; }
+            .bottom-nav-item svg { width: 22px !important; height: 22px !important; transition: background .2s; }
+
+            .m-menu-sayfa { display: block; position: fixed; inset: 0; z-index: 2000; background: rgba(28,27,25,.45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+            .m-menu-sayfa.acik { opacity: 1; pointer-events: auto; }
+            .m-menu-panel { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg-deep); border-radius: 24px 24px 0 0; padding: 8px 16px calc(18px + var(--guvenli-alt)); transform: translateY(100%); transition: transform .25s ease; max-height: 88vh; overflow-y: auto; }
+            .m-menu-sayfa.acik .m-menu-panel { transform: none; }
+            .m-menu-tutamak { width: 40px; height: 5px; border-radius: 99px; background: #d6cfc3; margin: 2px auto 10px; }
+            .m-menu-ust { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+            .m-menu-ust b { font-family: 'Outfit', sans-serif; font-size: 20px; display: block; }
+            .m-menu-ust small { color: var(--text-muted); font-size: 12px; }
+            .m-menu-ust button { border: 0; background: var(--bg-dark); width: 36px; height: 36px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+            .m-menu-izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+            .m-menu-oge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 14px 6px; min-height: 92px; border-radius: 16px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-main); cursor: pointer; line-height: 1.2; }
+            .m-menu-oge svg { width: 24px; height: 24px; fill: var(--primary); }
+            .m-menu-oge.active { background: var(--koyu); color: #fff; border-color: var(--koyu); }
+            .m-menu-oge.active svg { fill: #e0b98d; }
+            .m-menu-genis { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--border); background: #fff; font: inherit; font-weight: 600; font-size: 14px; color: var(--text-main); text-decoration: none; margin-top: 8px; cursor: pointer; }
+            #mYukleBtn { background: var(--koyu); color: #fff; border-color: var(--koyu); }
+            .m-menu-genis.cikis { color: #b91c1c; }
+
+            .yukle-bandi { position: fixed; left: 10px; right: 10px; bottom: calc(76px + var(--guvenli-alt)); z-index: 150; background: var(--koyu); color: #fff; border-radius: 18px; padding: 10px 10px 10px 12px; align-items: center; gap: 10px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.5); }
+            .yukle-bandi img { width: 38px; height: 38px; border-radius: 10px; }
+            .yukle-bandi div { flex: 1; min-width: 0; }
+            .yukle-bandi b { display: block; font-size: 14px; }
+            .yukle-bandi span { font-size: 12px; color: #b9b3a8; }
+            .yukle-bandi button { border: 0; background: #f3efe8; color: var(--koyu); font-weight: 700; border-radius: 99px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+            .yukle-bandi .kapat { background: transparent; color: #b9b3a8; padding: 8px; }
+
+            .gd-two { gap: 0; }
+            .aj-gunler, .aj-takvim { gap: 4px; }
+            .aj-gun { border-radius: 10px; height: auto; aspect-ratio: 1 / .9; }
+            .aj-gun span { font-size: 13px; }
+            .aj-ay { width: 100%; justify-content: space-between; }
+        }
+        /* Uygulama olarak açıldığında (ana ekrandan) */
+        html.uygulama body { overscroll-behavior-y: none; }
     </style>
 </head>
 <body>
@@ -2479,10 +2606,26 @@
 
 <!-- 🛠️ ANA UYGULAMA PANELİ -->
 <div id="appScreen">
+    <div id="mMenuSayfa" class="m-menu-sayfa" onclick="if(event.target===this) mobilMenuKapat()">
+        <div class="m-menu-panel">
+            <div class="m-menu-tutamak"></div>
+            <div class="m-menu-ust"><div><b>Menü</b><small id="mMenuKisi"></small></div><button onclick="mobilMenuKapat()" aria-label="Kapat">✕</button></div>
+            <div class="m-menu-izgara" id="mMenuIzgara"></div>
+            <button class="m-menu-genis" id="mYukleBtn" style="display:none;" onclick="uygulamayiYukle()">📲 Uygulamayı telefona yükle</button>
+            <a class="m-menu-genis" href="index.html" target="_blank" rel="noopener">🌐 Web sitesini aç</a>
+            <button class="m-menu-genis cikis" onclick="cikisYap()">Çıkış yap</button>
+        </div>
+    </div>
+    <div id="yukleBandi" class="yukle-bandi" style="display:none;">
+        <img src="assets/icon-192.png" alt="">
+        <div><b>Doğançay uygulaması</b><span>Paneli telefonuna uygulama olarak ekle.</span></div>
+        <button onclick="uygulamayiYukle()">Yükle</button>
+        <button class="kapat" onclick="yukleBandiKapat()" aria-label="Kapat">✕</button>
+    </div>
     <!-- MOBILE HEADER BAR (Only visible on Mobile) -->
     <header class="mobile-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 32px; height: 32px; border-radius: 8px; background-color: var(--primary); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; font-size: 14px;">D</div>
+            <div class="m-logo"></div>
             <div>
                 <h3 style="font-size: 13px; margin: 0; font-weight: 700; color: var(--text-main); font-family: 'Outfit', sans-serif;">Doğançay Mobilya</h3>
                 <span style="font-size: 10px; color: var(--text-muted); display: block;" id="mobileProfileName">Ortak Girişi</span>
@@ -2517,6 +2660,10 @@
                 <button class="nav-item" onclick="switchTab('takipView', this)">
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10H8v-2h6v2zm4-4H8v-2h10v2z"/></svg>
                     Sipariş Takip Havuzu
+                </button>
+                <button class="nav-item" style="display:none;" onclick="switchTab('ajandaView', this)">
+                    <svg class="nav-icon" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/></svg>
+                    Ajanda ve Tahsilat
                 </button>
                 <button class="nav-item" style="display:none;" onclick="switchTab('musterilerView', this)">
                     <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
@@ -2577,6 +2724,10 @@
             <button class="bottom-nav-item" onclick="switchTab('takipView', this)">
                 <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10H8v-2h6v2zm4-4H8v-2h10v2z"/></svg>
                 <span>Takip</span>
+            </button>
+            <button class="bottom-nav-item" style="display:none;" onclick="switchTab('ajandaView', this)">
+                <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/></svg>
+                <span>Ajanda</span>
             </button>
             <button class="bottom-nav-item" style="display:none;" onclick="switchTab('musterilerView', this)">
                 <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
@@ -3502,6 +3653,36 @@
             </section>
 
             <!-- SECTION: MÜŞTERİ YORUMLARI -->
+            <!-- SECTION: AJANDA VE TAHSİLAT -->
+            <section id="ajandaView" class="view-section">
+                <div class="card">
+                    <div class="card-header aj-ust">
+                        <h2 class="card-title">📅 Teslim ve Montaj Ajandası</h2>
+                        <div class="aj-ay">
+                            <button class="aj-ok" onclick="ajandaAyDegistir(-1)" aria-label="Önceki ay">‹</button>
+                            <b id="ajAyAdi">-</b>
+                            <button class="aj-ok" onclick="ajandaAyDegistir(1)" aria-label="Sonraki ay">›</button>
+                            <button class="aj-bugun" onclick="ajandaBugun()">Bugün</button>
+                        </div>
+                    </div>
+                    <div class="aj-gunler"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
+                    <div class="aj-takvim" id="ajTakvim"></div>
+                    <div class="aj-aciklama"><i class="nokta teslim"></i> Teslim / montaj günü <i class="nokta gecikti"></i> Gecikmiş <i class="nokta bitti"></i> Tamamlanan</div>
+                </div>
+                <div class="card">
+                    <h3 class="gd-h" id="ajSeciliBaslik">Önümüzdeki 7 gün</h3>
+                    <div id="ajSeciliListe" class="gd-list"></div>
+                </div>
+                <div class="card aj-tahsilat">
+                    <div class="card-header">
+                        <h3 class="card-title">💰 Tahsilat Takibi</h3>
+                        <span id="ajAlacakToplam" style="font-weight:700;"></span>
+                    </div>
+                    <p style="font-size:12px; color:var(--text-muted); margin:0 0 10px;">Kaparosu alınmış ve hâlâ kalan bakiyesi olan siparişler. Henüz tahsil edilmemiş tutarlar kasa geliri sayılmaz.</p>
+                    <div id="ajTahsilatListe" class="gd-list"></div>
+                </div>
+            </section>
+
             <section id="genelView" class="view-section">
                 <div class="card">
                     <div class="card-header">
@@ -4121,11 +4302,11 @@
     // asıl koruma Firestore güvenlik kurallarındadır (docs/firestore.rules).
     // ============================================================
     const ROLLER = {
-        yonetici: { ad: "Yönetici",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView', 'muhasebeView', 'ayarlarView', 'kullanicilarView'] },
-        ortak:    { ad: "Ortak",               menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView', 'muhasebeView'] },
-        personel: { ad: "Personel",            menuler: ['genelView', 'teklifView', 'takipView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView'] },
-        atolye:   { ad: "Atölye Personeli",    menuler: ['uretimView', 'takipView', 'stokView', 'kesimView', 'musterilerView'] },
-        izleyici: { ad: "Sadece Görüntüleme",  menuler: ['genelView', 'takipView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView'] }
+        yonetici: { ad: "Yönetici",            menuler: ['genelView', 'teklifView', 'takipView', 'ajandaView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView', 'muhasebeView', 'ayarlarView', 'kullanicilarView'] },
+        ortak:    { ad: "Ortak",               menuler: ['genelView', 'teklifView', 'takipView', 'ajandaView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView', 'muhasebeView'] },
+        personel: { ad: "Personel",            menuler: ['genelView', 'teklifView', 'takipView', 'ajandaView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView'] },
+        atolye:   { ad: "Atölye Personeli",    menuler: ['uretimView', 'takipView', 'ajandaView', 'stokView', 'kesimView', 'musterilerView'] },
+        izleyici: { ad: "Sadece Görüntüleme",  menuler: ['genelView', 'takipView', 'ajandaView', 'musterilerView', 'uretimView', 'stokView', 'kesimView', 'reviewsView'] }
     };
     let aktifRol = null;
     let oturumAcildi = false;
@@ -4230,9 +4411,13 @@
             if (m) btn.style.display = rolBilgi.menuler.includes(m[1]) ? 'flex' : 'none';
         });
         {
-            let ilk = document.querySelector(`.nav-item[onclick*="'${rolBilgi.menuler[0]}'"]`);
-            switchTab(rolBilgi.menuler[0], ilk);
+            let hedef = rolBilgi.menuler[0];
+            let kisayol = { '#teklif': 'teklifView', '#ajanda': 'ajandaView', '#takip': 'takipView' }[location.hash];
+            if (kisayol && rolBilgi.menuler.includes(kisayol)) hedef = kisayol;
+            let ilk = document.querySelector(`.nav-item[onclick*="'${hedef}'"]`);
+            switchTab(hedef, ilk);
         }
+        mobilNavDuzenle();
 
         if (rolBilgi.menuler.includes('muhasebeView')) muhasebeHesapla();
         if (rolBilgi.menuler.includes('teklifView')) hesaplaVeCiz();
@@ -5024,6 +5209,9 @@
         }
         document.querySelectorAll(`.nav-item[onclick*="'${viewId}'"], .bottom-nav-item[onclick*="'${viewId}'"]`).forEach(b => b.classList.add('active'));
         if (viewId === 'genelView' && typeof genelDurumCiz === 'function') genelDurumCiz();
+        if (viewId === 'ajandaView' && typeof ajandaCiz === 'function') ajandaCiz();
+        if (typeof mobilMenuKapat === 'function') mobilMenuKapat();
+        window.scrollTo(0, 0);
 
         // Trigger redraw if returning to calculator screen
         if(viewId === 'teklifView') {
@@ -7381,7 +7569,7 @@
             siparisDinleyici = db.collection("ortak_teklifler").orderBy("timestamp", "desc").onSnapshot((qs) => {
                 siparisSnapshot = qs;
                 siparisListesiCiz();
-                try { genelDurumCiz(); musteriListesiCiz(); uretimListesiCiz(); finansRaporCiz(); } catch (e) { console.error(e); }
+                try { genelDurumCiz(); musteriListesiCiz(); uretimListesiCiz(); finansRaporCiz(); ajandaCiz(); } catch (e) { console.error(e); }
             }, err => console.error("Sipariş dinleme hatası:", err));
         } else if (siparisSnapshot) {
             siparisListesiCiz();
@@ -10970,6 +11158,178 @@
         `);
         printWin.document.close();
     }
+
+    // ============================================================
+    // 📅 AJANDA VE TAHSİLAT TAKİBİ
+    // Teslim tarihi (tahminiTeslimat) olan onaylı siparişler takvimde gösterilir.
+    // Tahsilat listesi yalnız yönetici/ortak içindir; yalnız gerçekten alınan ödemeler "alınan" sayılır.
+    // ============================================================
+    let ajandaAy = (() => { let d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+    let ajandaSeciliGun = null;
+    const AY_ADLARI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+    function waNumara(tel) {
+        let d = String(tel || '').replace(/[^0-9]/g, '');
+        if (d.length === 10 && d[0] === '5') return '90' + d;
+        if (d.length === 11 && d[0] === '0') return '9' + d;
+        if (d.length === 12 && d.startsWith('90')) return d;
+        return '';
+    }
+    function takipLinki(id) {
+        return location.origin + location.pathname + '?takip=' + encodeURIComponent(id);
+    }
+    function ajandaAyDegistir(n) { ajandaAy = new Date(ajandaAy.getFullYear(), ajandaAy.getMonth() + n, 1); ajandaCiz(); }
+    function ajandaBugun() { let d = new Date(); ajandaAy = new Date(d.getFullYear(), d.getMonth(), 1); ajandaSeciliGun = null; ajandaCiz(); }
+    function ajandaGunSec(iso) { ajandaSeciliGun = (ajandaSeciliGun === iso) ? null : iso; ajandaCiz(); }
+    function isoGun(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+    function ajandaCiz() {
+        let takvim = document.getElementById('ajTakvim');
+        if (!takvim || !siparisSnapshot) return;
+        let bugun = gunBaslangic(new Date());
+        let parayiGorur = ['yonetici', 'ortak'].includes(aktifRol);
+        let siparisler = siparisleriListele();
+        let gunler = {};
+        siparisler.forEach(d => {
+            let b = durumBilgi(d.durum);
+            if (b.sira < 7) return;
+            let t = isoTarih(d.tahminiTeslimat);
+            if (!t) return;
+            let k = isoGun(t);
+            (gunler[k] = gunler[k] || []).push({ d, b, t });
+        });
+
+        document.getElementById('ajAyAdi').innerText = AY_ADLARI[ajandaAy.getMonth()] + ' ' + ajandaAy.getFullYear();
+        let ilk = new Date(ajandaAy);
+        let bosluk = (ilk.getDay() + 6) % 7;
+        let gunSay = new Date(ajandaAy.getFullYear(), ajandaAy.getMonth() + 1, 0).getDate();
+        let h = '';
+        for (let i = 0; i < bosluk; i++) h += '<div class="aj-gun bos"></div>';
+        for (let g = 1; g <= gunSay; g++) {
+            let t = new Date(ajandaAy.getFullYear(), ajandaAy.getMonth(), g);
+            let k = isoGun(t);
+            let isler = gunler[k] || [];
+            let noktalar = isler.slice(0, 4).map(x => `<i class="nokta ${x.b.sira >= 13 ? 'bitti' : (t < bugun ? 'gecikti' : 'teslim')}"></i>`).join('');
+            let sinif = ['aj-gun'];
+            if (+t === +bugun) sinif.push('bugun');
+            if (ajandaSeciliGun === k) sinif.push('secili');
+            if (isler.length) sinif.push('dolu');
+            h += `<button class="${sinif.join(' ')}" onclick="ajandaGunSec('${k}')"><span>${g}</span><div class="aj-noktalar">${noktalar}${isler.length > 4 ? '<em>+' + (isler.length - 4) + '</em>' : ''}</div></button>`;
+        }
+        takvim.innerHTML = h;
+
+        // Seçili gün ya da önümüzdeki 7 gün (+ gecikenler)
+        let liste = [];
+        if (ajandaSeciliGun) {
+            liste = gunler[ajandaSeciliGun] || [];
+            let sd = isoTarih(ajandaSeciliGun);
+            document.getElementById('ajSeciliBaslik').innerText = sd.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
+        } else {
+            let son = new Date(bugun); son.setDate(son.getDate() + 7);
+            Object.values(gunler).forEach(arr => arr.forEach(x => { if (x.b.sira < 13 && x.t <= son) liste.push(x); }));
+            document.getElementById('ajSeciliBaslik').innerText = 'Gecikenler ve önümüzdeki 7 gün';
+        }
+        liste.sort((a, b) => a.t - b.t);
+        document.getElementById('ajSeciliListe').innerHTML = liste.length ? liste.map(x => {
+            let gecikti = x.b.sira < 13 && x.t < bugun;
+            let wa = waNumara(x.d.telefon);
+            let mesaj = `Merhaba ${x.d.musteri || ''}, Doğançay Mobilya'dan yazıyoruz. Siparişinizin teslim/montaj günü ${x.t.toLocaleDateString('tr-TR')} olarak planlandı. Siparişinizi buradan takip edebilirsiniz: ${takipLinki(x.d.id)}`;
+            return `<div class="gd-satir aj-satir">
+                <div class="sol" onclick="musteriProfilAc('${esc(telAnahtar(x.d.telefon, x.d.musteri))}')"><b>${esc(x.d.musteri)}</b><span>${esc(TUR_ADLARI[x.d.mobilyaTuru] || 'Sipariş')} · ${esc(x.b.ad)}</span></div>
+                <div class="sag"><b style="${gecikti ? 'color:#b45309' : ''}">${goreceliGun(x.t)}</b><br><span style="color:var(--text-muted)">${x.t.toLocaleDateString('tr-TR')}</span>
+                ${wa ? `<a class="aj-wa" href="https://wa.me/${wa}?text=${encodeURIComponent(mesaj)}" target="_blank" rel="noopener">💬 Bildir</a>` : ''}</div>
+            </div>`;
+        }).join('') : `<div class="gd-bos">${ajandaSeciliGun ? 'Bu güne planlanmış teslimat yok.' : 'Önümüzdeki 7 günde teslimat yok.'}</div>`;
+
+        // Tahsilat takibi
+        let tKart = document.querySelector('.aj-tahsilat');
+        if (!parayiGorur) { if (tKart) tKart.style.display = 'none'; return; }
+        if (tKart) tKart.style.display = '';
+        let alacaklar = [];
+        siparisler.forEach(d => {
+            let b = durumBilgi(d.durum);
+            if (b.sira < 7) return;
+            let alinan = siparisOdemeleri(d).reduce((t, o) => t + (parseFloat(o.tutar) || 0), 0);
+            let kalan = (d.toplamNum || 0) - alinan;
+            if (kalan > 0.5) alacaklar.push({ d, b, alinan, kalan, teslim: isoTarih(d.tahminiTeslimat) });
+        });
+        alacaklar.sort((a, b) => (b.b.sira - a.b.sira) || (b.kalan - a.kalan));
+        document.getElementById('ajAlacakToplam').innerText = tl(alacaklar.reduce((t, x) => t + x.kalan, 0));
+        document.getElementById('ajTahsilatListe').innerHTML = alacaklar.length ? alacaklar.map(x => {
+            let wa = waNumara(x.d.telefon);
+            let oran = x.d.toplamNum ? Math.min(100, Math.round(x.alinan / x.d.toplamNum * 100)) : 0;
+            let mesaj = `Merhaba ${x.d.musteri || ''}, Doğançay Mobilya'dan yazıyoruz. Siparişinizle ilgili kalan bakiyeniz ${tl(x.kalan)}. Sipariş durumunu buradan görebilirsiniz: ${takipLinki(x.d.id)} İyi günler dileriz.`;
+            return `<div class="gd-satir aj-satir">
+                <div class="sol"><b>${esc(x.d.musteri)}</b><span>${esc(x.b.ad)}${x.teslim ? ' · teslim ' + x.teslim.toLocaleDateString('tr-TR') : ''}</span>
+                    <div class="aj-bar"><i style="width:${oran}%"></i></div><span>Alınan ${tl(x.alinan)} / ${tl(x.d.toplamNum || 0)}</span></div>
+                <div class="sag"><b>${tl(x.kalan)}</b><br>
+                    <button class="aj-btn" onclick="openPaymentModal('${esc(x.d.id)}')">+ Ödeme</button>
+                    ${wa ? `<a class="aj-wa" href="https://wa.me/${wa}?text=${encodeURIComponent(mesaj)}" target="_blank" rel="noopener">💬 Hatırlat</a>` : ''}</div>
+            </div>`;
+        }).join('') : '<div class="gd-bos">Bekleyen alacak yok. 👍</div>';
+    }
+
+    // ============================================================
+    // 📱 MOBİL UYGULAMA: alt menü, "Menü" sayfası, uygulama yükleme
+    // ============================================================
+    let yuklemeIstegi = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); yuklemeIstegi = e; yuklemeDurumGuncelle(); });
+    window.addEventListener('appinstalled', () => { yuklemeIstegi = null; yuklemeDurumGuncelle(); });
+    function uygulamaModunda() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+    function iosMu() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+    function yuklemeDurumGuncelle() {
+        let b = document.getElementById('mYukleBtn');
+        if (b) b.style.display = (!uygulamaModunda() && (yuklemeIstegi || iosMu())) ? 'flex' : 'none';
+        let bant = document.getElementById('yukleBandi');
+        if (bant) bant.style.display = (!uygulamaModunda() && (yuklemeIstegi || iosMu()) && !localStorage.getItem('dm_yukle_kapat') && oturumAcildi) ? 'flex' : 'none';
+    }
+    function uygulamayiYukle() {
+        if (yuklemeIstegi) { yuklemeIstegi.prompt(); yuklemeIstegi.userChoice.finally(() => { yuklemeIstegi = null; yuklemeDurumGuncelle(); }); return; }
+        if (iosMu()) { alert("iPhone'da uygulama olarak eklemek için: Safari'de alttaki Paylaş (□↑) düğmesine dokunun, ardından \"Ana Ekrana Ekle\"yi seçin."); return; }
+        alert("Tarayıcı menüsünden \"Uygulamayı yükle\" ya da \"Ana ekrana ekle\"yi seçin.");
+    }
+    function yukleBandiKapat() { localStorage.setItem('dm_yukle_kapat', '1'); yuklemeDurumGuncelle(); }
+
+    function mobilNavDuzenle() {
+        let nav = document.querySelector('.bottom-nav');
+        if (!nav) return;
+        if (!document.getElementById('mMenuBtn')) {
+            let b = document.createElement('button');
+            b.className = 'bottom-nav-item m-menu-btn'; b.id = 'mMenuBtn';
+            b.setAttribute('onclick', 'mobilMenuAc()');
+            b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg><span>Menü</span>';
+            nav.appendChild(b);
+        }
+        let ogeler = [...nav.querySelectorAll('.bottom-nav-item:not(.m-menu-btn)')];
+        ogeler.forEach(b => b.classList.remove('m-fazla'));
+        ogeler.filter(b => b.style.display !== 'none').slice(4).forEach(b => b.classList.add('m-fazla'));
+        yuklemeDurumGuncelle();
+    }
+    function mobilMenuAc() {
+        let sayfa = document.getElementById('mMenuSayfa');
+        let izgara = document.getElementById('mMenuIzgara');
+        izgara.innerHTML = '';
+        document.querySelectorAll('.sidebar .nav-item').forEach(n => {
+            if (n.style.display === 'none') return;
+            let m = (n.getAttribute('onclick') || '').match(/switchTab\('([a-zA-Z]+)'/);
+            if (!m) return;
+            let b = document.createElement('button');
+            b.className = 'm-menu-oge' + (n.classList.contains('active') ? ' active' : '');
+            let svg = n.querySelector('svg');
+            b.innerHTML = (svg ? svg.outerHTML : '') + '<span>' + esc(n.textContent.trim()) + '</span>';
+            b.onclick = () => switchTab(m[1], null);
+            izgara.appendChild(b);
+        });
+        document.getElementById('mMenuKisi').innerText = (document.getElementById('profileName').innerText || '') + ' · ' + (document.getElementById('profileRole').innerText || '');
+        yuklemeDurumGuncelle();
+        sayfa.classList.add('acik');
+    }
+    function mobilMenuKapat() { let s = document.getElementById('mMenuSayfa'); if (s) s.classList.remove('acik'); }
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW kaydı başarısız', e)));
+    }
+    if (uygulamaModunda()) document.documentElement.classList.add('uygulama');
 </script>
 </body>
 </html>
