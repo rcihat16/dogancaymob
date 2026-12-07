@@ -1,3 +1,5 @@
 User-agent: *
 Disallow: /panel.html
+Disallow: /teklif-sunum.html
+Disallow: /secim.html
 Sitemap: https://rcihat16.github.io/dogancaymob/sitemap.xml

@@ -399,9 +399,18 @@ service cloud.firestore {
       allow create, update: if saha();
       allow delete: if yonetici();
     }
+    // V5: durum / öncelik / kaynak sabit listelerden; müşteri (giriş yapmamış) yazamaz – talep WhatsApp'tan gelir, ekip kaydı açar.
+    function servisGecerli() {
+      let r = request.resource.data;
+      return r.get('durum', 'acik') in ['yeni', 'acik', 'islemde', 'bekliyor', 'kapandi']
+          && r.get('oncelik', 'normal') in ['dusuk', 'normal', 'yuksek', 'acil']
+          && r.get('kaynak', 'panel') in ['whatsapp', 'telefon', 'yuz', 'panel']
+          && r.get('aciklama', '') is string && r.get('aciklama', '').size() <= 2000
+          && r.get('ilkDonus', '') is string && r.get('cozumTarihi', '') is string;
+    }
     match /servis_kayitlari/{id} {
       allow read: if ekip();
-      allow create, update: if saha();
+      allow create, update: if saha() && servisGecerli();
       allow delete: if yonetici();
     }
     // Üretim kontrol noktaları (kesim, bant, delik, menteşe, gövde, kapak, sevkiyat)

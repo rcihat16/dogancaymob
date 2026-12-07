@@ -164,5 +164,11 @@ t('tedarikçi borcu: ödemeler eski alımdan düşülür, iptal sayılmaz', borc
 
 const et = H.parcaEtiketleriV5('dm_X', [{ bilesen: 'Alt modül 1', ad: 'Yan', en: 560, boy: 720, adet: 2, kalinlik: 18, malzeme: 'Beyaz MDF', bant: '1U', damar: true }, { bilesen: 'B', ad: 'Boş', en: 0, boy: 10, adet: 3 }]);
 t('etiket V5: kod düzeni V4 ile aynı, modül/kalınlık/damar eklendi, ölçüsüz parça atlanır', et.length === 2 && et[1].kod === 'dm_X-002' && et[0].modul === 'Alt modül 1' && et[0].kalinlik === 18 && et[0].damar === 'boy', et);
+const sm = H.servisMesajCoz('SERVİS TALEBİ\nAd: Ayşe Y\nTelefon: 0532 111 22 33\nSipariş: dm_ABC\nKonu: Çekmece / ray\nAçıklama: Çekmece: kapanmıyor\nUygun zaman: Cumartesi');
+t('servis mesajı alanlara ayrılır', sm.ad === 'Ayşe Y' && sm.telefon === '0532 111 22 33' && sm.ref === 'dm_ABC' && sm.konu === 'Çekmece / ray' && sm.aciklama === 'Çekmece: kapanmıyor' && sm.zaman === 'Cumartesi', sm);
+t('servis mesajı: tanımsız metin boş döner', Object.keys(H.servisMesajCoz('merhaba')).length === 0);
+const so = H.servisOzeti([{ olusturma: '2026-12-01T10:00:00Z', ilkDonus: '2026-12-01T14:00:00Z', cozumTarihi: '2026-12-03T10:00:00Z', durum: 'kapandi' },
+  { olusturma: '2026-12-01T10:00:00Z', ilkDonus: '2026-12-01T12:00:00Z', durum: 'islemde' }, { olusturma: '2026-12-05T10:00:00Z', durum: 'yeni' }, { olusturma: '2026-12-06T20:00:00Z', durum: 'yeni' }], '2026-12-07T10:00:00Z');
+t('servis özeti: ortalama ilk dönüş, çözüm, 24 saati geçen', so.ortIlkDonusSaat === 3 && so.ortCozumGun === 2 && so.donusBekleyen24 === 1 && so.acik === 3, so);
 console.log(`\nV5 birim: ${gecen} test geçti, ${kalan} test kaldı.`);
 process.exit(kalan ? 1 : 0);

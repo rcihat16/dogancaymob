@@ -463,6 +463,128 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(8)) {
+      console.log('8) Servis talebi');
+      let acilan = '';
+      await p.goto('http://localhost:5599/servis.html'); await p.waitForTimeout(1500);
+      await p.evaluate(() => { window.open = u => { window._acilan = u; return null; }; });
+      await p.fill('#dmMusteri input[name=ad]', 'Ayşe Yılmaz'); await p.fill('#dmMusteri input[name=telefon]', '0532 111 22 33');
+      await p.fill('#dmMusteri textarea[name=aciklama]', 'Çekmece rayı kapanmıyor'); await p.click('#dmMusteri button[type=submit]'); await p.waitForTimeout(500);
+      acilan = await p.evaluate(() => window._acilan || '');
+      let mesaj = decodeURIComponent((acilan.split('text=')[1] || '').replace(/\+/g, ' '));
+      dogrula('Servis sayfası WhatsApp mesajı hazırlar', /^https:\/\/wa\.me\/\d+/.test(acilan) && /SERVİS TALEBİ/.test(mesaj) && /Ayşe Yılmaz/.test(mesaj), acilan.slice(0, 80));
+      dogrula('Servis sayfası veritabanına yazmaz', !(await belgeler('servis_kayitlari')).length);
+      await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(200);
+      dogrula('Servis sayfası mobilde taşmıyor', await tasmaYok(p));
+      await p.setViewportSize({ width: 1280, height: 900 });
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => { switchTab('servisView', null); DM.servisAc(null); }); await p.waitForTimeout(300);
+      await p.evaluate(m => { let e = document.getElementById('svMesaj'); e.value = m; DM.servisMesajDoldur(); }, mesaj);
+      let f = await p.evaluate(() => ({ ad: DM.deger('svMusteri'), tel: DM.deger('svTelefon'), kaynak: DM.deger('svKaynak'), durum: DM.deger('svDurum'), sip: DM.deger('svSiparis'), ac: DM.deger('svAciklama') }));
+      dogrula('WhatsApp mesajı yapıştırınca form doldu, sipariş telefondan bulundu', f.ad === 'Ayşe Yılmaz' && f.kaynak === 'whatsapp' && f.durum === 'yeni' && f.sip === 'Q1' && /rayı/.test(f.ac), JSON.stringify(f));
+      await p.selectOption('#svOncelik', 'yuksek'); await p.fill('#svSorumlu', 'Mehmet usta');
+      await p.evaluate(() => { DM.servisKaydet(null); DM.servisKaydet(null); }); await p.waitForTimeout(1000);
+      let sk = await belgeler('servis_kayitlari');
+      dogrula('Servis kaydı açıldı (çift tıklamada tek kayıt), öncelik ve atanan', sk.length === 1 && alan(sk[0], 'oncelik') === 'yuksek' && alan(sk[0], 'sorumlu') === 'Mehmet usta' && alan(sk[0], 'durum') === 'yeni', sk.length);
+      let sid = sk[0].name.split('/').pop();
+      dogrula('Listede “dönüş yapılmadı” uyarısı', /Dönüş yapılmadı/.test(await p.textContent('#svListe')));
+      await p.evaluate(i => DM.servisAc(i), sid); await p.selectOption('#svDurum', 'islemde'); await p.evaluate(i => DM.servisKaydet(i), sid); await p.waitForTimeout(900);
+      dogrula('“Yeni”den çıkınca ilk dönüş zamanı otomatik yazıldı', !!alan(await oku('servis_kayitlari', sid), 'ilkDonus'));
+      await p.evaluate(i => DM.servisAc(i), sid); await p.selectOption('#svDurum', 'kapandi'); await p.fill('#svCozum', 'Ray değiştirildi'); await p.evaluate(i => DM.servisKaydet(i), sid); await p.waitForTimeout(900);
+      let sk2 = await oku('servis_kayitlari', sid);
+      dogrula('Kapatınca çözüm zamanı yazıldı', !!alan(sk2, 'cozumTarihi') && alan(sk2, 'durum') === 'kapandi');
+      dogrula('Özet: ortalama ilk dönüş ve çözüm süresi', /Ort\. ilk dönüş: \d/.test(await p.textContent('#svOzet')) && /Ort\. çözüm: \d/.test(await p.textContent('#svOzet')), (await p.textContent('#svOzet')).replace(/\s+/g, ' '));
+      let kotu = await p.evaluate(() => db.collection('servis_kayitlari').add({ musteri: 'X', oncelik: 'cok-acil' }).then(() => 'yazdi', e => e.code));
+      dogrula('Tanımsız öncelik sunucuda reddedilir', kotu === 'permission-denied', kotu);
+      await cikis(p);
+      let anonim = await p.evaluate(() => db.collection('servis_kayitlari').add({ musteri: 'X', aciklama: 'y' }).then(() => 'yazdi', e => e.code));
+      dogrula('Giriş yapmamış kişi servis kaydı açamaz', anonim === 'permission-denied', anonim);
+    }
+
+    if (calis(9)) {
+      console.log('9) Proje sayfaları ve SEO');
+      await p.goto('http://localhost:5599/index.html'); await p.waitForTimeout(800);
+      dogrula('Ana sayfadan servis sayfasına bağlantı', await p.$('footer a[href="servis.html"]') !== null);
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => { switchTab('projelerView', null); DM.projeAc(null); }); await p.waitForTimeout(400);
+      await p.fill('#prBaslik', 'Antrasit L mutfak yenileme'); await p.fill('#prIlce', 'Nilüfer'); await p.fill('#prBolge', 'Görükle');
+      await p.fill('#prAciklama', 'Eski mutfak tamamen söküldü; antrasit mat lake kapaklar ve kuvars tezgâh ile yeniden tasarlandı.');
+      await p.fill('#prSonra', 'assets/projeler/antre-aynali-konsol.jpg\nassets/projeler/banyo-dolabi.jpg'); await p.fill('#prAltlar', 'Antrasit L mutfak genel görünüm');
+      await p.fill('#prOg', 'assets/projeler/banyo-dolabi.jpg');
+      await p.evaluate(() => { document.getElementById('prIzin').checked = true; }); await p.fill('#prIzinNot', 'WhatsApp yazılı onay');
+      await p.evaluate(() => DM.projeKaydet(null, true)); await p.waitForTimeout(1500);
+      let pr = (await belgeler('projeler'))[0];
+      dogrula('Proje bölge, alt metin ve paylaşım görseliyle kaydedildi', pr && alan(pr, 'bolge') === 'Görükle' && (alan(pr, 'fotoAltlar') || [])[0] === 'Antrasit L mutfak genel görünüm' && alan(pr, 'ogGorsel') === 'assets/projeler/banyo-dolabi.jpg');
+      let slug = pr && pr.name.split('/').pop();
+      await p.evaluate(() => DM.pencereKapat(true));
+      await p.evaluate(() => DM.projeAc(null)); await p.fill('#prBaslik', 'Antrasit L mutfak yenileme'); await p.fill('#prAciklama', 'x'.repeat(60)); await p.fill('#prSonra', 'assets/projeler/banyo-dolabi.jpg');
+      await p.evaluate(() => { document.getElementById('prIzin').checked = true; }); await p.fill('#prIzinNot', 'onay'); sonDialog = '';
+      await p.evaluate(() => DM.projeKaydet(null, true)); await p.waitForTimeout(500);
+      dogrula('Aynı başlıkla ikinci proje yayınlanmaz', /başlık/.test(sonDialog) && (await belgeler('projeler')).length === 1, sonDialog);
+      await p.evaluate(() => DM.pencereKapat(true));
+      await p.fill('#prAciklama', 'x').catch(() => {});
+      await cikis(p);
+      await p.goto('http://localhost:5599/proje.html?p=' + slug); await p.waitForTimeout(2500);
+      let alts = await p.$$eval('main img', l => l.map(x => x.alt));
+      dogrula('Proje sayfası: özel ve otomatik alt metinler', alts.includes('Antrasit L mutfak genel görünüm') && alts.some(a => /fotoğraf 2/.test(a)), alts.join(' | '));
+      dogrula('Proje sayfası: bölge ve ilçe görünür', /Görükle, Nilüfer, Bursa/.test(await p.textContent('main')));
+      dogrula('Proje sayfasında müşteri bilgisi yok', !/Onaylı Müşteri|05321112233/.test(await p.content()));
+      await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(200);
+      dogrula('Proje sayfası mobilde taşmıyor', await tasmaYok(p));
+      await p.setViewportSize({ width: 1280, height: 900 });
+    }
+
+    if (calis(10)) {
+      console.log('10) 13 haftalık nakit akışı tahmini');
+      await yaz('ortak_teklifler', 'N1', Object.assign({}, ortak, { musteri: 'Geciken Ödeme', durum: 'Montaj Aşamasında', mobilyaTuru: 'mutfak', toplamNum: 80000, odemeler: [{ tutar: 30000, tarih: trGun(-40), aciklama: 'Kaparo' }], tahminiTeslimat: iso(-5), durumGecmisi: [{ durum: 'Montaj Aşamasında', tarih: gun(-6) }] }));
+      await yaz('ortak_teklifler', 'N2', Object.assign({}, ortak, { musteri: 'Teklif Aşamasında', durum: 'Teklif Verildi', mobilyaTuru: 'mutfak', toplamNum: 500000, tahminiTeslimat: iso(20), durumGecmisi: [{ durum: 'Teklif Verildi', tarih: gun(-1) }] }));
+      await yaz('satin_alma', 'SA1', { tedarikciId: 'T1', tarih: iso(0), kalemler: [{ ad: 'Levha', miktar: 10, birim: 'adet', fiyat: 3000 }], toplam: 30000, durum: 'teslim' });
+      await yaz('tedarikci_odemeleri', 'TO1', { tedarikciId: 'T1', tutar: 10000, tarih: iso(0), aciklama: 'Peşinat' });
+      await giris(p, 'personel@x.com');
+      dogrula('Personel nakit tahmini ekranını görmez', !(await p.evaluate(() => !!document.querySelector('[data-view="nakitView"], button[onclick*="nakitView"]') && getComputedStyle(document.querySelector('button[onclick*="nakitView"]') || document.body).display !== 'none')));
+      let np = await p.evaluate(() => db.collection('nakit_plan').get().then(() => 'okudu', e => e.code));
+      dogrula('Personel nakit planını okuyamaz (sunucu)', np === 'permission-denied', np);
+      await cikis(p);
+      await giris(p, 'yonetici@x.com');
+      let gid0 = (await belgeler('giderler')).length;
+      await p.evaluate(() => switchTab('nakitView', null)); await p.waitForTimeout(1800);
+      let t = await p.textContent('#nkGovde');
+      dogrula('Tahmin olduğu ve gerçek kayıtları değiştirmediği açıkça yazıyor', /TAHMİNDİR/.test(t) && /Tahsil edilmemiş para gerçekleşmiş giriş sayılmaz/.test(t));
+      dogrula('13 haftalık tablo', await p.$$eval('.nk-tablo tbody tr', l => l.length) === 13);
+      await p.evaluate(() => DM.nkAyarAc()); await p.fill('#nkBakiye', '20000'); await p.fill('#nkVade', '0'); await p.evaluate(() => DM.nkAyarKaydet()); await p.waitForTimeout(1000);
+      let r = await p.evaluate(() => DM.nakitSonuc());
+      let q1 = r.haftalar.flatMap(h => h.kalemler).filter(k => k.ad === 'Onaylı Müşteri' && k.alan === 'tahminiGiris').reduce((a, k) => a + k.tutar, 0);
+      dogrula('Kalan alacak (120.000 − 50.000) normal senaryoda %90 ile beklenen girişte', q1 === 63000, q1);
+      dogrula('Teklif aşamasındaki iş nakit tahmininde yok', !r.haftalar.flatMap(h => h.kalemler).some(k => k.ad === 'Teklif Aşamasında'));
+      dogrula('Vadesi geçmiş alacak listelenir', r.vadesiGecmis.some(x => x.musteri === 'Geciken Ödeme' && x.tutar === 50000) && /Vadesi geçmiş alacaklar/.test(await p.textContent('#nkGovde')));
+      dogrula('Tedarikçi borcu (30.000 − 10.000) beklenen çıkışta', r.haftalar.flatMap(h => h.kalemler).some(k => k.tur === 'Tedarikçi ödemesi' && k.tutar === 20000 && !k.kesin));
+      dogrula('Tahsil edilmemiş para gerçekleşen girişte yok', r.haftalar.flatMap(h => h.kalemler).filter(k => k.alan === 'gercekGiris').every(k => k.kesin && k.tur === 'Tahsilat'));
+      await p.evaluate(() => DM.nkPlanAc('tahsilat', 'Q1')); await p.fill('#npTutar', '30000'); await p.evaluate(() => { DM.nkPlanKaydet('tahsilat'); DM.nkPlanKaydet('tahsilat'); }); await p.waitForTimeout(1000);
+      dogrula('Planlı tahsilat tek kayıt', (await belgeler('nakit_plan')).length === 1);
+      r = await p.evaluate(() => DM.nakitSonuc());
+      let q1b = r.haftalar.flatMap(h => h.kalemler).filter(k => k.ad === 'Onaylı Müşteri' && k.alan === 'tahminiGiris').reduce((a, k) => a + k.tutar, 0);
+      dogrula('Plan eklenince aynı alacak iki kez sayılmaz', q1b === 63000, q1b);
+      await p.selectOption('#nkSenaryo', 'temkinli'); await p.evaluate(() => DM.nkSenaryo());
+      let tem = await p.evaluate(() => DM.nakitSonuc());
+      dogrula('Temkinli senaryo daha az giriş bekler', tem.toplamTahminiGiris < r.toplamTahminiGiris, tem.toplamTahminiGiris + ' / ' + r.toplamTahminiGiris);
+      await p.evaluate(() => DM.nkIptal('N1')); await p.waitForTimeout(1500);
+      let n1 = await oku('ortak_teklifler', 'N1');
+      let r3 = await p.evaluate(() => DM.nakitSonuc());
+      dogrula('İptal edilen sipariş tahminden çıktı, kayıt ve ödemesi silinmedi', alan(n1, 'iptal') === true && (alan(n1, 'odemeler') || []).length === 1 && !r3.vadesiGecmis.some(x => x.musteri === 'Geciken Ödeme') && r3.iptalEdilen === 50000, JSON.stringify(r3.vadesiGecmis));
+      dogrula('Gerçek finans kayıtları değişmedi (gider sayısı aynı)', (await belgeler('giderler')).length === gid0);
+      await p.evaluate(() => DM.nkHafta(1)); await p.waitForTimeout(300);
+      dogrula('Hafta ayrıntısında gerçekleşen (✓) ve tahmin (≈) ayrı', /✓ gerçekleşmiş kayıt/.test(await p.textContent('#dmPencere')));
+      await p.evaluate(() => DM.pencereKapat(true));
+      await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(300);
+      dogrula('Mobilde nakit ekranı taşmıyor', await tasmaYok(p));
+      await p.setViewportSize({ width: 1280, height: 900 });
+      await cikis(p);
+      await giris(p, 'personel@x.com');
+      let ip = await p.evaluate(() => db.collection('ortak_teklifler').doc('Q1').update({ iptal: true }).then(() => 'yazdi', e => e.code));
+      dogrula('Personel siparişi iptal işaretleyemez', ip === 'permission-denied', ip);
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR|Zaten açık bir iş süreniz|permission|Missing or insufficient/i.test(x));

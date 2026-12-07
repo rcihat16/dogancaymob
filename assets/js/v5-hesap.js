@@ -308,6 +308,37 @@
     return { gunler, yuk, isler: sonuc, asim, doluluk, ufukDisi };
   };
 
+  // ======================================================================== 8. servis talebi
+  H.SERVIS_DURUMLARI = [['yeni', 'Yeni'], ['acik', 'Açık'], ['islemde', 'İşlemde'], ['bekliyor', 'Parça / müşteri bekleniyor'], ['kapandi', 'Kapandı']];
+  H.SERVIS_ONCELIK = [['dusuk', 'Düşük'], ['normal', 'Normal'], ['yuksek', 'Yüksek'], ['acil', 'Acil']];
+  H.SERVIS_KAYNAK = [['whatsapp', 'WhatsApp'], ['telefon', 'Telefon'], ['yuz', 'Yüz yüze'], ['panel', 'Panel']];
+  // servis.html'in WhatsApp'a hazırladığı metni alanlara ayırır (ekip mesajı panele yapıştırır)
+  H.servisMesajCoz = function (metin) {
+    let o = {}, harita = { 'ad': 'ad', 'telefon': 'telefon', 'sipariş': 'ref', 'konu': 'konu', 'açıklama': 'aciklama', 'uygun zaman': 'zaman' };
+    String(metin || '').split(/\r?\n/).forEach(sat => {
+      let m = sat.match(/^\s*([^:]{2,20}):\s*(.*)$/); if (!m) return;
+      let a = harita[m[1].trim().toLocaleLowerCase('tr-TR')]; if (a && !o[a]) o[a] = m[2].trim().slice(0, a === 'aciklama' ? 800 : 120);
+    });
+    return o;
+  };
+  // Ölçümler: ilk dönüş (saat), çözüm (gün), 24 saati geçip dönüş yapılmayan
+  H.servisOzeti = function (kayitlar, simdi) {
+    simdi = simdi ? new Date(simdi) : new Date();
+    let zaman = x => { if (!x) return null; if (x.toDate) return x.toDate(); if (x.seconds) return new Date(x.seconds * 1000); let d = new Date(x); return isNaN(d) ? null : d; };
+    let ilk = [], coz = [], bekleyen = 0, acik = 0;
+    (kayitlar || []).forEach(k => {
+      let o = zaman(k.olusturma) || zaman(k.tarih);
+      if (k.durum !== 'kapandi') acik++;
+      let d = zaman(k.ilkDonus), c = zaman(k.cozumTarihi);
+      // elle girilen zaman dakika hassasiyetindedir: 1 dakikalık fark sıfır sayılır
+      if (o && d && d - o >= -60000) ilk.push(Math.max(0, d - o) / 36e5);
+      if (o && c && c - o >= -60000) coz.push(Math.max(0, c - o) / 864e5);
+      if (o && !d && k.durum !== 'kapandi' && (simdi - o) / 36e5 > 24) bekleyen++;
+    });
+    let ort = l => l.length ? Math.round(l.reduce((t, x) => t + x, 0) / l.length * 10) / 10 : null;
+    return { acik, ortIlkDonusSaat: ort(ilk), ortCozumGun: ort(coz), donusBekleyen24: bekleyen, olculen: ilk.length };
+  };
+
   // ======================================================================== 10. 13 haftalık nakit akışı
   H.SENARYOLAR = {
     iyimser: { ad: 'İyimser', tahsilat: 100, gecikmeHafta: 0, gider: 100 },

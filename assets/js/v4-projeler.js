@@ -44,6 +44,7 @@
       <div class="dm-form-grid">
         <div class="form-group tam"><label>Proje başlığı</label><input id="prBaslik" maxlength="90" value="${esc(p.baslik || '')}" placeholder="Örn: Görükle'de beyaz lake L mutfak"></div>
         <div class="form-group"><label>İlçe</label><input id="prIlce" list="prIlceler" maxlength="40" value="${esc(p.ilce || '')}"><datalist id="prIlceler">${ILCELER.map(x => `<option value="${x}">`).join('')}</datalist></div>
+        <div class="form-group"><label>Semt / bölge (isteğe bağlı)</label><input id="prBolge" maxlength="40" value="${esc(p.bolge || '')}" placeholder="Örn: Görükle (tam adres yazmayın)"></div>
         <div class="form-group"><label>Kategori</label><select id="prKategori">${KATEGORILER.map(x => `<option ${x === p.kategori ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
         <div class="form-group"><label>Tamamlanma (ay)</label><input id="prTarih" type="month" value="${esc(p.tamamlanma || '')}"></div>
         <div class="form-group"><label>Bağlı sipariş (yalnız ofis görür)</label><select id="prSiparis"><option value="">— Yok —</option>${teslim.map(s => `<option value="${esc(s.id)}" ${s.id === i.siparisId ? 'selected' : ''}>${esc(s.musteri)} · ${esc(TUR_ADLARI[s.mobilyaTuru] || '')}</option>`).join('')}</select></div>
@@ -53,6 +54,8 @@
         <div class="form-group tam"><label>Uygulama detayları</label><textarea id="prUygulama" rows="3" maxlength="2500">${esc(p.uygulama || '')}</textarea></div>
         <div class="form-group"><label>Öncesi fotoğrafları (her satıra bir adres)</label><textarea id="prOnce" rows="3" maxlength="3000" placeholder="assets/projeler/ornek-once.jpg">${esc((p.once || []).join('\n'))}</textarea></div>
         <div class="form-group"><label>Sonrası fotoğrafları (her satıra bir adres)</label><textarea id="prSonra" rows="3" maxlength="3000" placeholder="assets/projeler/ornek.jpg">${esc((p.sonra || []).join('\n'))}</textarea></div>
+        <div class="form-group"><label>Sonrası fotoğraflarının açıklaması (alt metin, her satıra bir)</label><textarea id="prAltlar" rows="3" maxlength="1500" placeholder="Beyaz lake L mutfak, ada tezgâh görünümü">${esc((p.fotoAltlar || []).join('\n'))}</textarea></div>
+        <div class="form-group"><label>Paylaşım görseli (boşsa ilk sonrası fotoğrafı)</label><input id="prOg" maxlength="400" value="${esc(p.ogGorsel || '')}" placeholder="assets/projeler/ornek.jpg"></div>
         <div class="form-group"><label>Arama başlığı (meta, isteğe bağlı)</label><input id="prMetaB" maxlength="70" value="${esc(p.metaBaslik || '')}"></div>
         <div class="form-group"><label>Arama açıklaması (meta, isteğe bağlı)</label><input id="prMetaA" maxlength="160" value="${esc(p.metaAciklama || '')}"></div>
       </div>
@@ -80,20 +83,22 @@
     let v = {
       baslik: DM.deger('prBaslik'), ilce: DM.deger('prIlce'), kategori: DM.deger('prKategori'), tamamlanma: DM.deger('prTarih'),
       aciklama: DM.deger('prAciklama'), malzemeler: satirlar('prMalzeme').slice(0, 20), ozellikler: satirlar('prOzellik').slice(0, 20), uygulama: DM.deger('prUygulama'),
-      once: satirlar('prOnce').slice(0, 12), sonra: satirlar('prSonra').slice(0, 12), metaBaslik: DM.deger('prMetaB'), metaAciklama: DM.deger('prMetaA'),
+      once: satirlar('prOnce').slice(0, 12), sonra: satirlar('prSonra').slice(0, 12), bolge: DM.deger('prBolge'), fotoAltlar: satirlar('prAltlar').slice(0, 12).map(x => x.slice(0, 120)), ogGorsel: DM.deger('prOg'), metaBaslik: DM.deger('prMetaB'), metaAciklama: DM.deger('prMetaA'),
       izin: document.getElementById('prIzin').checked, izinNotu: DM.deger('prIzinNot'), guncelleme: DM.zaman(), guncelleyen: DM.kullanici()
     };
     let siparisId = DM.deger('prSiparis');
     if (v.baslik.length < 5) { alert('Proje başlığı en az 5 karakter olmalı.'); return; }
-    let kotu = v.once.concat(v.sonra).find(u => !fotoGecerli(u));
+    let kotu = v.once.concat(v.sonra, v.ogGorsel ? [v.ogGorsel] : []).find(u => !fotoGecerli(u));
     if (kotu) { alert('Geçersiz fotoğraf adresi: ' + kotu); return; }
-    if (/\b0?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}\b/.test([v.baslik, v.aciklama, v.uygulama].join(' '))) { alert('Açıklamalarda telefon numarası var. Herkese açık sayfaya kişisel bilgi yazmayın.'); return; }
+    if (/\b0?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}\b/.test([v.baslik, v.aciklama, v.uygulama, v.bolge, v.fotoAltlar.join(' ')].join(' '))) { alert('Açıklamalarda telefon numarası var. Herkese açık sayfaya kişisel bilgi yazmayın.'); return; }
     if (v.izin && v.izinNotu.length < 3) { alert('İznin nasıl alındığını yazın.'); return; }
     if (siparisId && v.izin && DM.fotoIzni && DM.fotoIzni(siparisId) === 'hayir' && !confirm('Memnuniyet kaydında bu müşteri fotoğraf iznini reddetmiş görünüyor. Yeni izin aldıysanız devam edin. Devam edilsin mi?')) return;
     if (yayinla) {
       if (!v.izin) { alert('Müşteri izni olmadan proje yayınlanamaz. Taslak olarak kaydedebilirsiniz.'); return; }
       if (!v.sonra.length) { alert('Yayınlamak için en az bir "sonrası" fotoğrafı ekleyin.'); return; }
       if (v.aciklama.length < 50) { alert('Yayınlamak için proje açıklaması en az 50 karakter olmalı.'); return; }
+      let ayni = projeler.find(x => x.slug !== slug && x.yayinda && (x.metaBaslik || x.baslik) === (v.metaBaslik || v.baslik));
+      if (ayni) { alert('Bu başlık başka bir yayındaki projede de var. Arama motorları için her projenin başlığı farklı olmalı.'); return; }
     }
     v.yayinda = !!yayinla;
     try {

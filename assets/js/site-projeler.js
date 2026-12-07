@@ -82,16 +82,16 @@
                 { '@type': 'ListItem', position: 2, name: 'Projeler', item: KOK + 'projeler.html' }, { '@type': 'ListItem', position: 3, name: p.baslik, item: url }] }]);
         document.head.appendChild(ld);
         var liste = function (l) { return (l || []).filter(Boolean).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join(''); };
-        var foto2 = function (l, ad) { return (l || []).map(function (u) { return '<img src="' + esc(u) + '" alt="' + esc(p.baslik + ' – ' + ad) + '" loading="lazy" style="width:100%;border-radius:14px;margin-bottom:10px">'; }).join(''); };
+        var foto2 = function (l, ad, altlar) { return (l || []).map(function (u, i) { var alt = (altlar && altlar[i]) || (p.baslik + ' – ' + ad + ((l || []).length > 1 ? ' ' + (i + 1) : '')); return '<img src="' + esc(u) + '" alt="' + esc(alt) + '" loading="lazy" style="width:100%;border-radius:14px;margin-bottom:10px">'; }).join(''); };
         var wa = DMS.waLink('Merhaba Doğançay Mobilya, sitenizdeki "' + p.baslik + '" projesine benzer bir iş için teklif almak istiyorum.');
         detay.innerHTML =
             '<section class="kat-hero"><div class="wrap"><nav style="font-size:13px;color:var(--muted)"><a href="./" style="color:inherit">Ana sayfa</a> › <a href="projeler.html" style="color:inherit">Projeler</a> › ' + esc(p.baslik) + '</nav>' +
-            '<span class="eyebrow" style="display:block;margin-top:14px">' + esc(p.kategori || '') + (p.ilce ? ' · ' + esc(p.ilce) + ', Bursa' : '') + '</span>' +
+            '<span class="eyebrow" style="display:block;margin-top:14px">' + esc(p.kategori || '') + (p.ilce ? ' · ' + (p.bolge ? esc(p.bolge) + ', ' : '') + esc(p.ilce) + ', Bursa' : '') + '</span>' +
             '<h1>' + esc(p.baslik) + '</h1>' + (p.aciklama ? '<p class="lead">' + esc(p.aciklama) + '</p>' : '') +
             '<div class="hero-cta"><a class="btn btn-dark js-wa" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp\'tan benzerini iste</a><a class="btn btn-line" href="#teklif">Teklif formu</a></div></div></section>' +
             '<section class="alt" style="padding-top:30px"><div class="wrap kat-ikili">' +
-            ((p.once || []).length ? '<div><h2 style="font-size:22px">Öncesi</h2>' + foto2(p.once, 'öncesi') + '</div><div><h2 style="font-size:22px">Sonrası</h2>' + foto2(p.sonra, 'sonrası') + '</div>'
-                : '<div style="grid-column:1/-1">' + foto2(p.sonra, 'fotoğraf') + '</div>') +
+            ((p.once || []).length ? '<div><h2 style="font-size:22px">Öncesi</h2>' + foto2(p.once, 'öncesi') + '</div><div><h2 style="font-size:22px">Sonrası</h2>' + foto2(p.sonra, 'sonrası', p.fotoAltlar) + '</div>'
+                : '<div style="grid-column:1/-1">' + foto2(p.sonra, 'fotoğraf', p.fotoAltlar) + '</div>') +
             '</div></section>' +
             '<section><div class="wrap kat-ikili">' +
             ((p.malzemeler || []).length ? '<div><h2 style="font-size:24px">Kullanılan malzemeler</h2><ul>' + liste(p.malzemeler) + '</ul></div>' : '') +

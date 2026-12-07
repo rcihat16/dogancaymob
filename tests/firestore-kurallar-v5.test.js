@@ -239,6 +239,9 @@ const A1 = 'AbCdEfGhJkLmNpQrStUvWxYz23456789', A2 = 'ZzYyXxWwVvUuTtSsRrQqPpNnMmK
   await t('müşteri servis kaydı açamaz', () => assertFails(addDoc(collection(misafir, 'servis_kayitlari'), { musteri: 'X', aciklama: 'Kapak düştü' })));
   await t('müşteri servis kayıtlarını okuyamaz', () => assertFails(getDocs(collection(misafir, 'servis_kayitlari'))));
   await t('personel WhatsApp başvurusundan kayıt açar', () => assertSucceeds(addDoc(collection(per, 'servis_kayitlari'), { musteri: 'X', telefon: '05001112233', kaynak: 'whatsapp', durum: 'yeni', oncelik: 'normal', olusturma: st() })));
+  await t('servis kaydında tanımsız öncelik reddedilir', () => assertFails(addDoc(collection(per, 'servis_kayitlari'), { musteri: 'X', durum: 'yeni', oncelik: 'cok-acil' })));
+  await t('servis kaydında tanımsız durum reddedilir', () => assertFails(addDoc(collection(per, 'servis_kayitlari'), { musteri: 'X', durum: 'silindi' })));
+  await t('eski biçim servis kaydı (V2 alanları) hâlâ yazılır', () => assertSucceeds(addDoc(collection(ato, 'servis_kayitlari'), { musteri: 'X', tip: 'servis', durum: 'islemde', aciklama: 'Ray', sorumlu: 'Ali' })));
   await t('izleyici servis kaydı açamaz', () => assertFails(addDoc(collection(izl, 'servis_kayitlari'), { musteri: 'X' })));
 
   // ------------------------------------------------------------------ 9
