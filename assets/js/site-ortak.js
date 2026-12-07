@@ -45,8 +45,16 @@
         try { sessionStorage.setItem('dm_kaynak', sonuc); sessionStorage.setItem('dm_giris', location.pathname); } catch (e) { }
         return sonuc;
     }
+    // İş ortağı referans kodu (?ref=MIMAB12): oturum boyunca saklanır ve kaynağın başına eklenir
+    function refBul() {
+        var r = String(new URLSearchParams(location.search).get('ref') || '').toUpperCase();
+        if (/^[A-Z]{3}[A-Z0-9]{4}$/.test(r)) { try { sessionStorage.setItem('dm_ref', r); } catch (e) { } return r; }
+        try { return sessionStorage.getItem('dm_ref') || ''; } catch (e) { return ''; }
+    }
+    var REF = refBul();
     var KAYNAK = kaynakBul();
-    window.DMS = { kaynak: KAYNAK, firestore: firestore, olay: olay };
+    if (REF && KAYNAK.indexOf('ref=') !== 0) KAYNAK = ('ref=' + REF + ' / ' + KAYNAK).slice(0, 190);
+    window.DMS = { kaynak: KAYNAK, ref: REF, firestore: firestore, olay: olay, esc: esc };
 
     // ---------------- Google Analytics 4 (izinli) ----------------
     var gaId = String(A.ga4Id || '').trim();

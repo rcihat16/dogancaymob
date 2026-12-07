@@ -23,10 +23,15 @@
 
   function isle(t) {
     let adayRef = db.collection('adaylar').doc('web_' + t.id);
-    return db.runTransaction(tr => tr.get(adayRef).then(var_ => {
+    // İş ortağı kataloğundan gelen talep: kaynakta "ref=KOD"
+    let ref = window.DMH ? DMH.refKodBul(t.kaynak) : '';
+    let ortakRef = ref ? db.collection('is_ortaklari').doc(ref) : null;
+    return db.runTransaction(tr => Promise.all([tr.get(adayRef), ortakRef ? tr.get(ortakRef) : Promise.resolve(null)]).then(([var_, ortak]) => {
       if (!var_.exists) {
+        let ortakVar = !!(ortak && ortak.exists);
         tr.set(adayRef, {
-          ad: t.ad || 'Web talebi', telefon: t.telefon || '', kanal: kanal(t.kaynak), ilgi: ILGI_ESLE[t.ilgi] || 'Diğer', asama: 'Yeni kayıt',
+          ad: t.ad || 'Web talebi', telefon: t.telefon || '', kanal: ortakVar ? 'Mimar / iş ortağı' : kanal(t.kaynak), ilgi: ILGI_ESLE[t.ilgi] || 'Diğer', asama: 'Yeni kayıt',
+          isOrtagiId: ortakVar ? ref : null, talepZamani: t.zaman || null,
           adres: t.semt || '', not: [t.mesaj, t.ilgi && !ILGI_ESLE[t.ilgi] ? 'İlgi: ' + t.ilgi : ''].filter(Boolean).join('\n'),
           sonrakiAdim: 'Web talebi: geri ara', sonrakiTarih: DM.bugunIso(),
           talepId: t.id, kaynakDetay: t.kaynak || '', kaynakSayfa: t.sayfa || '', webFormu: true,

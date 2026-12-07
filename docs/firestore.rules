@@ -1,5 +1,5 @@
 // ============================================================================
-// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (v3)
+// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (v4)
 // Firebase Console > Firestore Database > Rules sekmesine olduğu gibi yapıştırın.
 // Bu kurallar tests/firestore-kurallar.test.js ile Firebase emülatöründe test edilir.
 //
@@ -140,6 +140,15 @@ service cloud.firestore {
     match /memnuniyet/{siparisId} {
       allow read: if ekip();
       allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+
+    // ---------------------------------------------------------------- V4: iş ortakları
+    // Belge kimliği referans kodudur (MIM + 4 karakter). Herkese açık değildir; katalog yalnız kodu taşır.
+    match /is_ortaklari/{kod} {
+      allow read: if ofis();
+      allow create: if ofis() && kod.matches('[A-Z]{3}[A-Z0-9]{4}') && request.resource.data.refKod == kod;
+      allow update: if ofis() && request.resource.data.get('refKod', kod) == kod;
       allow delete: if yonetici();
     }
 

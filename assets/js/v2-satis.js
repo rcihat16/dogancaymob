@@ -104,6 +104,7 @@
       adres: DM.deger('adAdres'), not: DM.deger('adNot'), referansAd: DM.deger('adRef'), kayipNedeni: asama === 'Kaybedildi' ? DM.deger('adKayip') : '',
       guncelleme: DM.zaman(), guncelleyen: DM.kullanici()
     };
+    if (DM.adayEkVeri) { Object.assign(veri, DM.adayEkVeri); DM.adayEkVeri = null; }
     if (!eski || eski.asama !== asama) {
       veri.gecmis = (eski && eski.gecmis || []).concat([{ asama, tarih: new Date().toLocaleString('tr-TR'), kim: DM.kullanici() }]);
     }
