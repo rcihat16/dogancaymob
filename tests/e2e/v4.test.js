@@ -221,6 +221,51 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       dogrula('Katalogda yayındaki proje kartı (taslak yok)', (await p.$$('#dmDetayliProjeler .project')).length === 1);
     }
 
+    if (calis(5)) {
+      console.log('5) Mobilya modül kütüphanesi');
+      await giris(p, 'atolye@x.com');
+      await p.evaluate(() => switchTab('modulKutuphanesiView', null)); await p.waitForTimeout(400);
+      dogrula('Kütüphanede 11 hazır modül', (await p.$$('#mkGrup .mk-kart')).length === 11);
+      await p.evaluate(() => DM.mkSec('alt_cekmeceli')); await p.waitForTimeout(100);
+      await p.fill('#mkHesap input[data-o=G]', '900'); await p.waitForTimeout(100);
+      let tb = await p.textContent('#mkHesap table');
+      dogrula('Ölçü değişince parça listesi yeniden hesaplanır', /Taban[^]*864/.test(tb) && /Çekmece yanı/.test(tb), tb.slice(0, 160));
+      dogrula('Ölçü yazarken odak kaybolmaz', await p.evaluate(() => document.activeElement && document.activeElement.dataset.o === 'G'));
+      await p.fill('#mkHesap input[data-o=C]', '5'); await p.waitForTimeout(100);
+      dogrula('Üretime uygun olmayan ölçüde hata ve ekleme kapalı', /mk-uyari hata/.test(await p.innerHTML('#mkUyari')) && await p.isDisabled('#mkHesap .btn-primary'));
+      await p.fill('#mkHesap input[data-o=C]', '3'); await p.fill('#mkHesap input[data-m=govde]', '18 mm beyaz MDF-lam'); await p.press('#mkHesap input[data-m=govde]', 'Tab'); await p.waitForTimeout(100);
+      dogrula('Malzeme adı parçalara yazılır', /18 mm beyaz MDF-lam/.test(await p.textContent('#mkHesap table')));
+      dogrula('Donanım listesi (ray takımı)', /Bilyalı ray \(takım\): 3/.test(await p.textContent('#mkHesap')));
+      await p.evaluate(() => DM.mkBomaEkle()); await p.waitForTimeout(200);
+      await p.selectOption('#mkSiparis', 'Q1'); await p.fill('#mkAdet', '2');
+      await p.evaluate(() => DM.mkBomaEkle(DM.deger('mkSiparis'), DM.sayi('mkAdet'))); await p.waitForTimeout(1200);
+      let bom = await oku('bom', 'Q1'); let bj = JSON.stringify(bom && bom.fields || {});
+      dogrula('Modül siparişin BOM\'una 2 adet eklendi', /Çekmeceli alt dolap 900×720: Yan/.test(bj) && /"integerValue":"4"/.test(bj), bj.slice(0, 200));
+      dogrula('Donanım BOM\'a eklendi (6 ray takımı)', /Bilyalı ray \(takım\)[^}]*"6"/.test(bj) || /"adet":\{"integerValue":"6"\}/.test(bj));
+      // Sipariş dosyasındaki BOM sekmesinden ekleme
+      await p.evaluate(() => DM.siparisDosyasiAc('Q1', 'bom')); await p.waitForTimeout(800);
+      await p.evaluate(() => DM.modulSec()); await p.waitForTimeout(300);
+      await p.selectOption('#mkSecim', 'm:ust'); await p.waitForTimeout(150);
+      dogrula('Pencerede hesap gösterilir', /Üst dolap/.test(await p.textContent('#mkHesapP')));
+      await p.click('#mkHesapP .btn-primary'); await p.waitForTimeout(900);
+      dogrula('Açık BOM listesine üst dolap eklendi', /Üst dolap 600×720/.test(await p.evaluate(() => Array.from(document.querySelectorAll('#bmTablo input[data-a=ad]')).map(i => i.value).join('|'))));
+      await p.evaluate(() => DM.bomKaydet()); await p.waitForTimeout(1000);
+      dogrula('Kaydedince BOM\'da üst dolap ve donanım', /Üst dolap 600×720/.test(JSON.stringify((await oku('bom', 'Q1')).fields)) && /Dolap askı/.test(JSON.stringify((await oku('bom', 'Q1')).fields)));
+      let kp = await p.evaluate(() => DM.bomParcalari('Q1'));
+      dogrula('Kesim planına aktarılacak parça listesi', kp && kp.length >= 12 && kp.every(x => x.w > 0 && x.h > 0 && x.qty > 0));
+      await p.evaluate(() => DM.pencereKapat());
+      await p.evaluate(() => switchTab('modulKutuphanesiView', null)); await p.evaluate(() => DM.mkSec('alt_kapakli'));
+      await p.evaluate(() => DM.mkKaydetAc()); await p.fill('#mkKAd', "Bizim 60'lık alt dolap"); await p.evaluate(() => DM.mkKaydet()); await p.waitForTimeout(1000);
+      let mkk = await belgeler('modul_kayitlari');
+      dogrula('Standart ölçü kaydedildi', mkk.length === 1 && alan(mkk[0], 'modulId') === 'alt_kapakli');
+      await p.waitForTimeout(300);
+      dogrula('Standartlar listede', /Bizim standartlarımız/.test(await p.textContent('#mkGrup')));
+      await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
+      dogrula('Kütüphane mobilde taşmıyor', await p.evaluate(() => document.querySelector('#modulKutuphanesiView').scrollWidth <= document.querySelector('#modulKutuphanesiView').clientWidth + 2));
+      await p.setViewportSize({ width: 1280, height: 900 });
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR/i.test(x));

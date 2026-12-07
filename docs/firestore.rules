@@ -203,6 +203,13 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // ---------------------------------------------------------------- V4: modül kütüphanesi (işletmenin standart ölçüleri)
+    match /modul_kayitlari/{id} {
+      allow read: if ekip();
+      allow create, update: if saha() && request.resource.data.modulId is string && request.resource.data.ad is string && request.resource.data.ad.size() <= 80;
+      allow delete: if yonetici();
+    }
+
     // ---------------------------------------------------------------- keşif, parça listesi, ek iş
     match /kesifler/{id} {
       allow read: if ekip();

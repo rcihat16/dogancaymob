@@ -32,7 +32,7 @@
 
   let bomlar = {}, sablonlar = [];
   let d1 = null, d2 = null;
-  let taslak = null, taslakId = null;   // açık düzenleyici
+  let taslak = null, taslakId = null, taslakDonanim = [];   // açık düzenleyici
 
   function baslat() {
     if (d1) return;
@@ -107,17 +107,18 @@
     return taslak;
   }
   function editorCiz(g, s) {
-    if (taslakId !== s.id) { taslakId = s.id; taslak = JSON.parse(JSON.stringify((bomlar[s.id] || {}).parcalar || [])); }
+    if (taslakId !== s.id) { taslakId = s.id; taslak = JSON.parse(JSON.stringify((bomlar[s.id] || {}).parcalar || [])); taslakDonanim = JSON.parse(JSON.stringify((bomlar[s.id] || {}).donanim || [])); }
     let saha = DM.yetkili('yonetici', 'ortak', 'personel', 'atolye');
     let oz = DM.bomOzet(taslak);
     g.innerHTML = `<p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">Üretimde kullanılacak kesin parça listesi. Kaydedilince kesim planı ve üretim emri bu listeyi kullanır. Ölçüler mm.</p>
       ${saha ? `<div class="crm-aksiyon" style="margin-top:0">
         <button onclick="DM.bomOtomatik()">⚙️ Teklif hesabından oluştur</button>
         <select id="bmSablon"><option value="">Şablondan ekle…</option>${tumSablonlar().map(t => `<option value="${esc(t.id)}">${esc(t.ad)}</option>`).join('')}</select>
-        <button onclick="DM.bomSatirEkle()">+ Satır</button></div>` : ''}
+        <button onclick="DM.bomSatirEkle()">+ Satır</button>${DM.modulSec ? '<button onclick="DM.modulSec()">📚 Modül kütüphanesi</button>' : ''}</div>` : ''}
       <div style="overflow-x:auto"><table class="dm-tablo" id="bmTablo"><thead><tr><th>Bileşen</th><th>Parça</th><th>Malzeme</th><th>Kal.</th><th>En</th><th>Boy</th><th>Adet</th><th>Bant</th><th>Damar</th><th></th></tr></thead>
       <tbody>${taslak.map(satirHtml).join('') || '<tr><td colspan="10" class="dm-bos">Liste boş. Teklif hesabından ya da şablondan oluşturun.</td></tr>'}</tbody></table></div>
       <div class="dm-ozet" style="margin-top:8px"><span>Parça: <b>${oz.adet}</b></span>${Object.entries(oz.mal).map(([k, v]) => `<span>${esc(k)}: <b>${v.toFixed(2)} m²</b></span>`).join('')}${Object.entries(oz.bant).map(([k, v]) => `<span>${esc(k)}: <b>${v.toFixed(1)} m</b></span>`).join('')}</div>
+      ${taslakDonanim.length ? `<h4 style="font-size:13px;margin:10px 0 4px">🔩 Donanım listesi</h4><div class="dm-ozet">${taslakDonanim.map(d => `<span>${esc(d.ad)}: <b>${+d.adet}</b></span>`).join('')}${saha ? '<span><button class="aj-btn" onclick="DM.bomDonanimTemizle()">Temizle</button></span>' : ''}</div>` : ''}
       ${saha ? `<div class="crm-aksiyon"><button class="koyu" onclick="DM.bomKaydet()">💾 Kaydet</button>
         <button onclick="DM.bomKaydet(true)">✂️ Kaydet ve kesime aktar</button>
         ${DM.uretimDosyasi ? `<button onclick="DM.uretimDosyasi('${esc(s.id)}')">📄 Üretim dosyası</button>` : ''}</div>` : ''}
@@ -128,6 +129,16 @@
   const yenile = () => DM.sdYenile();
   DM.bomSatirEkle = () => { oku(); taslak.push({ bilesen: 'Gövde', ad: '', malzeme: 'Gövde', kalinlik: 18, en: 0, boy: 0, adet: 1, bant: '1U', damar: false }); yenile(); };
   DM.bomSatirSil = i => { oku(); taslak.splice(i, 1); yenile(); };
+  // Modül kütüphanesinden gelen parça ve donanımı açık listeye ekler (kaydetmek kullanıcıya kalır)
+  DM.bomEkle = function (parcalar, donanim) {
+    if (!taslak) return false;
+    oku();
+    (parcalar || []).forEach(p => taslak.push({ bilesen: p.bilesen, ad: p.ad, malzeme: p.malzeme, kalinlik: p.kalinlik, en: p.en, boy: p.boy, adet: p.adet, bant: p.bant || '0', damar: !!p.damar }));
+    (donanim || []).forEach(d => { let x = taslakDonanim.find(y => y.ad === d.ad); if (x) x.adet = Math.round((+x.adet + +d.adet) * 100) / 100; else taslakDonanim.push({ ad: d.ad, adet: +d.adet }); });
+    yenile(); return true;
+  };
+  DM.bomAcikSiparis = () => taslakId;
+  DM.bomDonanimTemizle = () => { if (confirm('Donanım listesi temizlensin mi?')) { oku(); taslakDonanim = []; yenile(); } };
   DM.bomOtomatik = function () {
     let s = DM.siparis(taslakId); if (!s) return;
     let l = []; try { l = kayittanParcaListesi(s) || []; } catch (e) { l = []; }
@@ -159,7 +170,7 @@
     let hata = taslak.findIndex(p => !(p.en > 0 && p.boy > 0 && p.adet > 0));
     if (hata >= 0 && !confirm(`${hata + 1}. satırda ölçü ya da adet eksik. Yine de kaydedilsin mi?`)) return;
     let id = taslakId;
-    db.collection('bom').doc(id).set({ parcalar: taslak, siparisId: id, guncelleme: DM.zaman(), guncelleyen: DM.kullanici() })
+    db.collection('bom').doc(id).set({ parcalar: taslak, donanim: taslakDonanim, siparisId: id, guncelleme: DM.zaman(), guncelleyen: DM.kullanici() })
       .then(() => { if (kesime) { DM.pencereKapat(); setTimeout(() => uretimKesimeAktar(id), 300); } })
       .catch(DM.hata);
   };

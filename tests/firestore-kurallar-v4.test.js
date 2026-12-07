@@ -94,6 +94,14 @@ async function t(ad, fn) {
   await t('müşteri bağlı siparişi (projeler_ic) okuyamaz', () => assertFails(getDoc(doc(misafir, 'projeler_ic', 'yayinda-proje'))));
   await t('personel proje silemez', () => assertFails(deleteDoc(doc(per, 'projeler', 'taslak-proje'))));
 
+  console.log('V4-5: modül kütüphanesi');
+  await t('atölye standart modül kaydeder', () => assertSucceeds(setDoc(doc(ato, 'modul_kayitlari', 'M1'), { modulId: 'alt_kapakli', ad: 'Bizim 60', olcu: { G: 600 } })));
+  await t('izleyici standart modülleri okur', () => assertSucceeds(getDocs(collection(izl, 'modul_kayitlari'))));
+  await t('izleyici standart modül yazamaz', () => assertFails(setDoc(doc(izl, 'modul_kayitlari', 'M2'), { modulId: 'x', ad: 'x' })));
+  await t('müşteri modül kütüphanesini okuyamaz', () => assertFails(getDocs(collection(misafir, 'modul_kayitlari'))));
+  await t('atölye standart modülü silemez', () => assertFails(deleteDoc(doc(ato, 'modul_kayitlari', 'M1'))));
+  await t('atölye BOM\'a modül parçası ekler', () => assertSucceeds(setDoc(doc(ato, 'bom', 'S1'), { parcalar: [{ ad: 'Yan', en: 720, boy: 560, adet: 2 }], donanim: [{ ad: 'Menteşe', adet: 4 }] })));
+
   // TEST-SON
 
   await env.cleanup();
