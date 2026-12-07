@@ -80,7 +80,7 @@ def sayfa(p):
     <meta name="description" content="{e(p['aciklama'])}">
     <meta name="theme-color" content="#1c1b19">
     <link rel="canonical" href="{url}">
-    <link rel="icon" href="assets/logo.jpg">
+    <link rel="icon" type="image/png" href="assets/icon-192.png">
     <meta property="og:type" content="website">
     <meta property="og:title" content="{e(p['baslik'])}">
     <meta property="og:description" content="{e(p['aciklama'])}">
@@ -98,8 +98,7 @@ def sayfa(p):
 <header id="top">
     <div class="wrap nav">
         <a href="./" class="logo" aria-label="Doğançay Mobilya ana sayfa">
-            <img src="assets/logo-ikon.jpg" alt="" width="34" height="42">
-            <span>DOĞANÇAY<small>MOBİLYA · BURSA</small></span>
+            <img src="assets/logo-yatay.png" alt="Doğançay Mobilya" width="117" height="44">
         </a>
         <ul class="menu">
             <li><a href="./#hizmetler">Hizmetler</a></li>

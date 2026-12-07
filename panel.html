@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#1c1b19">
-    <link rel="icon" href="assets/logo.jpg">
+    <link rel="icon" type="image/png" href="assets/icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="assets/icon-180.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1762,7 +1762,7 @@
         #loginScreen .login-card > a { color: var(--text-muted) !important; font-size: 13px !important; }
         #loginScreen .login-logo {
             width: 220px; height: 74px; border-radius: 0; box-shadow: none; margin: 4px auto 6px;
-            background-image: url('assets/logo-yatay.jpg'); background-size: contain; mix-blend-mode: multiply;
+            
         }
         #loginScreen .login-card h2 { display: none; }
         #loginScreen .login-card h2 + p { font-size: 12px !important; letter-spacing: .16em; text-transform: uppercase; color: var(--primary) !important; font-weight: 600; margin-top: 0 !important; }
@@ -1961,6 +1961,12 @@
         .mt-h small { font-weight: 500; color: var(--text-muted); }
         /* Uygulama olarak açıldığında (ana ekrandan) */
         html.uygulama body { overscroll-behavior-y: none; }
+            /* Logo (Aralık 2026): şeffaf arka planlı, yüksek çözünürlüklü PNG logolar */
+        .login-logo, #selfDesignScreen .login-logo { width: 230px; height: 88px; border-radius: 0 !important; box-shadow: none !important;
+            background: url('assets/logo-yatay.png') center/contain no-repeat !important; mix-blend-mode: normal !important; }
+        .watermark-bg { background-image: url('assets/logo-ikon.png') !important; }
+        .brand-logo { width: 180px !important; height: 68px !important; border-radius: 0 !important; background: url('assets/logo-yatay-beyaz.png') center/contain no-repeat !important; box-shadow: none !important; }
+        .m-logo { width: 96px; height: 36px; border-radius: 0; background: url('assets/logo-yatay.png') left center/contain no-repeat; }
     </style>
     <script src="site-ayarlar.js"></script>
 </head>
@@ -2035,7 +2041,7 @@
     <!-- Üst Menü -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
         <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="login-logo" style="margin: 0; width: 100px; height: 100px; border-radius: 18px;"></div>
+            <div class="login-logo" role="img" aria-label="Doğançay Mobilya" style="margin: 0; width: 130px; height: 50px;"></div>
             <div>
                 <h2 style="font-size: 18px; margin: 0;">Doğançay Mobilya</h2>
                 <p style="color: var(--text-muted); font-size: 11px; margin: 0;">Canlı Sipariş Takip Portalı</p>
@@ -2219,7 +2225,7 @@
     <!-- Üst Menü -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
         <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="login-logo" style="margin: 0; width: 100px; height: 100px; border-radius: 18px;"></div>
+            <div class="login-logo" role="img" aria-label="Doğançay Mobilya" style="margin: 0; width: 130px; height: 50px;"></div>
             <div>
                 <h2 style="font-size: 18px; margin: 0;">Doğançay Mobilya</h2>
                 <p style="color: var(--text-muted); font-size: 11px; margin: 0;">Etkileşimli Dolap Tasarım Sihirbazı</p>
@@ -2668,9 +2674,8 @@
     <!-- MOBILE HEADER BAR (Only visible on Mobile) -->
     <header class="mobile-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-            <div class="m-logo"></div>
+            <div class="m-logo" role="img" aria-label="Doğançay Mobilya"></div>
             <div>
-                <h3 style="font-size: 13px; margin: 0; font-weight: 700; color: var(--text-main); font-family: 'Outfit', sans-serif;">Doğançay Mobilya</h3>
                 <span style="font-size: 10px; color: var(--text-muted); display: block;" id="mobileProfileName">Ortak Girişi</span>
             </div>
         </div>
@@ -2684,9 +2689,8 @@
         <!-- SIDEBAR NAV (Desktop) -->
         <aside class="sidebar">
             <div class="brand">
-                <div class="brand-logo"></div>
+                <div class="brand-logo" role="img" aria-label="Doğançay Mobilya"></div>
                 <div>
-                    <h3 class="brand-title">Doğançay MOB</h3>
                     <span class="brand-subtitle">Atölye ERP & Teklif</span>
                 </div>
             </div>
