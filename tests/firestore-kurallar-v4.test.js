@@ -20,7 +20,7 @@ async function t(ad, fn) {
   await env.withSecurityRulesDisabled(async c => {
     const db = c.firestore();
     for (const [e, r] of Object.entries(KULLANICILAR)) await setDoc(doc(db, 'kullanicilar', e), { ad: r, rol: r, aktif: true });
-    await setDoc(doc(db, 'ortak_teklifler', 'S1'), { musteri: 'Ali', durum: 'Kaparo Alındı', toplamNum: 1000, odemeler: [], olcuOnay: { surum: 2, hash: 'h2' } });
+    await setDoc(doc(db, 'ortak_teklifler', 'S1'), { musteri: 'Ali', durum: 'Kaparo Alındı', toplamNum: 1000, odemeler: [], olcuOnay: { surum: 2, hash: 'a'.repeat(64) } });
     await setDoc(doc(db, 'is_ortaklari', 'MIMAB12'), { refKod: 'MIMAB12', firma: 'Mimarlık', tur: 'Mimar' });
     await setDoc(doc(db, 'adaylar', 'A1'), { ad: 'Aday', asama: 'Yeni kayıt' });
     await setDoc(doc(db, 'randevular', 'R1'), { ad: 'Müşteri', durum: 'talep', tarih: '2030-01-10', aralik: '09:00-11:00' });
@@ -28,6 +28,8 @@ async function t(ad, fn) {
     await setDoc(doc(db, 'projeler', 'yayinda-proje'), { baslik: 'Yayında proje', yayinda: true, izin: true, izinNotu: 'yazılı', sonra: ['assets/a.jpg'] });
     await setDoc(doc(db, 'projeler', 'taslak-proje'), { baslik: 'Taslak proje', yayinda: false, izin: false, sonra: [] });
     await setDoc(doc(db, 'projeler_ic', 'yayinda-proje'), { siparisId: 'S1' });
+    await setDoc(doc(db, 'olcu_surumleri', 'S1_s1'), { siparisId: 'S1', surum: 1, ozet: { olculer: [] }, hash: 'b'.repeat(64), yayinlayan: 'personel@x.com', zaman: new Date() });
+    await setDoc(doc(db, 'olcu_surumleri', 'S1_s2'), { siparisId: 'S1', surum: 2, ozet: { olculer: [{ b: 'En', d: '300 cm' }] }, hash: 'a'.repeat(64), yayinlayan: 'personel@x.com', zaman: new Date() });
     // SEED-SON
   });
   const db = e => e ? env.authenticatedContext(e.replace(/\W/g, '_'), { email: e }).firestore() : env.unauthenticatedContext().firestore();
@@ -150,6 +152,38 @@ async function t(ad, fn) {
   await t('giriş yapmış ama rolsüz hesap göremez', () => assertFails(getDoc(doc(db('kimse@x.com'), 'parca_takip', 'S1'))));
   await t('parça listesi silinemez (map yerine)', () => assertFails(updateDoc(doc(ato, 'parca_takip', 'S1'), { parcalar: 'x' })));
   await t('atölye parça takibini silemez', () => assertFails(deleteDoc(doc(ato, 'parca_takip', 'S1'))));
+
+  console.log('V4-9: dijital ölçü onayı');
+  const HA = 'a'.repeat(64), HB = 'b'.repeat(64);
+  const sur = (c, n, x) => setDoc(doc(c, 'olcu_surumleri', 'S1_s' + n), Object.assign({ siparisId: 'S1', surum: n, ozet: { olculer: [{ b: 'En', d: '310 cm' }] }, hash: 'c'.repeat(64), yayinlayan: 'personel@x.com', zaman: serverTimestamp() }, x || {}));
+  const ony = (c, id, x) => setDoc(doc(c, 'olcu_onaylari', id || 'S1_s2'), Object.assign({ siparisId: 'S1', surum: 2, hash: HA, karar: 'onay', ad: 'Ali Veli', not: '', zaman: serverTimestamp() }, x || {}));
+  await t('personel yeni ölçü sürümü yayınlar', () => assertSucceeds(sur(per, 3)));
+  await t('yayınlanan sürüm değiştirilemez', () => assertFails(updateDoc(doc(yon, 'olcu_surumleri', 'S1_s2'), { hash: HB })));
+  await t('yayınlanan sürüm yönetici tarafından da silinemez', () => assertFails(deleteDoc(doc(yon, 'olcu_surumleri', 'S1_s2'))));
+  await t('var olan sürümün üzerine yazılamaz', () => assertFails(sur(yon, 2, { yayinlayan: 'yonetici@x.com' })));
+  await t('başkası adına yayınlanamaz', () => assertFails(sur(yon, 4)));
+  await t('istemci saatiyle yayınlanamaz', () => assertFails(sur(per, 5, { zaman: new Date(2020, 0, 1) })));
+  await t('belge kimliği sürümle uyuşmazsa yayınlanamaz', () => assertFails(setDoc(doc(per, 'olcu_surumleri', 'S1_s9'), { siparisId: 'S1', surum: 6, ozet: {}, hash: HB, yayinlayan: 'personel@x.com', zaman: serverTimestamp() })));
+  await t('atölye sürüm yayınlayamaz', () => assertFails(sur(ato, 7, { yayinlayan: 'atolye@x.com' })));
+  await t('müşteri sürüm yayınlayamaz', () => assertFails(sur(misafir, 8)));
+  await t('müşteri sürüm kopyalarını okuyamaz', () => assertFails(getDoc(doc(misafir, 'olcu_surumleri', 'S1_s2'))));
+  await t('atölye sürümleri okur', () => assertSucceeds(getDocs(collection(ato, 'olcu_surumleri'))));
+  await t('eski sürüm (1) onaylanamaz', () => assertFails(ony(misafir, 'S1_s1', { surum: 1, hash: HB })));
+  await t('farklı özet koduyla onaylanamaz', () => assertFails(ony(misafir, null, { hash: HB })));
+  await t('ad olmadan onaylanamaz', () => assertFails(ony(misafir, null, { ad: '' })));
+  await t('geçersiz karar reddedilir', () => assertFails(ony(misafir, null, { karar: 'belki' })));
+  await t('istemci saatiyle onaylanamaz', () => assertFails(ony(misafir, null, { zaman: new Date(2020, 0, 1) })));
+  await t('fazladan alan eklenemez', () => assertFails(ony(misafir, null, { imza: 'x' })));
+  await t('müşteri güncel sürümü onaylar', () => assertSucceeds(ony(misafir)));
+  await t('onay değiştirilemez', () => assertFails(ony(misafir, null, { karar: 'duzeltme', not: 'x' })));
+  await t('yönetici onayı değiştiremez', () => assertFails(updateDoc(doc(yon, 'olcu_onaylari', 'S1_s2'), { karar: 'duzeltme' })));
+  await t('yönetici onayı silemez', () => assertFails(deleteDoc(doc(yon, 'olcu_onaylari', 'S1_s2'))));
+  await t('müşteri kendi kararını okur', () => assertSucceeds(getDoc(doc(misafir, 'olcu_onaylari', 'S1_s2'))));
+  await t('müşteri onayları listeleyemez', () => assertFails(getDocs(collection(misafir, 'olcu_onaylari'))));
+  await t('personel onayları listeler', () => assertSucceeds(getDocs(collection(per, 'olcu_onaylari'))));
+  await t('personel yeni sürümü siparişe bağlar', () => assertSucceeds(updateDoc(doc(per, 'ortak_teklifler', 'S1'), { olcuOnay: { surum: 3, hash: 'c'.repeat(64), ozet: {}, tarih: 'x' } })));
+  await t('yeni sürüme düzeltme isteği', () => assertSucceeds(ony(misafir, 'S1_s3', { surum: 3, hash: 'c'.repeat(64), karar: 'duzeltme', not: 'Dolap 5 cm kısa olsun' })));
+  await t('atölye siparişin ölçü sürümünü değiştiremez', () => assertFails(updateDoc(doc(ato, 'ortak_teklifler', 'S1'), { olcuOnay: { surum: 9, hash: HB } })));
 
   // TEST-SON
 

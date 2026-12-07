@@ -387,6 +387,66 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       dogrula('Giriş yapmayan kişi parça bilgisini göremez', !(await p.$('#pqParca')) && await p.isVisible('#loginUser'));
     }
 
+    if (calis(9)) {
+      console.log('9) Dijital ölçü onayı');
+      await yaz('kesifler', 'KF9', { tur: 'mutfak', siparisId: 'Q1', musteri: 'Onaylı Müşteri', olculer: { duvarA: '320', tavan: '265' }, secimler: { sekil: 'L' }, olusturma: new Date() });
+      await yaz('ortak_teklifler', 'Q9', Object.assign({}, ortak, { musteri: 'Ölçü Müşterisi', durum: 'Kaparo Alındı', mobilyaTuru: 'mutfak', toplamNum: 90000, kapak: 'Antrasit MDF',
+        detaylar: 'Alt dolap 3 m (+12.500 TL)\nÜst dolap tavana kadar\nCam vitrin (4.000 ₺)', tasarim: { revNo: 2, dosyalar: [], tarih: '1.1.2030' }, tahminiTeslimat: iso(30), durumGecmisi: [{ durum: 'Kaparo Alındı', tarih: gun(-1) }] }));
+      await yaz('kesifler', 'KF9b', { tur: 'mutfak', siparisId: 'Q9', musteri: 'Ölçü Müşterisi', olculer: { duvarA: '410', duvarB: '180' }, secimler: { sekil: 'L', kapak: 'MDF' }, olusturma: new Date() });
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => DM.siparisDosyasiAc('Q9', 'olcuonay')); await p.waitForTimeout(800);
+      let olc = await p.inputValue('#ooOlcu'), mlz = await p.inputValue('#ooMalzeme'), kps = await p.inputValue('#ooKapsam');
+      dogrula('Ölçüler keşiften dolduruldu', /A duvarı uzunluğu: 410 cm/.test(olc) && /B duvarı.*180 cm/.test(olc), olc);
+      dogrula('Malzeme tercihleri dolduruldu', /Kapak: Antrasit MDF/.test(mlz) && /Mutfak şekli: L/.test(mlz), mlz);
+      dogrula('Kapsamda fiyat yok', /Alt dolap 3 m/.test(kps) && !/12\.500|4\.000|TL|₺/.test(kps), kps);
+      await p.evaluate(() => DM.olcuYayinla('Q9')); await p.waitForTimeout(1500);
+      let s1 = await oku('olcu_surumleri', 'Q9_s1'), q9 = await oku('ortak_teklifler', 'Q9');
+      let h1 = alan(s1, 'hash');
+      dogrula('Sürüm 1 değiştirilemez kopya olarak kaydedildi', s1 && /^[0-9a-f]{64}$/.test(h1) && alan(s1, 'yayinlayan') === 'personel@x.com');
+      dogrula('Sipariş güncel sürümü gösteriyor', JSON.stringify(q9.fields.olcuOnay).includes(h1));
+      await p.evaluate(() => DM.pencereKapat()); await cikis(p);
+      // Müşteri düzeltme ister
+      await p.goto('http://localhost:5599/panel.html?takip=Q9'); await p.waitForTimeout(2500);
+      let kt = await p.textContent('#trackOlcuKart');
+      dogrula('Müşteri ölçü özetini görür', await p.isVisible('#trackOlcuKart') && /410 cm/.test(kt) && /Revizyon 2/.test(kt) && /Antrasit MDF/.test(kt), kt.slice(0, 200));
+      dogrula('Müşteri ekranında yasal imza yerine geçmez uyarısı', /Sözleşme veya yasal imza yerine geçmez/.test(kt));
+      dogrula('Müşteri ekranında maliyet / kâr yok', !/maliyet|kâr/i.test(kt));
+      await p.fill('#trackOlcuAd', 'Ölçü Müşterisi'); await p.fill('#trackOlcuNot', 'B duvarı 185 cm olmalı');
+      await p.evaluate(() => DM.takipOlcuYanit('Q9', 'duzeltme')); await p.waitForTimeout(1500);
+      let d1 = await oku('olcu_onaylari', 'Q9_s1');
+      dogrula('Düzeltme isteği kaydedildi', alan(d1, 'karar') === 'duzeltme' && alan(d1, 'hash') === h1 && /185/.test(alan(d1, 'not')));
+      dogrula('Müşteri düzeltme isteğinin ulaştığını görür', /Düzeltme isteğiniz bize ulaştı/.test(await p.textContent('#trackOlcuKart')));
+      // Ofis yeni sürüm yayınlar
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => switchTab('kontrolView', null)); await p.waitForTimeout(500);
+      dogrula('Kontrol merkezinde düzeltme görevi', /Ölçü düzeltmesi istendi: Ölçü Müşterisi/.test(await p.textContent('#kontrolView')));
+      await p.evaluate(() => DM.siparisDosyasiAc('Q9', 'olcuonay')); await p.waitForTimeout(800);
+      dogrula('Sipariş dosyasında müşteri notu', /B duvarı 185 cm olmalı/.test(await p.textContent('#dmPencere')));
+      await p.evaluate(() => document.querySelector('#dmPencere details').open = true);
+      await p.fill('#ooOlcu', (await p.inputValue('#ooOlcu')).replace('180 cm', '185 cm'));
+      await p.evaluate(() => DM.olcuYayinla('Q9')); await p.waitForTimeout(1500);
+      let s2 = await oku('olcu_surumleri', 'Q9_s2'), h2 = alan(s2, 'hash');
+      dogrula('Değişiklik yeni sürüm (2) olarak yayınlandı, sürüm 1 korunuyor', s2 && h2 !== h1 && alan(await oku('olcu_surumleri', 'Q9_s1'), 'hash') === h1);
+      await p.evaluate(() => DM.pencereKapat()); await cikis(p);
+      await p.goto('http://localhost:5599/panel.html?takip=Q9'); await p.waitForTimeout(2500);
+      dogrula('Müşteri yeni sürümü görür', /sürüm 2/.test(await p.textContent('#trackOlcuKart')) && /185 cm/.test(await p.textContent('#trackOlcuKart')));
+      await p.fill('#trackOlcuAd', 'Ölçü Müşterisi'); await p.evaluate(() => DM.takipOlcuYanit('Q9', 'onay')); await p.waitForTimeout(1500);
+      let o2 = await oku('olcu_onaylari', 'Q9_s2');
+      dogrula('Onay sürüm 2 ve özet koduyla kaydedildi (sunucu saati)', alan(o2, 'karar') === 'onay' && alan(o2, 'hash') === h2 && !!(o2.fields.zaman || {}).timestampValue);
+      dogrula('Müşteri onay tarihini görür', /özetini .* tarihinde onayladınız/.test(await p.textContent('#trackOlcuKart')));
+      let degistir = await p.evaluate(() => db.collection('olcu_onaylari').doc('Q9_s2').set({ siparisId: 'Q9', surum: 2, hash: 'x', karar: 'duzeltme', ad: 'X Y', not: '', zaman: firebase.firestore.FieldValue.serverTimestamp() }).then(() => 'yazildi', e => e.code));
+      dogrula('Verilen onay sonradan değiştirilemez', degistir === 'permission-denied', degistir);
+      await giris(p, 'ortak@x.com');
+      await p.evaluate(() => DM.siparisDosyasiAc('Q9', 'olcuonay')); await p.waitForTimeout(800);
+      let pt9 = await p.textContent('#dmPencere');
+      dogrula('Sürüm geçmişi: 1 düzeltme, 2 onaylandı', /Sürüm 2[\s\S]*Onaylandı[\s\S]*Sürüm 1[\s\S]*Düzeltme/.test(pt9));
+      const [ow] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.olcuYazdir('Q9'))]);
+      await ow.waitForLoadState(); let ot = await ow.textContent('body');
+      dogrula('Yazdırılabilir özet: onaylayan, özet kodu, uyarı', /Onaylandı – Ölçü Müşterisi/.test(ot) && ot.includes(h2) && /yasal imza yerine geçmez/.test(ot));
+      await ow.close(); await p.evaluate(() => DM.pencereKapat());
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR|Zaten açık bir iş süreniz/i.test(x));

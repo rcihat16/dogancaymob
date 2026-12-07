@@ -268,6 +268,39 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // ---------------------------------------------------------------- V4: dijital ölçü / kapsam onayı
+    // Yayınlanan sürüm bir kez yazılır; değiştirilemez ve silinemez.
+    match /olcu_surumleri/{surumId} {
+      allow read: if ekip();
+      allow create: if ofis()
+                    && request.resource.data.keys().hasOnly(['siparisId', 'surum', 'ozet', 'hash', 'yayinlayan', 'zaman'])
+                    && request.resource.data.surum is int && request.resource.data.surum >= 1
+                    && request.resource.data.hash is string && request.resource.data.hash.size() == 64
+                    && request.resource.data.ozet is map
+                    && request.resource.data.yayinlayan == eposta()
+                    && request.resource.data.zaman == request.time
+                    && surumId == request.resource.data.siparisId + '_s' + string(request.resource.data.surum);
+      allow update, delete: if false;
+    }
+    // Müşterinin kararı: giriş gerekmez, bir kez yazılır, değiştirilemez. Yalnız yayındaki sürüm ve değiştirilemez kopyasının özet koduyla eşleşirse.
+    match /olcu_onaylari/{onayId} {
+      allow get: if true;
+      allow list: if ekip();
+      allow create: if request.resource.data.keys().hasOnly(['siparisId', 'surum', 'hash', 'karar', 'ad', 'not', 'zaman'])
+                    && request.resource.data.karar in ['onay', 'duzeltme']
+                    && request.resource.data.zaman == request.time
+                    && request.resource.data.surum is int
+                    && request.resource.data.hash is string
+                    && request.resource.data.ad is string && request.resource.data.ad.size() >= 2 && request.resource.data.ad.size() <= 80
+                    && request.resource.data.get('not', '') is string && request.resource.data.get('not', '').size() <= 1000
+                    && onayId == request.resource.data.siparisId + '_s' + string(request.resource.data.surum)
+                    && exists(/databases/$(database)/documents/olcu_surumleri/$(onayId))
+                    && get(/databases/$(database)/documents/olcu_surumleri/$(onayId)).data.hash == request.resource.data.hash
+                    && get(/databases/$(database)/documents/ortak_teklifler/$(request.resource.data.siparisId)).data.get('olcuOnay', {}).get('surum', -1) == request.resource.data.surum
+                    && get(/databases/$(database)/documents/ortak_teklifler/$(request.resource.data.siparisId)).data.get('olcuOnay', {}).get('hash', '') == request.resource.data.hash;
+      allow update, delete: if false;
+    }
+
     // ---------------------------------------------------------------- keşif, parça listesi, ek iş
     match /kesifler/{id} {
       allow read: if ekip();

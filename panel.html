@@ -2150,6 +2150,7 @@
                 <!-- Tasarım onayı (Müşteri için) -->
                 <div class="card" id="trackTasarimKart" style="display: none;"></div>
                 <div class="card" id="trackEkIsKart" style="display: none;"></div>
+                <div class="card" id="trackOlcuKart" style="display: none;"></div>
 
                 <!-- Ödeme Geçmişi (Müşteri için) -->
                 <div class="card" id="trackPaymentHistoryCard" style="display: none;">
@@ -8931,6 +8932,7 @@
         currentTrackingData.id = docId;
         if (window.DM && DM.takipTasarimCiz) DM.takipTasarimCiz(docId, data);
         if (window.DM && DM.takipEkIsCiz) DM.takipEkIsCiz(docId, data);
+        if (window.DM && DM.takipOlcuCiz) DM.takipOlcuCiz(docId, data);
         
         document.getElementById('trackingMultiSelect').style.display = 'none';
         document.getElementById('trackingDetailsPanel').style.display = 'block';
@@ -11618,5 +11620,6 @@
 <script src="assets/js/v4-is-sureleri.js"></script>
 <script src="assets/js/v4-hatalar.js"></script>
 <script src="assets/js/v4-parca-qr.js"></script>
+<script src="assets/js/v4-olcu-onay.js"></script>
 </body>
 </html>
