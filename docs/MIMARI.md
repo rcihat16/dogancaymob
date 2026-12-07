@@ -73,3 +73,23 @@ Yetki asıl olarak `docs/firestore.rules` ile sağlanır; menüde gizlemek yaln�
 - `main`: GitHub Pages'te yayında olan sürüm.
 - `yedek-2026-12-06-v8`: Geliştirme başlamadan önceki sürümün birebir yedeği. Geri dönmek için bu branch'teki `index.html` main'e geri alınabilir.
 - Her geliştirme ayrı branch'te yapılır, test edilir, sonra main'e alınır.
+
+## V3 – İşletme verimliliği ve müşteri kazanımı (Aralık 2026)
+
+| Dosya | Ekran / işlev | Koleksiyon |
+|---|---|---|
+| assets/js/site-ortak.js + assets/css/site.css | Herkese açık sayfalar: teklif formu, kaynak takibi (utm/gclid/referrer), çerez onaylı GA4, mobil alt bar | talepler (yalnız create) |
+| *-bursa.html (6 sayfa), sitemap.xml | SEO kategori sayfaları (scripts/seo-sayfalari.py ile üretilir) | – |
+| v3-talepler.js | Web taleplerini otomatik CRM adayına çevirir, sayfa bazlı dönüşüm | talepler, adaylar |
+| v3-kesif.js | Dijital keşif formu (mutfak/gardırop/banyo/TV), eksik ölçü uyarısı | kesifler |
+| v3-teklif-takip.js | 2/5/10 gün takip planı, WhatsApp mesajları, dönüşüm oranları | teklif_takip |
+| v3-bom.js | Parça şablonları, formüllü BOM, kesim ve üretim emrine aktarım | parca_sablonlari, bom |
+| v3-ek-is.js | Tasarım kilidi, revizyon izni, ek iş + müşteri onayı | ek_isler, ek_is_maliyet (gizli), ek_is_onaylari |
+| v3-uretim-kontrol.js | 7 kontrol noktası (kesim → sevkiyat) | uretim_kontrol |
+| v3-fiyat-gecmisi.js | Malzeme fiyat geçmişi; yeni teklif güncel fiyat, eski teklif kendi maliyetini korur | fiyat_gecmisi |
+| v3-memnuniyet.js | Teşekkür/Google yorum mesajı, fotoğraf izni, referans takibi | memnuniyet |
+| v3-uretim-dosyasi.js | Tek tıkla fiyatsız kapsamlı üretim dosyası (PDF) | – |
+| v3-haftalik.js | Haftalık yönetici raporu (panel + PDF) | – (okuma) |
+
+Uzantı noktaları: `DM.sdEkSekmeler` (sipariş dosyası sekmeleri), `DM.kontrolEkGorevler` (kontrol merkezi görevleri), `durumVerisi()` (durumGecmisi kaydı).
+Testler: kurallar 119 test, tests/e2e/v3.test.js 43 kontrol.

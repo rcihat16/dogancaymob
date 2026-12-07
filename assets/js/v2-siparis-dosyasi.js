@@ -37,18 +37,26 @@
       onaylar.sort((a, b) => b.revNo - a.revNo);
       if (acikId === id) govdeCiz();
     }, e => console.warn(e.message));
-    DM.pencere('📁 ' + esc(s.musteri), `<div class="dm-ust-arac sd-sekmeler" style="margin-bottom:12px">${[['bilgi', 'Bilgi'], ['parca', 'Parça listesi'], ['dosya', 'Dosyalar'], ['tasarim', 'Tasarım onayı'], ['qr', 'QR']]
+    DM.pencere('📁 ' + esc(s.musteri), `<div class="dm-ust-arac sd-sekmeler" style="margin-bottom:12px">${[['bilgi', 'Bilgi'], ['parca', 'Parça listesi'], ['dosya', 'Dosyalar'], ['tasarim', 'Tasarım onayı']].concat(DM.sdEkSekmeler.filter(e => !e.roller || DM.yetkili(...e.roller)).map(e => [e.k, e.ad])).concat([['qr', 'QR']])
       .map(([k, a]) => `<button class="aj-btn sd-sekme" data-s="${k}" onclick="DM.sdSekme('${k}')">${a}</button>`).join('')}</div><div id="sdGovde"></div>`, '');
     document.querySelector('#dmPencere .dm-pencere').classList.add('genis');
     govdeCiz();
   };
   DM.sdSekme = k => { sekme = k; govdeCiz(); };
+  // Diğer modüller sipariş dosyasına sekme ekler: { k, ad, roller, ciz(kutu, siparis) }
+  DM.sdEkSekmeler = [];
+  DM.sdYenile = () => govdeCiz();
+  DM.sdAcikId = () => acikId;
+  DM.tasarimOnaylari = () => onaylar;
 
   function govdeCiz() {
     let g = document.getElementById('sdGovde'); if (!g) return;
     let s = DM.siparis(acikId); if (!s) return;
     document.querySelectorAll('.sd-sekme').forEach(b => b.classList.toggle('active', b.dataset.s === sekme));
     let ofis = DM.yetkili('yonetici', 'ortak', 'personel'), saha = DM.yetkili('yonetici', 'ortak', 'personel', 'atolye');
+    let ek = DM.sdEkSekmeler.find(e => e.k === sekme);
+    if (ek) { try { ek.ciz(g, s); } catch (e) { console.error(e); g.innerHTML = '<div class="dm-bos">Yüklenemedi.</div>'; } return; }
+    if (sekme === 'tasarim' && DM.tasarimKilitDenetle) DM.tasarimKilitDenetle(s, onaylar);
     if (sekme === 'bilgi') {
       let b = durumBilgi(s.durum);
       let m = DM.montajlar ? DM.montajlar()[acikId] || {} : {};
@@ -126,13 +134,18 @@
   };
   DM.revizyonGonder = function () {
     let s = DM.siparis(acikId); if (!s) return;
+    if (DM.tasarimKilitli && DM.tasarimKilitli(s) && !(s.tasarimKilit && s.tasarimKilit.revizyonIzni)) {
+      alert('Bu siparişin tasarımı müşteri tarafından onaylandı ve kilitlendi. Değişiklik için önce "Ek iş / değişiklik" sekmesinden kayıt açıp müşteri onayı alın.');
+      return;
+    }
     let secilen = [...document.querySelectorAll('.sdRev')].filter(c => c.checked).map(c => ({ ad: c.dataset.ad, url: c.dataset.url }));
     if (!secilen.length) { alert('Müşteriye gösterilecek en az bir dosya seçin.'); return; }
     let eski = s.tasarim || null;
     let yeni = { revNo: (eski ? eski.revNo : 0) + 1, dosyalar: secilen, aciklama: DM.deger('sdRevAciklama'), tarih: new Date().toLocaleString('tr-TR') };
     let veri = { tasarim: yeni };
     if (eski) veri.tasarimGecmisi = (s.tasarimGecmisi || []).concat([eski]);
-    if (durumBilgi(s.durum).sira < 6) veri.durum = 'Müşteri Onayı Bekleniyor';
+    if (durumBilgi(s.durum).sira < 6) Object.assign(veri, durumVerisi('Müşteri Onayı Bekleniyor'));
+    if (s.tasarimKilit && s.tasarimKilit.revizyonIzni) veri['tasarimKilit.revizyonIzni'] = false;
     db.collection('ortak_teklifler').doc(acikId).update(veri).then(() => setTimeout(govdeCiz, 300)).catch(DM.hata);
   };
   DM.qrEtiketYazdir = function (id) {

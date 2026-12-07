@@ -35,7 +35,7 @@
       let tutar = fisler.reduce((t, a) => t + (parseFloat(a.tahminiTutar) || 0), 0);
       return `<div class="dm-sutun"><h4>${esc(as)} <em>${fisler.length}${tutar ? ' · ' + tl(tutar) : ''}</em></h4>${fisler.map(a => {
         let gec = a.sonrakiTarih && a.sonrakiTarih < bugun;
-        return `<div class="dm-fis" onclick="DM.adayAc('${esc(a.id)}')"><b>${esc(a.ad)}</b>
+        return `<div class="dm-fis" onclick="DM.adayAc('${esc(a.id)}')"><b>${esc(a.ad)}${a.webFormu ? ' <span class="dm-etiket yesil">web formu</span>' : ''}${a.referansAd ? ' <span class="dm-etiket">referans</span>' : ''}</b>
           <small>${esc(a.ilgi || '')}${a.kanal ? ' · ' + esc(a.kanal) : ''}</small>
           ${a.sonrakiTarih ? `<small class="${gec ? 'gecikti' : ''}">📌 ${esc(a.sonrakiAdim || 'Takip')} · ${DM.tarihYaz(a.sonrakiTarih)}</small>` : ''}
           ${a.tahminiTutar ? `<small>${tl(parseFloat(a.tahminiTutar))}</small>` : ''}</div>`;
@@ -76,6 +76,8 @@
         <div class="form-group"><label>Tahmini tutar (₺)</label><input id="adTutar" type="number" min="0" value="${esc(a.tahminiTutar || '')}"></div>
         <div class="form-group"><label>Sonraki adım</label><input id="adAdim" placeholder="Örn: Keşfe gidilecek" value="${esc(a.sonrakiAdim || '')}"></div>
         <div class="form-group"><label>Sonraki adım tarihi</label><input id="adTarih" type="date" value="${esc(a.sonrakiTarih || '')}"></div>
+        <div class="form-group tam" id="adRefKutu" style="${a.kanal === 'Tavsiye (eski müşteri)' || a.referansAd ? '' : 'display:none'}"><label>Kim önerdi? (referans olan müşteri)</label><input id="adRef" list="adRefListe" placeholder="Eski müşterinin adı" value="${esc(a.referansAd || '')}"><datalist id="adRefListe">${[...new Set(siparisleriListele().filter(s => durumBilgi(s.durum).sira >= 7).map(s => s.musteri))].map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
+        ${a.kaynakDetay ? `<div class="form-group tam"><label>Web kaynağı</label><input disabled value="${esc(a.kaynakDetay + (a.kaynakSayfa ? ' · ' + a.kaynakSayfa : ''))}"></div>` : ''}
         <div class="form-group tam"><label>Adres / semt</label><input id="adAdres" value="${esc(a.adres || '')}"></div>
         <div class="form-group tam"><label>Notlar</label><textarea id="adNot" rows="3">${esc(a.not || '')}</textarea></div>
         <div class="form-group tam" id="adKayipKutu" style="${a.asama === 'Kaybedildi' ? '' : 'display:none'}"><label>Neden kaybedildi?</label><input id="adKayip" placeholder="Örn: fiyat, zaman, başka firma" value="${esc(a.kayipNedeni || '')}"></div>
@@ -84,8 +86,10 @@
       ${a.siparisId ? `<p style="font-size:12.5px; margin-top:10px;">Bağlı sipariş: <b>${esc(a.siparisId)}</b></p>` : ''}`,
       `${id && DM.yetkili('yonetici') ? `<button class="btn dm-ikincil" style="color:#b91c1c" onclick="DM.adaySil('${esc(id)}')">Sil</button>` : ''}
        ${wa ? `<a class="btn dm-ikincil" href="https://wa.me/${wa}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+       ${id && DM.kesifAc ? `<button class="btn dm-ikincil" onclick="DM.kesifAc(null, { adayId: '${esc(id)}' })">📏 Keşif formu</button>` : ''}
        ${id ? `<button class="btn dm-ikincil" onclick="DM.adayTeklif('${esc(id)}')">📐 Teklif hazırla</button>` : ''}
        <button class="btn btn-primary" onclick="DM.adayKaydet(${id ? `'${esc(id)}'` : 'null'})">Kaydet</button>`);
+    document.getElementById('adKanal').onchange = e => { document.getElementById('adRefKutu').style.display = e.target.value === 'Tavsiye (eski müşteri)' ? '' : 'none'; };
     document.getElementById('adAsama').onchange = e => { document.getElementById('adKayipKutu').style.display = e.target.value === 'Kaybedildi' ? '' : 'none'; };
   };
 
@@ -97,7 +101,7 @@
     let veri = {
       ad, telefon: DM.deger('adTel'), kanal: DM.deger('adKanal'), ilgi: DM.deger('adIlgi'), asama,
       tahminiTutar: DM.sayi('adTutar') || null, sonrakiAdim: DM.deger('adAdim'), sonrakiTarih: DM.deger('adTarih'),
-      adres: DM.deger('adAdres'), not: DM.deger('adNot'), kayipNedeni: asama === 'Kaybedildi' ? DM.deger('adKayip') : '',
+      adres: DM.deger('adAdres'), not: DM.deger('adNot'), referansAd: DM.deger('adRef'), kayipNedeni: asama === 'Kaybedildi' ? DM.deger('adKayip') : '',
       guncelleme: DM.zaman(), guncelleyen: DM.kullanici()
     };
     if (!eski || eski.asama !== asama) {

@@ -57,6 +57,7 @@
       let o = onaylar.find(x => x.siparisId === s.id && x.revNo === s.tasarim.revNo);
       if (o && o.karar === 'revizyon') gorevler.push({ o: 1, h: gorev('✏️', 'Revizyon istendi: ' + esc(s.musteri), esc((o.not || '').slice(0, 80)), `DM.siparisDosyasiAc('${esc(s.id)}','tasarim')`) });
     });
+    (DM.kontrolEkGorevler || []).forEach(f => { try { (f(gorev, bugun) || []).forEach(x => gorevler.push(x)); } catch (e) { console.error(e); } });
     gorevler.sort((a, b) => a.o - b.o);
     document.getElementById('kmGorevler').innerHTML = gorevler.map(g => g.h).join('') || '<div class="gd-bos">Bugün için bekleyen görev yok. 👍</div>';
 

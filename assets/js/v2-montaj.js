@@ -135,7 +135,7 @@
     let b = db.batch();
     b.set(db.collection('montajlar').doc(id), f.montaj, { merge: true });
     b.set(db.collection('kalite').doc(id), f.kalite, { merge: true });
-    if (bitir) b.update(db.collection('ortak_teklifler').doc(id), { durum: 'Tamamlandı' });
+    if (bitir) b.update(db.collection('ortak_teklifler').doc(id), durumVerisi('Tamamlandı'));
     else if (s && DM.yetkili('yonetici', 'ortak', 'personel') && f.montaj.tarih && f.montaj.tarih !== s.tahminiTeslimat) b.update(db.collection('ortak_teklifler').doc(id), { tahminiTeslimat: f.montaj.tarih });
     b.commit().then(() => { DM.pencereKapat(); if (bitir && confirm('Teslim tutanağını şimdi yazdırmak ister misiniz?')) DM.teslimTutanagi(id); }).catch(DM.hata);
   };

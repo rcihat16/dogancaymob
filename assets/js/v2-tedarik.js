@@ -24,7 +24,7 @@
     return { alim, odeme, borc: alim - odeme, bekleyen: alimlar.filter(a => a.tedarikciId === tid && a.durum === 'siparis').length };
   }
   function tedAd(id) { let t = tedarikciler.find(x => x.id === id); return t ? t.ad : '(silinmiş tedarikçi)'; }
-  DM.tedarikOzet = () => ({ toplamBorc: tedarikciler.reduce((t, x) => t + Math.max(0, bakiye(x.id).borc), 0), bekleyenSiparis: alimlar.filter(a => a.durum === 'siparis'), alimlar });
+  DM.tedarikOzet = () => ({ tedarikciler, toplamBorc: tedarikciler.reduce((t, x) => t + Math.max(0, bakiye(x.id).borc), 0), bekleyenSiparis: alimlar.filter(a => a.durum === 'siparis'), alimlar });
 
   // Bir malzemenin son alış fiyatı ve tedarikçisi
   function sonAlis(stokId, ad) {
@@ -187,6 +187,10 @@
       });
     }
     b.set(ref, veri, { merge: true });
+    // Malzeme fiyat geçmişi: teslim alınan her kalemin alış fiyatı tarihiyle saklanır.
+    if (teslim) kalemler.filter(k => k.birimFiyat > 0).forEach(k => b.set(db.collection('fiyat_gecmisi').doc(), {
+      malzeme: k.ad, stokId: k.stokId || null, birim: k.birim || '', fiyat: k.birimFiyat, tedarikciId: ted, tedarikci: tedAd(ted),
+      tarih: veri.teslimTarihi, kaynak: 'satin_alma', alimId: ref.id, kullanici: DM.kullanici(), zaman: DM.zaman() }));
     b.commit().then(() => DM.pencereKapat()).catch(DM.hata);
   };
   DM.alimIptal = function (id) { if (confirm('Sipariş iptal edilsin mi?')) db.collection('satin_alma').doc(id).update({ durum: 'iptal' }).then(() => DM.pencereKapat()).catch(DM.hata); };

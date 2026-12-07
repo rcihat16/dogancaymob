@@ -33,3 +33,11 @@ Açıldığında `docs/storage.rules` yayınlanır ve panelde yükleme düğmesi
 ## 5. Denetim kaydı hakkında dürüst not
 Panelden yapılan her kayıt, değişiklik ve silme işlemi `denetim_kaydi` koleksiyonuna sunucu saatiyle yazılır ve kurallar gereği kimse silemez.
 Ancak kaydı tarayıcı yazdığı için, kurallar dışında doğrudan veritabanına erişen biri kayıt bırakmayabilir. Tam kurcalanamaz kayıt, Blaze planında sunucu fonksiyonu (Cloud Functions) gerektirir.
+
+## V3 kurulum adımları
+
+1. **Kuralları yayınla:** docs/firestore.rules dosyasını Firebase Console → Firestore → Rules'a yapıştırıp Publish edin (V3 koleksiyonları dahil). Yayınlanmazsa yeni koleksiyonlar test modundaki açık kurala tabi kalır.
+2. **Google Analytics 4:** analytics.google.com'da mülk açın, `G-XXXX` ölçüm kimliğini site-ayarlar.js içindeki `ga4Id` alanına yazın. GA yalnız ziyaretçi çerezi onaylarsa yüklenir.
+3. **Search Console:** URL ön eki mülkü olarak `https://rcihat16.github.io/dogancaymob/` ekleyin, HTML etiketi doğrulamasını seçip verilen kodu bize iletin; ardından `sitemap.xml` gönderin. (github.io proje sayfasında alan kökünde robots.txt olamaz.)
+4. **Google yorum linki:** site-ayarlar.js `googleYorumLinki` alanına işletme profilinizin "yorum yaz" linkini yazın.
+5. **Spam koruması:** Teklif formunda gizli alan (honeypot), alan/boyut sınırları ve sunucu saati kontrolü var; ancak sunucu tarafı hız sınırı yoktur. Gerekirse Firebase App Check (reCAPTCHA v3, ücretsiz) açılmalıdır.

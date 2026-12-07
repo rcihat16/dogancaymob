@@ -12,6 +12,11 @@ window.SITE_AYARLARI = {
     eposta: "",
     adres: "Akçalar, Belediye Sk. No:20, 16250 Nilüfer/Bursa",
     instagram: "",          // Örnek: "https://instagram.com/dogancaymobilya"
+    // Google Analytics 4 ölçüm kimliği (örnek: "G-ABC123XYZ"). Boşsa istatistik kodu yüklenmez.
+    // Doluysa ziyaretçiye çerez onayı sorulur; yalnız "Kabul et" diyenlerde çalışır.
+    ga4Id: "",
+    // Google yorum bağlantısı (Google İşletme Profili > "Yorum iste" bağlantısı). Boşsa harita bağlantısı kullanılır.
+    googleYorumLinki: "",
     haritaLinki: "https://www.google.com/maps/search/?api=1&query=Do%C4%9Fan%C3%A7ay+Mobilya+Dekorasyon+Ak%C3%A7alar+Nil%C3%BCfer+Bursa",      // Google Haritalar paylaşım linki
 
     // Tamamlanan projeler. Fotoğrafları "assets/projeler/" klasörüne yükleyip buraya ekleyin.

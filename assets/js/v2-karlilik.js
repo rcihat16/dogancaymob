@@ -34,6 +34,9 @@
     KALEMLER.forEach(([k]) => { kalem[k] = (oto[k] || 0) + (parseFloat(el[k]) || 0); toplam += kalem[k]; });
     let tahmin = (typeof teklifMaliyetleri !== 'undefined' && teklifMaliyetleri[s.id]) || null;
     let satis = s.toplamNum || 0;
+    // Onaylanıp siparişe dahil edilen ek işlerin tahmini maliyeti teklif maliyetine eklenir
+    let ekM = DM.ekIsMaliyeti ? DM.ekIsMaliyeti(s.id) : 0;
+    if (tahmin && ekM) tahmin = Object.assign({}, tahmin, { maliyet: (tahmin.maliyet || 0) + ekM, kar: satis - ((tahmin.maliyet || 0) + ekM) });
     let tahsil = siparisOdemeleri(s).reduce((t, o) => t + (parseFloat(o.tutar) || 0), 0);
     return { oto, el, kalem, toplam, tahmin, satis, tahsil, kar: satis - toplam, tahminiKar: tahmin ? tahmin.kar : null, girildi: toplam > 0 };
   }

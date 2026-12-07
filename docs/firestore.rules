@@ -1,5 +1,5 @@
 // ============================================================================
-// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (v2)
+// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (v3)
 // Firebase Console > Firestore Database > Rules sekmesine olduğu gibi yapıştırın.
 // Bu kurallar tests/firestore-kurallar.test.js ile Firebase emülatöründe test edilir.
 //
@@ -114,6 +114,77 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // Web sitesindeki teklif talep formu: herkes ekler (giriş gerekmez), yalnız ofis okur.
+    // Alanlar ve uzunluklar sınırlıdır; KVKK onayı (izin) zorunludur; zaman sunucu saatidir.
+    match /talepler/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ad', 'telefon', 'ilgi', 'semt', 'mesaj', 'kaynak', 'sayfa', 'zaman', 'izin'])
+                    && request.resource.data.ad is string && request.resource.data.ad.size() >= 2 && request.resource.data.ad.size() <= 80
+                    && request.resource.data.telefon is string && request.resource.data.telefon.size() >= 10 && request.resource.data.telefon.size() <= 20
+                    && request.resource.data.get('ilgi', '') is string && request.resource.data.get('ilgi', '').size() <= 40
+                    && request.resource.data.get('semt', '') is string && request.resource.data.get('semt', '').size() <= 80
+                    && request.resource.data.get('mesaj', '') is string && request.resource.data.get('mesaj', '').size() <= 1500
+                    && request.resource.data.get('kaynak', '') is string && request.resource.data.get('kaynak', '').size() <= 200
+                    && request.resource.data.get('sayfa', '') is string && request.resource.data.get('sayfa', '').size() <= 200
+                    && request.resource.data.izin == true
+                    && request.resource.data.zaman == request.time;
+      allow read: if ofis();
+      allow update: if ofis() && degisen().hasOnly(['islendi', 'adayId', 'isleyen']);
+      allow delete: if yonetici();
+    }
+    // Teklif sonrası takip planı (2-5-10 gün) ve görüşme notları: müşteriye açık sipariş belgesinde tutulmaz.
+    match /teklif_takip/{siparisId} {
+      allow read, create, update: if ofis();
+      allow delete: if yonetici();
+    }
+    // Teslim sonrası memnuniyet, Google yorumu, fotoğraf izni, referans.
+    match /memnuniyet/{siparisId} {
+      allow read: if ekip();
+      allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+
+    // ---------------------------------------------------------------- keşif, parça listesi, ek iş
+    match /kesifler/{id} {
+      allow read: if ekip();
+      allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+    match /parca_sablonlari/{id} {
+      allow read: if ekip();
+      allow create, update: if ofis();
+      allow delete: if yonetici();
+    }
+    match /bom/{siparisId} {
+      allow read: if ekip();
+      allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+    // Ek iş / değişiklik: müşteriye gösterilen fiyat ve süre burada; maliyet ayrı belgede.
+    match /ek_isler/{id} {
+      allow read, create, update: if ofis();
+      allow delete: if yonetici();
+    }
+    match /ek_is_maliyet/{id} {
+      allow read: if patronlar();
+      allow create, update: if ofis();
+      allow delete: if yonetici();
+    }
+    // Müşterinin ek iş onayı/reddi: yalnız siparişte o an onaya sunulan ek iş için, bir kez.
+    match /ek_is_onaylari/{onayId} {
+      allow get: if true;
+      allow list: if ekip();
+      allow create: if request.resource.data.keys().hasOnly(['siparisId', 'ekIsId', 'karar', 'not', 'ad', 'zaman'])
+                    && request.resource.data.karar in ['onay', 'red']
+                    && request.resource.data.zaman == request.time
+                    && request.resource.data.ekIsId is string
+                    && request.resource.data.get('not', '') is string && request.resource.data.get('not', '').size() <= 1000
+                    && request.resource.data.get('ad', '') is string && request.resource.data.get('ad', '').size() <= 80
+                    && onayId == request.resource.data.siparisId + '_' + request.resource.data.ekIsId
+                    && exists(/databases/$(database)/documents/ortak_teklifler/$(request.resource.data.siparisId))
+                    && get(/databases/$(database)/documents/ortak_teklifler/$(request.resource.data.siparisId)).data.get('ekIsBekleyen', '') == request.resource.data.ekIsId;
+      allow delete: if yonetici();
+    }
+
     // ---------------------------------------------------------------- üretim, montaj, kalite
     match /montajlar/{siparisId} {
       allow read: if ekip();
@@ -126,6 +197,12 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
     match /servis_kayitlari/{id} {
+      allow read: if ekip();
+      allow create, update: if saha();
+      allow delete: if yonetici();
+    }
+    // Üretim kontrol noktaları (kesim, bant, delik, menteşe, gövde, kapak, sevkiyat)
+    match /uretim_kontrol/{siparisId} {
       allow read: if ekip();
       allow create, update: if saha();
       allow delete: if yonetici();
@@ -156,6 +233,11 @@ service cloud.firestore {
     match /satin_alma/{id} {
       allow read, create, update: if patronlar();
       allow delete: if yonetici();
+    }
+    // Malzeme alış fiyat geçmişi: kayıtlar silinmez, eski teklifler kendi anlık maliyetini korur.
+    match /fiyat_gecmisi/{id} {
+      allow read, create: if patronlar();
+      allow update, delete: if yonetici();
     }
     match /tedarikci_odemeleri/{id} {
       allow read, create: if patronlar();
