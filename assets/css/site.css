@@ -269,3 +269,29 @@ footer a:hover { color: var(--ink); }
 .kat-linkler { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .kat-linkler a { border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; text-decoration: none; color: var(--ink); background: var(--white); font-size: 14px; }
 @media (max-width: 760px) { .kat-ikili { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------- V5: müşteriye özel sayfalar */
+.dm-m-ust { margin-bottom: 22px; }
+.dm-m-ust h1 { font-family: 'Outfit', sans-serif; font-size: clamp(26px, 6vw, 40px); line-height: 1.15; margin: 6px 0; }
+.dm-m-kutu { background: var(--white, #fff); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 16px 0; }
+.dm-m-paketler { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.dm-m-paket { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dm-m-paket.secili { border: 2px solid #B49A70; }
+.dm-m-paket img { width: 100%; height: 190px; object-fit: cover; border-radius: 12px; }
+.dm-m-paket h2 { font-family: 'Outfit', sans-serif; font-size: 22px; margin: 0; }
+.dm-m-fiyat { font-size: 24px; font-weight: 700; color: #202326; }
+.dm-m-paket ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.dm-m-paket li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.dm-m-paket li span { color: var(--muted); }
+.dm-m-paket li b { text-align: right; overflow-wrap: anywhere; }
+.dm-m-sec { margin-top: auto; min-height: 48px; width: 100%; }
+.dm-m-tamam { color: #15803d; font-weight: 700; }
+.dm-m-not { font-size: 12.5px; color: var(--muted); margin-top: 18px; }
+.dm-m-grup h2 { font-family: 'Outfit', sans-serif; font-size: 20px; margin: 20px 0 10px; }
+.dm-m-secimler { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.dm-m-secim { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.dm-m-secim img, .dm-m-bos { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; background: #F5F4F0; }
+.dm-m-etiket { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #eef0f2; align-self: flex-start; }
+.dm-m-etiket.yesil { background: #e7f5ec; color: #15803d; } .dm-m-etiket.sari { background: #fef3c7; color: #92400e; }
+.dm-yazdir { margin-top: 8px; }
+@media print { header, footer, .dm-yazdir, .dm-m-sec, .mobil-bar, #dmTercih { display: none !important; } .dm-m-paket, .dm-m-secim { break-inside: avoid; } body { background: #fff; } }
