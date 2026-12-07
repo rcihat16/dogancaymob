@@ -694,7 +694,11 @@
     function yorumlariYukle() {
         var hedef = document.getElementById('yorumListesi');
         var bolum = document.getElementById('yorumlar');
-        var gizle = function () { bolum.style.display = 'none'; document.querySelectorAll('a[href="#yorumlar"]').forEach(function (a) { a.parentNode.tagName === 'LI' ? a.parentNode.remove() : a.remove(); }); };
+        // Sitede yorum yoksa bölüm gizlenmez; Google'daki gerçek puana yönlendirilir (sahte yorum gösterilmez).
+        var gizle = function () {
+            hedef.innerHTML = '<a class="review reveal in" style="text-decoration:none;color:inherit" href="' + esc(A.haritaLinki || 'https://www.google.com/maps/search/?api=1&query=Do%C4%9Fan%C3%A7ay+Mobilya+Dekorasyon') + '" target="_blank" rel="noopener"><div class="stars" aria-label="5 / 5">★★★★★</div><p>Google Haritalar\'da müşterilerimizden 5,0 puan aldık. Yorumların tamamını Google\'da okuyabilirsiniz.</p><div class="who">Google yorumlarını aç →<span>Doğançay Mobilya Dekorasyon</span></div></a>';
+            var pp = bolum.querySelector('.section-head p'); if (pp) pp.textContent = 'Müşterilerimizin Google Haritalar\'da yaptığı değerlendirmeler.';
+        };
         function yukle(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
         yukle('https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js')
             .then(function () { return yukle('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js'); })
