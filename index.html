@@ -140,7 +140,22 @@
         .alt { background: var(--bg-alt); }
         .projects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
         .project { border-radius: var(--radius); overflow: hidden; background: var(--white); border: 1px solid var(--line); }
-        .project .media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #ddd; }
+        .pfiltre { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 22px; }
+        .pfiltre button { border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 14px; cursor: pointer; }
+        .pfiltre button.aktif { background: var(--ink); color: #fff; border-color: var(--ink); }
+        .project.gizli { display: none; }
+        .project .media.tikla { cursor: zoom-in; }
+        .project .tasarim-etiket { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,.9); color: var(--ink); }
+        .pgoster { position: fixed; inset: 0; z-index: 200; background: rgba(15,14,12,.92); display: none; align-items: center; justify-content: center; padding: 16px; }
+        .pgoster.acik { display: flex; }
+        .pgoster img { max-width: 100%; max-height: 86vh; border-radius: 10px; }
+        .pgoster figcaption { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; color: #fff; font-size: 15px; }
+        .pgoster button { position: absolute; background: rgba(255,255,255,.14); color: #fff; border: 0; width: 46px; height: 46px; border-radius: 50%; font-size: 22px; cursor: pointer; }
+        .pgoster .kapat { top: 14px; right: 14px; }
+        .pgoster .onceki { left: 10px; top: 50%; transform: translateY(-50%); }
+        .pgoster .sonraki { right: 10px; top: 50%; transform: translateY(-50%); }
+        .hero-visual img.kapak { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .project .media { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #ddd; }
         .project .media img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
         .project .media .before { clip-path: inset(0 50% 0 0); }
         .project .media input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
@@ -381,7 +396,7 @@
             <div class="section-head reveal">
                 <span class="eyebrow">Tamamlanan Projeler</span>
                 <h2>Atölyemizden çıkan işler</h2>
-                <p>Kartın üzerinde parmağınızı ya da farenizi kaydırarak öncesi ve sonrası hâlini karşılaştırabilirsiniz.</p>
+                <p id="projeAciklama">Ölçüye özel ürettiğimiz mutfak, gardırop, banyo ve oda mobilyalarından örnekler. Büyütmek için fotoğrafa dokunun.</p>
             </div>
             <div id="projeAlani"></div>
         </div>
@@ -534,15 +549,75 @@
                 }).join('') + '</div></div>';
             return;
         }
-        alan.innerHTML = '<div class="projects">' + pr.map(function (p) {
+        var kats = [];
+        pr.forEach(function (p) { if (p.kategori && kats.indexOf(p.kategori) < 0) kats.push(p.kategori); });
+        var filtre = kats.length > 1 ? '<div class="pfiltre reveal">' + ['Tümü'].concat(kats).map(function (k, i) {
+            return '<button type="button" data-k="' + esc(i ? k : '') + '"' + (i ? '' : ' class="aktif"') + '>' + esc(k) + '</button>';
+        }).join('') + '</div>' : '';
+        if (pr.some(function (p) { return p.once; })) document.getElementById('projeAciklama').textContent += ' Öncesi/sonrası olan kartlarda parmağınızı kaydırarak karşılaştırabilirsiniz.';
+        alan.innerHTML = filtre + '<div class="projects">' + pr.map(function (p, i) {
             var media = p.once
                 ? '<img src="' + esc(p.sonra) + '" alt="' + esc(p.baslik) + ' – sonrası" loading="lazy">' +
                   '<img class="before" src="' + esc(p.once) + '" alt="' + esc(p.baslik) + ' – öncesi" loading="lazy">' +
                   '<span class="tag" style="left:12px">Öncesi</span><span class="tag" style="right:12px">Sonrası</span>' +
                   '<div class="divider"></div><input type="range" min="0" max="100" value="50" aria-label="Öncesi sonrası karşılaştırma" oninput="karsilastir(this)">'
-                : '<img src="' + esc(p.sonra) + '" alt="' + esc(p.baslik) + '" loading="lazy">';
-            return '<article class="project reveal"><div class="media">' + media + '</div><div class="body"><span>' + esc(p.kategori || '') + '</span><h3>' + esc(p.baslik || '') + '</h3></div></article>';
+                : '<img src="' + esc(p.sonra) + '" alt="' + esc(p.baslik) + '" loading="lazy">' + (p.tasarim ? '<span class="tasarim-etiket">3D tasarım</span>' : '');
+            return '<article class="project reveal" data-k="' + esc(p.kategori || '') + '"><div class="media' + (p.once ? '' : ' tikla') + '" data-i="' + i + '">' + media + '</div><div class="body"><span>' + esc(p.kategori || '') + '</span><h3>' + esc(p.baslik || '') + '</h3></div></article>';
         }).join('') + '</div>';
+        alan.addEventListener('click', function (e) {
+            var b = e.target.closest('.pfiltre button');
+            if (b) {
+                alan.querySelectorAll('.pfiltre button').forEach(function (x) { x.classList.toggle('aktif', x === b); });
+                var k = b.getAttribute('data-k');
+                alan.querySelectorAll('.project').forEach(function (a) { a.classList.toggle('gizli', !!k && a.getAttribute('data-k') !== k); a.classList.add('in'); });
+                return;
+            }
+            var m = e.target.closest('.media.tikla');
+            if (m) fotoAc(+m.getAttribute('data-i'));
+        });
+        var gos = document.createElement('figure');
+        gos.className = 'pgoster';
+        gos.innerHTML = '<img alt=""><figcaption></figcaption><button class="kapat" aria-label="Kapat">✕</button><button class="onceki" aria-label="Önceki">‹</button><button class="sonraki" aria-label="Sonraki">›</button>';
+        document.body.appendChild(gos);
+        var su = 0;
+        function gorunenler() {
+            return Array.prototype.filter.call(alan.querySelectorAll('.project'), function (a) { return !a.classList.contains('gizli'); })
+                .map(function (a) { return +a.querySelector('.media').getAttribute('data-i'); }).filter(function (i) { return !pr[i].once; });
+        }
+        function fotoAc(i) {
+            su = i;
+            gos.querySelector('img').src = pr[i].sonra;
+            gos.querySelector('img').alt = pr[i].baslik || '';
+            gos.querySelector('figcaption').textContent = (pr[i].baslik || '') + (pr[i].tasarim ? ' (3D tasarım)' : '');
+            gos.classList.add('acik');
+        }
+        function kaydir(y) { var g = gorunenler(); var j = g.indexOf(su); if (g.length) fotoAc(g[(j + y + g.length) % g.length]); }
+        gos.addEventListener('click', function (e) {
+            if (e.target.classList.contains('onceki')) kaydir(-1);
+            else if (e.target.classList.contains('sonraki')) kaydir(1);
+            else if (e.target.tagName !== 'IMG') gos.classList.remove('acik');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (!gos.classList.contains('acik')) return;
+            if (e.key === 'Escape') gos.classList.remove('acik');
+            if (e.key === 'ArrowLeft') kaydir(-1);
+            if (e.key === 'ArrowRight') kaydir(1);
+        });
+        var tx = null;
+        gos.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+        gos.addEventListener('touchend', function (e) { if (tx === null) return; var d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) kaydir(d < 0 ? 1 : -1); tx = null; });
+    })();
+
+    // ---------- Kapak fotoğrafı ----------
+    (function () {
+        var k = (A.projeler || []).filter(function (p) { return p && p.kapak && p.sonra; })[0];
+        var hv = document.querySelector('.hero-visual');
+        if (!k || !hv) return;
+        var im = document.createElement('img');
+        im.className = 'kapak'; im.src = k.sonra; im.alt = k.baslik || 'Doğançay Mobilya projesi';
+        im.onload = function () { var sv = hv.querySelector(':scope > svg'); if (sv) sv.style.display = 'none'; };
+        hv.insertBefore(im, hv.firstChild);
+        hv.removeAttribute('aria-hidden');
     })();
     function karsilastir(r) {
         var m = r.parentNode;
@@ -580,6 +655,7 @@
         var ig = '<svg viewBox="0 0 24 24"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5m5 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10m0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6m5.5-3.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/></svg>';
         var trk = '<svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m-9 14-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/></svg>';
         if (A.telefon) L.push('<a href="tel:' + esc(String(A.telefon).replace(/[^0-9+]/g, '')) + '">' + tel + '<span><small>Telefon</small>' + esc(A.telefon) + '</span></a>');
+        if (A.telefon2) L.push('<a href="tel:' + esc(String(A.telefon2).replace(/[^0-9+]/g, '')) + '">' + tel + '<span><small>Telefon 2</small>' + esc(A.telefon2) + '</span></a>');
         if (A.eposta) L.push('<a href="mailto:' + esc(A.eposta) + '">' + mail + '<span><small>E-posta</small>' + esc(A.eposta) + '</span></a>');
         if (A.instagram) L.push('<a href="' + esc(A.instagram) + '" target="_blank" rel="noopener">' + ig + '<span><small>Instagram</small>Projelerimizi takip edin</span></a>');
         var adres = '<span><small>Atölye</small>' + esc(A.adres || 'Bursa') + '</span>';
