@@ -23,6 +23,8 @@ async function t(ad, fn) {
     await setDoc(doc(db, 'ortak_teklifler', 'S1'), { musteri: 'Ali', durum: 'Kaparo Alındı', toplamNum: 1000, odemeler: [], olcuOnay: { surum: 2, hash: 'h2' } });
     await setDoc(doc(db, 'is_ortaklari', 'MIMAB12'), { refKod: 'MIMAB12', firma: 'Mimarlık', tur: 'Mimar' });
     await setDoc(doc(db, 'adaylar', 'A1'), { ad: 'Aday', asama: 'Yeni kayıt' });
+    await setDoc(doc(db, 'randevular', 'R1'), { ad: 'Müşteri', durum: 'talep', tarih: '2030-01-10', aralik: '09:00-11:00' });
+    await setDoc(doc(db, 'randevular', 'R2'), { ad: 'Onaylı', durum: 'onaylandi', tarih: '2030-01-10', aralik: '09:00-11:00', onaylayan: 'yonetici@x.com' });
     // SEED-SON
   });
   const db = e => e ? env.authenticatedContext(e.replace(/\W/g, '_'), { email: e }).firestore() : env.unauthenticatedContext().firestore();
@@ -49,6 +51,27 @@ async function t(ad, fn) {
   await t('ortak dönüş hedeflerini değiştirir', () => assertSucceeds(setDoc(doc(ort, 'ayarlar_ic', 'donus'), { hedefDk: 15, uyariDk: 60, kritikDk: 1440 })));
   await t('personel dönüş hedeflerini okur', () => assertSucceeds(getDoc(doc(per, 'ayarlar_ic', 'donus'))));
   await t('müşteri dönüş hedeflerini okuyamaz', () => assertFails(getDoc(doc(misafir, 'ayarlar_ic', 'donus'))));
+
+  console.log('V4-3: keşif randevusu');
+  const rdv = x => Object.assign({ ad: 'Ayşe Demir', telefon: '05421112233', tur: 'Mutfak', ilce: 'Nilüfer', adres: 'Görükle Mah. 1. Sok', tarih: '2030-01-11', aralik: '11:00-13:00', not: '', kaynak: 'direkt', izin: true, durum: 'talep', zaman: serverTimestamp() }, x || {});
+  await t('müşteri randevu talebi bırakır', () => assertSucceeds(addDoc(collection(misafir, 'randevular'), rdv())));
+  await t('müşteri onaylı randevu oluşturamaz', () => assertFails(addDoc(collection(misafir, 'randevular'), rdv({ durum: 'onaylandi' }))));
+  await t('KVKK onayı olmadan talep yazılamaz', () => assertFails(addDoc(collection(misafir, 'randevular'), rdv({ izin: false }))));
+  await t('geçersiz saat aralığı reddedilir', () => assertFails(addDoc(collection(misafir, 'randevular'), rdv({ aralik: '22:00-23:00' }))));
+  await t('bozuk tarih reddedilir', () => assertFails(addDoc(collection(misafir, 'randevular'), rdv({ tarih: '11.01.2030' }))));
+  await t('fazladan alan reddedilir', () => assertFails(addDoc(collection(misafir, 'randevular'), rdv({ onaylayan: 'x' }))));
+  await t('istemci saatiyle talep reddedilir', () => assertFails(addDoc(collection(misafir, 'randevular'), rdv({ zaman: new Date() }))));
+  await t('müşteri randevuları okuyamaz', () => assertFails(getDocs(collection(misafir, 'randevular'))));
+  await t('müşteri talebi değiştiremez', () => assertFails(updateDoc(doc(misafir, 'randevular', 'R1'), { durum: 'iptal' })));
+  await t('personel randevuyu onaylayamaz', () => assertFails(updateDoc(doc(per, 'randevular', 'R1'), { durum: 'onaylandi', onaylayan: 'personel@x.com', onayZamani: serverTimestamp() })));
+  await t('personel talebin gününü değiştirir', () => assertSucceeds(updateDoc(doc(per, 'randevular', 'R1'), { tarih: '2030-01-12', aralik: '13:00-15:00' })));
+  await t('personel onaylı randevunun gününü değiştiremez', () => assertFails(updateDoc(doc(per, 'randevular', 'R2'), { tarih: '2030-01-15' })));
+  await t('personel onaylı randevuya ofis notu yazar', () => assertSucceeds(updateDoc(doc(per, 'randevular', 'R2'), { ofisNotu: 'Kapı kodu 12' })));
+  await t('yönetici başkası adına onaylayamaz', () => assertFails(updateDoc(doc(yon, 'randevular', 'R1'), { durum: 'onaylandi', onaylayan: 'ortak@x.com', onayZamani: serverTimestamp() })));
+  await t('yönetici kendi adıyla onaylar', () => assertSucceeds(updateDoc(doc(yon, 'randevular', 'R1'), { durum: 'onaylandi', onaylayan: 'yonetici@x.com', onayZamani: serverTimestamp() })));
+  await t('atölye randevuları okuyamaz', () => assertFails(getDocs(collection(ato, 'randevular'))));
+  await t('personel telefonla gelen talebi ekler', () => assertSucceeds(addDoc(collection(per, 'randevular'), { ad: 'Tel', tarih: '2030-01-13', aralik: '09:00-11:00', durum: 'talep', zaman: serverTimestamp(), ofisNotu: '' })));
+  await t('personel randevuyu silemez', () => assertFails(deleteDoc(doc(per, 'randevular', 'R2'))));
 
   // TEST-SON
 

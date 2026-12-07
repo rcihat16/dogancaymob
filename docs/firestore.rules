@@ -152,6 +152,34 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // ---------------------------------------------------------------- V4: keşif randevusu
+    // Sitedeki formdan herkes yalnız "talep" ekler. Kesin randevu (onaylandi) yalnız yönetici/ortak onayıyla;
+    // onaylayan ve onay saati kayda yazılır. Ofis talebi düzenler, reddeder ya da iptal eder.
+    match /randevular/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ad', 'telefon', 'tur', 'ilce', 'adres', 'tarih', 'aralik', 'not', 'kaynak', 'izin', 'durum', 'zaman'])
+                    && request.resource.data.ad is string && request.resource.data.ad.size() >= 2 && request.resource.data.ad.size() <= 80
+                    && request.resource.data.telefon is string && request.resource.data.telefon.size() >= 10 && request.resource.data.telefon.size() <= 20
+                    && request.resource.data.tur is string && request.resource.data.tur.size() <= 40
+                    && request.resource.data.ilce is string && request.resource.data.ilce.size() <= 40
+                    && request.resource.data.adres is string && request.resource.data.adres.size() >= 5 && request.resource.data.adres.size() <= 300
+                    && request.resource.data.tarih is string && request.resource.data.tarih.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+                    && request.resource.data.aralik in ['09:00-11:00', '11:00-13:00', '13:00-15:00', '15:00-17:00', '17:00-19:00']
+                    && request.resource.data.get('not', '') is string && request.resource.data.get('not', '').size() <= 600
+                    && request.resource.data.get('kaynak', '') is string && request.resource.data.get('kaynak', '').size() <= 200
+                    && request.resource.data.izin == true
+                    && request.resource.data.durum == 'talep'
+                    && request.resource.data.zaman == request.time;
+      allow create: if ofis() && request.resource.data.durum == 'talep' && request.resource.data.tarih is string && request.resource.data.zaman == request.time;
+      allow read: if ofis();
+      allow update: if patronlar()
+                    && (request.resource.data.durum != 'onaylandi' || resource.data.durum == 'onaylandi'
+                        || (request.resource.data.onaylayan == eposta() && request.resource.data.onayZamani == request.time));
+      allow update: if ofis()
+                    && ((request.resource.data.durum in ['talep', 'reddedildi', 'iptal'] && !degisen().hasAny(['onaylayan', 'onayZamani']))
+                        || degisen().hasOnly(['ofisNotu']));
+      allow delete: if yonetici();
+    }
+
     // ---------------------------------------------------------------- keşif, parça listesi, ek iş
     match /kesifler/{id} {
       allow read: if ekip();

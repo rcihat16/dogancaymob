@@ -124,6 +124,56 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(3)) {
+      console.log('3) Keşif randevusu');
+      const gunSec = n => { let d = new Date(); d.setDate(d.getDate() + n); while (d.getDay() === 0) d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      let g = gunSec(3);
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.goto('http://localhost:5599/randevu.html?utm_source=google'); await p.waitForTimeout(700);
+      dogrula('Randevu formu mobilde taşmıyor', await p.evaluate(() => document.documentElement.scrollWidth <= 390));
+      await p.fill('#dmRandevu input[name=ad]', 'Randevu Müşterisi'); await p.fill('#dmRandevu input[name=telefon]', '0542 333 44 55');
+      await p.selectOption('#dmRandevu select[name=tur]', 'Gardırop'); await p.selectOption('#dmRandevu select[name=ilce]', 'Osmangazi');
+      await p.fill('#dmRandevu textarea[name=adres]', 'Çekirge Mah. Örnek Sok. No 5');
+      await p.fill('#dmRandevu input[name=tarih]', new Date().toISOString().slice(0, 10));
+      await p.check('#dmRandevu input[name=izin]'); await p.click('#dmRandevu button[type=submit]'); await p.waitForTimeout(300);
+      dogrula('Bugün için randevu talebi engellenir', /yarından itibaren/.test(await p.textContent('#dmRandevu .tf-mesaj')));
+      await p.fill('#dmRandevu input[name=tarih]', g); await p.selectOption('#dmRandevu select[name=aralik]', '11:00-13:00');
+      await p.click('#dmRandevu button[type=submit]'); await p.waitForSelector('#dmRandevu .tf-tamam', { timeout: 10000 }).catch(() => {});
+      dogrula('Randevu talebi gönderildi (onay bekliyor mesajı)', /onayımızdan sonra kesinleşir/.test(await p.textContent('#dmRandevu')));
+      await p.setViewportSize({ width: 1280, height: 900 });
+      let rl = await belgeler('randevular'); let r = rl.find(x => alan(x, 'ad') === 'Randevu Müşterisi'); let rid = r && r.name.split('/').pop();
+      dogrula('Talep "talep" durumunda kaydedildi', r && alan(r, 'durum') === 'talep' && alan(r, 'tarih') === g && /google/.test(alan(r, 'kaynak')));
+      await yaz('randevular', 'RV0', { ad: 'Önceki Onaylı', durum: 'onaylandi', tarih: g, aralik: '11:00-13:00', ilce: 'Nilüfer', tur: 'Mutfak', onaylayan: 'yonetici@x.com', adayId: 'x' });
+      await giris(p, 'personel@x.com'); await p.waitForTimeout(1200);
+      let ad = await oku('adaylar', 'rdv_' + rid);
+      dogrula('Randevu talebi satış hunisine aday oldu', ad && alan(ad, 'randevuId') === rid && alan(ad, 'ilgi') === 'Gardırop' && /Osmangazi/.test(alan(ad, 'adres')));
+      await p.evaluate(() => switchTab('randevuView', null)); await p.waitForTimeout(400);
+      let bk = await p.textContent('#rdBekleyen');
+      dogrula('Onay bekleyen listesinde çakışma uyarısı', /Randevu Müşterisi/.test(bk) && /Aynı saatte onaylı randevu var: Önceki Onaylı/.test(bk), bk.slice(0, 200));
+      await p.evaluate(id => DM.randevuAc(id), rid); await p.waitForTimeout(200);
+      dogrula('Personel onay düğmesini görmez', !(await p.$('#dmPencere button[onclick^="DM.randevuOnayla"]')));
+      await p.evaluate(() => switchTab('ajandaView', null)); await p.evaluate(() => DM.pencereKapat()); await p.waitForTimeout(500);
+      dogrula('Ajandada keşif randevuları', /Keşif randevuları/.test(await p.textContent('#ajandaView')) && /Randevu Müşterisi/.test(await p.textContent('#ajKesifler')));
+      dogrula('Takvimde keşif noktası', !!(await p.$(`#ajTakvim .nokta.kesif-talep`)));
+      await p.evaluate(() => switchTab('kontrolView', null)); await p.waitForTimeout(400);
+      dogrula('Kontrol merkezinde randevu onayı görevi', /Keşif randevusu onayı: Randevu Müşterisi/.test(await p.textContent('#kontrolView')));
+      await cikis(p);
+      await giris(p, 'yonetici@x.com');
+      await p.evaluate(() => switchTab('randevuView', null)); await p.waitForTimeout(400);
+      await p.evaluate(id => DM.randevuAc(id), rid); await p.waitForTimeout(200);
+      dogrula('Pencerede çakışma uyarısı', /onaylı keşif var/.test(await p.textContent('#rdCakisma')));
+      await p.selectOption('#rdAralik', '13:00-15:00'); await p.waitForTimeout(100);
+      dogrula('Saat değişince çakışma kalkar', !(await p.textContent('#rdCakisma')).trim());
+      await p.evaluate(id => DM.randevuOnayla(id), rid); await p.waitForTimeout(1000);
+      let r2 = await oku('randevular', rid);
+      dogrula('Yönetici onayladı (onaylayan ve saat kayıtlı)', alan(r2, 'durum') === 'onaylandi' && alan(r2, 'onaylayan') === 'yonetici@x.com' && !!r2.fields.onayZamani && alan(r2, 'aralik') === '13:00-15:00');
+      let ad2 = await oku('adaylar', 'rdv_' + rid);
+      dogrula('Aday Keşif aşamasına geçti, takip günü randevu günü', alan(ad2, 'asama') === 'Keşif' && alan(ad2, 'sonrakiTarih') === g);
+      dogrula('Onay sonrası WhatsApp bildirimi', !!(await p.$('#dmPencere a[href*="wa.me/905423334455"]')));
+      await p.evaluate(() => DM.pencereKapat());
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR/i.test(x));
