@@ -127,6 +127,20 @@ async function t(ad, fn) {
   await t('ortak saat ücretini yazar', () => assertSucceeds(setDoc(doc(ort, 'ayarlar_gizli', 'iscilik'), { saatUcret: 250 })));
   await t('personel süre tahminini değiştiremez', () => assertFails(setDoc(doc(per, 'ayarlar_ic', 'sure_tahmin'), { kesim: 1 })));
 
+  console.log('V4-7: fire ve hata');
+  const hk = x => Object.assign({ siparisId: 'S1', kategori: 'Yanlış kesim', asama: 'kesim', tarih: '2026-12-07', aciklama: 'Yan ters kesildi', ekIscilikDk: 30, durum: 'acik', kaydeden: 'atolye@x.com', zaman: serverTimestamp() }, x || {});
+  await t('atölye hata kaydı ekler', () => assertSucceeds(setDoc(doc(ato, 'uretim_hatalari', 'H1'), hk())));
+  await t('başkası adına hata kaydı eklenemez', () => assertFails(setDoc(doc(ato, 'uretim_hatalari', 'H2'), hk({ kaydeden: 'personel@x.com' }))));
+  await t('tanımsız hata türü reddedilir', () => assertFails(setDoc(doc(ato, 'uretim_hatalari', 'H3'), hk({ kategori: 'Diğer' }))));
+  await t('kaydeden sonradan değiştirilemez', () => assertFails(updateDoc(doc(ato, 'uretim_hatalari', 'H1'), { kaydeden: 'ortak@x.com' })));
+  await t('atölye hatayı çözüldü yapar', () => assertSucceeds(updateDoc(doc(ato, 'uretim_hatalari', 'H1'), { durum: 'cozuldu', cozum: 'Yeniden kesildi' })));
+  await t('izleyici hataları okur ama yazamaz', async () => { await assertSucceeds(getDocs(collection(izl, 'uretim_hatalari'))); return assertFails(setDoc(doc(izl, 'uretim_hatalari', 'H4'), hk({ kaydeden: 'izleyici@x.com' }))); });
+  await t('atölye hata maliyetini okuyamaz', () => assertFails(getDoc(doc(ato, 'hata_maliyet', 'H1'))));
+  await t('personel hata maliyetini yazamaz', () => assertFails(setDoc(doc(per, 'hata_maliyet', 'H1'), { ekMalzeme: 1 })));
+  await t('ortak hata maliyetini yazar', () => assertSucceeds(setDoc(doc(ort, 'hata_maliyet', 'H1'), { ekMalzeme: 900 })));
+  await t('müşteri hataları okuyamaz', () => assertFails(getDocs(collection(misafir, 'uretim_hatalari'))));
+  await t('atölye hata kaydını silemez', () => assertFails(deleteDoc(doc(ato, 'uretim_hatalari', 'H1'))));
+
   // TEST-SON
 
   await env.cleanup();

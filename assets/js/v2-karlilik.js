@@ -25,6 +25,8 @@
     });
     let ted = DM.tedarikOzet ? DM.tedarikOzet().alimlar : [];
     ted.filter(a => a.siparisId === id && a.durum === 'teslim').forEach(a => k.malzeme += a.toplam || 0);
+    // V4: kayıtlı üretim hatalarının tahmini zararı "Fire" kalemine eklenir
+    if (DM.hataZarariSiparis) k.fire += DM.hataZarariSiparis(id) || 0;
     return k;
   }
   function hesap(s) {

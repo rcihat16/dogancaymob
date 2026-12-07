@@ -244,6 +244,21 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // ---------------------------------------------------------------- V4: fire ve hata analizi
+    match /uretim_hatalari/{id} {
+      allow read: if ekip();
+      allow create: if saha() && request.resource.data.kaydeden == eposta() && request.resource.data.zaman == request.time
+                    && request.resource.data.kategori in ['Yanlış ölçü', 'Yanlış kesim', 'Bantlama hatası', 'Delik hatası', 'Malzeme kusuru', 'Tasarım hatası', 'Montaj hatası', 'Müşteri değişikliği']
+                    && request.resource.data.durum in ['acik', 'cozuldu'];
+      allow update: if saha() && request.resource.data.kaydeden == resource.data.kaydeden && request.resource.data.zaman == resource.data.zaman
+                    && request.resource.data.durum in ['acik', 'cozuldu'];
+      allow delete: if yonetici();
+    }
+    // Hatanın para karşılığı: yalnız yönetici ve ortak
+    match /hata_maliyet/{id} {
+      allow read, write: if patronlar();
+    }
+
     // ---------------------------------------------------------------- keşif, parça listesi, ek iş
     match /kesifler/{id} {
       allow read: if ekip();

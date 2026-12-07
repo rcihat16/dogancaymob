@@ -25,6 +25,7 @@
     if (patron()) d.push(db.collection('ayarlar_gizli').doc('iscilik').onSnapshot(x => { saatUcret = x.exists ? +x.data().saatUcret || 0 : 0; ciz(); }, e => console.warn(e.message)));
     sayac = setInterval(() => { let e = document.getElementById('szSayac'); if (e) e.textContent = gecen(); }, 1000);
   }
+  DM.saatUcret = () => (patron() ? saatUcret : 0);
   const aktifKayit = () => kilit && kilit.aktif ? kayitlar.find(k => k.id === kilit.aktif) || { id: kilit.aktif } : null;
   function gecen() {
     let a = aktifKayit(); let b = a && DMH.tarihAl(a.baslangic); if (!b) return '00:00:00';

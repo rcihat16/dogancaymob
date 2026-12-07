@@ -313,6 +313,46 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(7)) {
+      console.log('7) Fire ve hata analizi');
+      await giris(p, 'atolye@x.com');
+      await p.evaluate(() => switchTab('hataView', null)); await p.waitForTimeout(400);
+      await p.evaluate(() => DM.hataAc(null)); await p.waitForTimeout(200);
+      dogrula('Atölye maliyet alanını görmez', !(await p.$('#htMalzeme')));
+      await p.selectOption('#htSiparis', 'Q1'); await p.check('input[name=htKat][value="Yanlış ölçü"]', { force: true });
+      await p.fill('#htAciklama', 'Üst dolap yanları 10 mm kısa kesildi'); await p.fill('#htMalzemeAc', 'Yarım tabaka 18 mm'); await p.fill('#htDk', '60');
+      await p.selectOption('#htDurum', 'cozuldu'); await p.evaluate(() => DM.hataKaydet(null)); await p.waitForTimeout(300);
+      dogrula('Çözümsüz "çözüldü" kaydedilmez', !(await belgeler('uretim_hatalari')).length);
+      await p.selectOption('#htDurum', 'acik'); await p.evaluate(() => DM.hataKaydet(null)); await p.waitForTimeout(1000);
+      let hl = await belgeler('uretim_hatalari');
+      dogrula('Hata kaydedildi (kaydeden, ek işçilik)', hl.length === 1 && alan(hl[0], 'kaydeden') === 'atolye@x.com' && alan(hl[0], 'ekIscilikDk') === 60);
+      await cikis(p);
+      await yaz('uretim_hatalari', 'HX2', { siparisId: 'Q1', kategori: 'Bantlama hatası', asama: 'bantlama', tarih: iso(0), aciklama: 'Bant kalktı', ekIscilikDk: 20, durum: 'cozuldu', cozum: 'Yeniden bantlandı', kaydeden: 'personel@x.com' });
+      await yaz('uretim_hatalari', 'HX3', { siparisId: 'Q1', kategori: 'Yanlış ölçü', asama: 'tasarim', tarih: iso(0), aciklama: 'Niş ölçüsü yanlış', ekIscilikDk: 0, durum: 'acik', kaydeden: 'personel@x.com' });
+      await yaz('uretim_hatalari', 'HX4', { siparisId: 'Q1', kategori: 'Montaj hatası', asama: 'montaj', tarih: '2025-01-15', aciklama: 'Eski', durum: 'cozuldu', kaydeden: 'personel@x.com' });
+      await giris(p, 'ortak@x.com');
+      await p.evaluate(() => switchTab('hataView', null)); await p.waitForTimeout(600);
+      let hid = hl[0].name.split('/').pop();
+      await p.evaluate(id => DM.hataAc(id), hid); await p.fill('#htMalzeme', '1500'); await p.evaluate(id => DM.hataKaydet(id), hid); await p.waitForTimeout(1000);
+      dogrula('Ortak hata maliyetini girdi (ayrı gizli belge)', alan(await oku('hata_maliyet', hid), 'ekMalzeme') === 1500 && !JSON.stringify((await oku('uretim_hatalari', hid)).fields).includes('1500'));
+      await yaz('ayarlar_gizli', 'iscilik', { saatUcret: 300 }); await p.waitForTimeout(800);
+      let oz = await p.textContent('#htOzet');
+      dogrula('Aylık özet: 3 kayıt, en sık Yanlış ölçü, zarar', /Kayıt: 3/.test(oz) && /En sık: Yanlış ölçü/.test(oz) && /Tahmini zarar/.test(oz), oz);
+      let z = await p.evaluate(() => DM.hataZarariSiparis('Q1'));
+      dogrula('Tahmini zarar = malzeme + işçilik × saat ücreti', Math.abs(z - (1500 + 60 / 60 * 300 + 20 / 60 * 300)) < 0.02, String(z));
+      dogrula('Kategori çubuklarında sıralama', (await p.textContent('#htKategori')).indexOf('Yanlış ölçü') < (await p.textContent('#htKategori')).indexOf('Bantlama'));
+      let kr = await p.evaluate(() => { let s = DM.siparis('Q1'); return DM.karlilik(s).kalem.fire; });
+      dogrula('Kârlılıkta Fire kalemine eklendi', Math.abs(kr - z) < 0.02, String(kr));
+      await p.evaluate(() => DM.siparisDosyasiAc('Q1', 'hata')); await p.waitForTimeout(600);
+      dogrula('Sipariş dosyasında Hata / fire sekmesi', /Toplam tahmini zarar/.test(await p.textContent('#dmPencere')));
+      await p.evaluate(() => DM.pencereKapat());
+      const [rw] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.hataRaporu())]);
+      await rw.waitForLoadState(); let rt = await rw.textContent('body');
+      dogrula('Aylık PDF raporu', /Hata ve fire raporu/.test(rt) && /Yanlış ölçü/.test(rt) && /Üst dolap yanları/.test(rt));
+      await rw.close();
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR|Zaten açık bir iş süreniz/i.test(x));
