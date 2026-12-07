@@ -102,6 +102,31 @@ async function t(ad, fn) {
   await t('atölye standart modülü silemez', () => assertFails(deleteDoc(doc(ato, 'modul_kayitlari', 'M1'))));
   await t('atölye BOM\'a modül parçası ekler', () => assertSucceeds(setDoc(doc(ato, 'bom', 'S1'), { parcalar: [{ ad: 'Yan', en: 720, boy: 560, adet: 2 }], donanim: [{ ad: 'Menteşe', adet: 4 }] })));
 
+  console.log('V4-6: iş süreleri');
+  const { serverTimestamp: st } = require('firebase/firestore');
+  const basla = async (c, eposta, id, ekKilit) => { const b = writeBatch(c); b.set(doc(c, 'is_sureleri', id), { siparisId: 'S1', asama: 'kesim', personel: eposta, durum: 'aktif', baslangic: st() }); b.set(doc(c, 'sure_kilit', eposta), Object.assign({ aktif: id }, ekKilit || {})); return b.commit(); };
+  const bitir = async (c, eposta, id) => { const b = writeBatch(c); b.update(doc(c, 'is_sureleri', id), { durum: 'bitti', bitis: st() }); b.set(doc(c, 'sure_kilit', eposta), { aktif: '' }); return b.commit(); };
+  await t('atölye kendi süresini başlatır', () => assertSucceeds(basla(ato, 'atolye@x.com', 'Z1')));
+  await t('açık süre varken ikinci süre başlatılamaz', () => assertFails(basla(ato, 'atolye@x.com', 'Z2')));
+  await t('kilitsiz tek başına süre kaydı açılamaz', () => assertFails(setDoc(doc(ato, 'is_sureleri', 'Z3'), { siparisId: 'S1', asama: 'kesim', personel: 'atolye@x.com', durum: 'aktif', baslangic: st() })));
+  await t('başkası adına süre başlatılamaz', () => assertFails(basla(ato, 'atolye2@x.com', 'Z4')));
+  await t('istemci saatiyle başlatılamaz', async () => { const b = writeBatch(C.ato2); b.set(doc(C.ato2, 'is_sureleri', 'Z5'), { siparisId: 'S1', asama: 'kesim', personel: 'atolye2@x.com', durum: 'aktif', baslangic: new Date(2020, 0, 1) }); b.set(doc(C.ato2, 'sure_kilit', 'atolye2@x.com'), { aktif: 'Z5' }); return assertFails(b.commit()); });
+  await t('geçersiz aşama reddedilir', async () => { const b = writeBatch(C.ato2); b.set(doc(C.ato2, 'is_sureleri', 'Z6'), { siparisId: 'S1', asama: 'kahve', personel: 'atolye2@x.com', durum: 'aktif', baslangic: st() }); b.set(doc(C.ato2, 'sure_kilit', 'atolye2@x.com'), { aktif: 'Z6' }); return assertFails(b.commit()); });
+  await t('çalışan başkasının süresini okuyamaz', () => assertFails(getDoc(doc(C.ato2, 'is_sureleri', 'Z1'))));
+  await t('çalışan kendi kayıtlarını sorgular', () => assertSucceeds(getDocs(query(collection(ato, 'is_sureleri'), where('personel', '==', 'atolye@x.com')))));
+  await t('çalışan tüm kayıtları listeleyemez', () => assertFails(getDocs(collection(ato, 'is_sureleri'))));
+  await t('kilidi bitirmeden boşaltmak engellenir', () => assertFails(setDoc(doc(ato, 'sure_kilit', 'atolye@x.com'), { aktif: '' })));
+  await t('çalışan başlangıç saatini değiştiremez', () => assertFails(updateDoc(doc(ato, 'is_sureleri', 'Z1'), { baslangic: new Date(2030, 0, 1) })));
+  await t('çalışan süresini bitirir', () => assertSucceeds(bitir(ato, 'atolye@x.com', 'Z1')));
+  await t('bitince yeni süre başlatılır', () => assertSucceeds(basla(ato, 'atolye@x.com', 'Z7')));
+  await t('ortak tüm süreleri okur', () => assertSucceeds(getDocs(collection(ort, 'is_sureleri'))));
+  await t('ortak unutulan süreyi düzeltir ve kilidi açar', async () => { const b = writeBatch(ort); b.update(doc(ort, 'is_sureleri', 'Z7'), { durum: 'bitti', sureDk: 45, bitis: st() }); b.set(doc(ort, 'sure_kilit', 'atolye@x.com'), { aktif: '' }); return assertSucceeds(b.commit()); });
+  await t('personel başkasının süresini düzeltemez', () => assertFails(updateDoc(doc(per, 'is_sureleri', 'Z7'), { sureDk: 1 })));
+  await t('izleyici süre başlatamaz', () => assertFails(basla(izl, 'izleyici@x.com', 'Z8')));
+  await t('personel saat ücretini okuyamaz', () => assertFails(getDoc(doc(per, 'ayarlar_gizli', 'iscilik'))));
+  await t('ortak saat ücretini yazar', () => assertSucceeds(setDoc(doc(ort, 'ayarlar_gizli', 'iscilik'), { saatUcret: 250 })));
+  await t('personel süre tahminini değiştiremez', () => assertFails(setDoc(doc(per, 'ayarlar_ic', 'sure_tahmin'), { kesim: 1 })));
+
   // TEST-SON
 
   await env.cleanup();

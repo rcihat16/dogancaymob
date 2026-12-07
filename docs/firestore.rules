@@ -210,6 +210,40 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // ---------------------------------------------------------------- V4: iş bazlı çalışma süresi
+    // Çalışan yalnız kendi adına, sunucu saatiyle süre başlatır/bitirir ve yalnız kendi kayıtlarını okur.
+    // sure_kilit/{e-posta}.aktif: açık kayıt; doluyken yeni süre başlatılamaz (aynı anda iki süre olmaz).
+    function kilitYolu() { return /databases/$(database)/documents/sure_kilit/$(eposta()); }
+    function sureYolu(id) { return /databases/$(database)/documents/is_sureleri/$(id); }
+    match /sure_kilit/{e} {
+      allow get: if saha() && (e == eposta() || patronlar());
+      allow create: if saha() && e == eposta() && request.resource.data.aktif is string && request.resource.data.aktif != ''
+                    && getAfter(sureYolu(request.resource.data.aktif)).data.durum == 'aktif'
+                    && getAfter(sureYolu(request.resource.data.aktif)).data.personel == eposta();
+      allow update: if saha() && e == eposta() && request.resource.data.aktif is string
+                    && ((resource.data.aktif == '' && request.resource.data.aktif != ''
+                         && getAfter(sureYolu(request.resource.data.aktif)).data.durum == 'aktif'
+                         && getAfter(sureYolu(request.resource.data.aktif)).data.personel == eposta())
+                     || (resource.data.aktif != '' && request.resource.data.aktif == ''
+                         && getAfter(sureYolu(resource.data.aktif)).data.durum == 'bitti'));
+      allow create, update: if patronlar() && request.resource.data.aktif == '';
+    }
+    match /is_sureleri/{id} {
+      allow read: if patronlar() || (saha() && resource.data.personel == eposta());
+      allow create: if saha() && request.resource.data.personel == eposta()
+                    && request.resource.data.keys().hasOnly(['siparisId', 'asama', 'personel', 'durum', 'baslangic'])
+                    && request.resource.data.durum == 'aktif' && request.resource.data.baslangic == request.time
+                    && request.resource.data.asama in ['hazirlik', 'kesim', 'bantlama', 'delik', 'govde', 'kapak', 'montaj']
+                    && (!exists(kilitYolu()) || get(kilitYolu()).data.aktif == '')
+                    && getAfter(kilitYolu()).data.aktif == id;
+      allow update: if saha() && resource.data.personel == eposta() && resource.data.durum == 'aktif'
+                    && degisen().hasOnly(['durum', 'bitis', 'not'])
+                    && request.resource.data.durum == 'bitti' && request.resource.data.bitis == request.time
+                    && getAfter(kilitYolu()).data.aktif == '';
+      allow update: if patronlar();
+      allow delete: if yonetici();
+    }
+
     // ---------------------------------------------------------------- keşif, parça listesi, ek iş
     match /kesifler/{id} {
       allow read: if ekip();

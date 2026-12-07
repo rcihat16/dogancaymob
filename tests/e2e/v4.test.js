@@ -266,9 +266,56 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(6)) {
+      console.log('6) İş bazlı çalışma süresi');
+      await giris(p, 'atolye@x.com');
+      await p.evaluate(() => switchTab('sureView', null)); await p.waitForTimeout(500);
+      dogrula('Atölye rapor kartını görmez', !(await p.isVisible('#szRapor')));
+      await p.selectOption('#szSiparis', 'Q1'); await p.check('input[name=szAsama][value=kesim]', { force: true });
+      await p.evaluate(() => DM.sureBaslat()); await p.waitForTimeout(1500);
+      dogrula('Süre başladı, sayaç görünüyor', /Şu an çalışılan iş/.test(await p.textContent('#szAktif')) && /Onaylı Müşteri/.test(await p.textContent('#szAktif')));
+      let z = (await belgeler('is_sureleri'))[0];
+      dogrula('Kayıt sunucu saatiyle ve kilitle açıldı', z && alan(z, 'durum') === 'aktif' && !!z.fields.baslangic && alan(await oku('sure_kilit', 'atolye@x.com'), 'aktif') === z.name.split('/').pop());
+      let hataMesaji = '';
+      p.once('dialog', d => { hataMesaji = d.message(); });
+      await p.evaluate(() => { let s = document.createElement('select'); s.id = 'szSiparis'; s.innerHTML = '<option value="Q1">Q1</option>'; document.body.appendChild(s); let r = document.createElement('input'); r.type = 'radio'; r.name = 'szAsama'; r.value = 'delik'; r.checked = true; document.body.appendChild(r); DM.sureBaslat(); });
+      await p.waitForTimeout(1200);
+      dogrula('Aynı anda ikinci süre başlatılamaz', /Zaten açık/.test(hataMesaji) && (await belgeler('is_sureleri')).length === 1, hataMesaji);
+      await p.evaluate(() => { document.querySelectorAll('body > #szSiparis, body > input[name=szAsama]').forEach(e => e.remove()); });
+      await p.fill('#szNot', 'Kesim tamam'); await p.evaluate(() => DM.sureBitir()); await p.waitForTimeout(1200);
+      let z2 = await oku('is_sureleri', z.name.split('/').pop());
+      dogrula('Süre bitti, kilit açıldı', alan(z2, 'durum') === 'bitti' && !!z2.fields.bitis && alan(await oku('sure_kilit', 'atolye@x.com'), 'aktif') === '');
+      dogrula('Bugünkü kayıtlarım listesinde', /Onaylı Müşteri/.test(await p.textContent('#szBugun')));
+      await cikis(p);
+      await yaz('is_sureleri', 'ZZ1', { siparisId: 'Q1', asama: 'kesim', personel: 'atolye@x.com', durum: 'bitti', sureDk: 150, baslangic: new Date(Date.now() - 3 * 3600000), bitis: new Date(Date.now() - 3600000) });
+      await yaz('is_sureleri', 'ZZ2', { siparisId: 'Q1', asama: 'bantlama', personel: 'personel@x.com', durum: 'aktif', baslangic: new Date(Date.now() - 11 * 3600000) });
+      await giris(p, 'ortak@x.com');
+      await p.evaluate(() => switchTab('sureView', null)); await p.waitForTimeout(500);
+      await p.evaluate(() => DM.sureAyarAc()); await p.fill('.szT[data-k=kesim]', '20'); await p.fill('#szUcretG', '300');
+      await p.evaluate(() => DM.sureAyarKaydet()); await p.waitForTimeout(1200);
+      let rp = await p.textContent('#szRapor');
+      let oz = await p.evaluate(() => DM.sureOzetSiparis('Q1'));
+      dogrula('Sipariş süre özeti (tahmin m² × dk, gerçek)', oz.asamalar.kesim.tahmin === 120 && oz.asamalar.kesim.gercek >= 150 && /Onaylı Müşteri/.test(rp), JSON.stringify(oz.asamalar.kesim));
+      dogrula('İşçilik maliyeti saat ücretinden', oz.iscilikMaliyeti > 0 && Math.abs(oz.iscilikMaliyeti - oz.gercek / 60 * 300) < 0.02, String(oz.iscilikMaliyeti));
+      dogrula('Açık kalmış süre listede', /personel@x\.com/.test(await p.textContent('#szAcik')));
+      await p.evaluate(() => switchTab('kontrolView', null)); await p.waitForTimeout(400);
+      dogrula('Kontrol merkezinde açık kalmış süre', /Açık kalmış süre/.test(await p.textContent('#kontrolView')));
+      await p.evaluate(() => switchTab('sureView', null)); await p.evaluate(() => DM.sureDuzelt('ZZ2')); await p.fill('#szDk', '240');
+      await p.evaluate(() => DM.sureDuzeltKaydet('ZZ2')); await p.waitForTimeout(1000);
+      dogrula('Ortak unutulan süreyi düzeltti', alan(await oku('is_sureleri', 'ZZ2'), 'sureDk') === 240 && alan(await oku('is_sureleri', 'ZZ2'), 'durum') === 'bitti');
+      await p.evaluate(() => DM.siparisDosyasiAc('Q1', 'sure')); await p.waitForTimeout(700);
+      dogrula('Sipariş dosyasında Süre sekmesi', /Verimlilik/.test(await p.textContent('#dmPencere')) && /Bantlama/.test(await p.textContent('#dmPencere')));
+      await p.evaluate(() => DM.pencereKapat());
+      await cikis(p);
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => switchTab('sureView', null)); await p.waitForTimeout(400);
+      dogrula('Personel başkalarının sürelerini görmez', (await p.evaluate(() => DM.sureOzetSiparis('Q1').asamalar.kesim.gercek)) === 0 && !(await p.isVisible('#szRapor')));
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
-  const hatalar = h.filter(x => !/Failed to load resource|net::ERR/i.test(x));
+  const hatalar = h.filter(x => !/Failed to load resource|net::ERR|Zaten açık bir iş süreniz/i.test(x));
   dogrula('Sayfa hatası yok', !hatalar.length, hatalar.join(' | '));
   console.log(`\n${gecen} kontrol geçti, ${kalan} kaldı.`);
   process.exit(kalan ? 1 : 0);
