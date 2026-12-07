@@ -102,6 +102,7 @@
     <h2 class="sayfa">7. Üretim kontrol listesi</h2>
     <table><thead><tr><th>Aşama</th><th>Kontrol maddeleri</th><th>Durum</th></tr></thead><tbody>
       ${(DM.URETIM_ASAMALARI || []).map(([k, ad, md]) => { let x = uk[k] || {}; return `<tr><td><b>${esc(ad)}</b></td><td>${md.map((x2, i) => `${(x.maddeler || {})[i] ? '☑' : '☐'} ${esc(x2)}`).join('<br>')}</td><td>${x.tamam ? '✓ ' + esc(x.kim || '') : '☐'}</td></tr>`; }).join('')}</tbody></table>
+    ${(DM.uretimDosyasiEk || []).map(f => { try { return f(s) || ''; } catch (e) { console.warn(e); return ''; } }).join('')}
     <h2>8. Montaj talimatları</h2>
     <ol>${adimlar.map(a => `<li>${esc(a)}</li>`).join('')}</ol>
     ${(m.eksikler || []).filter(e => !e.tamam).length ? `<p class="uyari"><b>Eksik malzeme:</b> ${(m.eksikler || []).filter(e => !e.tamam).map(e => esc(e.ad || e.aciklama || '')).join(', ')}</p>` : ''}
