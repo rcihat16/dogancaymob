@@ -25,6 +25,9 @@ async function t(ad, fn) {
     await setDoc(doc(db, 'adaylar', 'A1'), { ad: 'Aday', asama: 'Yeni kayıt' });
     await setDoc(doc(db, 'randevular', 'R1'), { ad: 'Müşteri', durum: 'talep', tarih: '2030-01-10', aralik: '09:00-11:00' });
     await setDoc(doc(db, 'randevular', 'R2'), { ad: 'Onaylı', durum: 'onaylandi', tarih: '2030-01-10', aralik: '09:00-11:00', onaylayan: 'yonetici@x.com' });
+    await setDoc(doc(db, 'projeler', 'yayinda-proje'), { baslik: 'Yayında proje', yayinda: true, izin: true, izinNotu: 'yazılı', sonra: ['assets/a.jpg'] });
+    await setDoc(doc(db, 'projeler', 'taslak-proje'), { baslik: 'Taslak proje', yayinda: false, izin: false, sonra: [] });
+    await setDoc(doc(db, 'projeler_ic', 'yayinda-proje'), { siparisId: 'S1' });
     // SEED-SON
   });
   const db = e => e ? env.authenticatedContext(e.replace(/\W/g, '_'), { email: e }).firestore() : env.unauthenticatedContext().firestore();
@@ -72,6 +75,24 @@ async function t(ad, fn) {
   await t('atölye randevuları okuyamaz', () => assertFails(getDocs(collection(ato, 'randevular'))));
   await t('personel telefonla gelen talebi ekler', () => assertSucceeds(addDoc(collection(per, 'randevular'), { ad: 'Tel', tarih: '2030-01-13', aralik: '09:00-11:00', durum: 'talep', zaman: serverTimestamp(), ofisNotu: '' })));
   await t('personel randevuyu silemez', () => assertFails(deleteDoc(doc(per, 'randevular', 'R2'))));
+
+  console.log('V4-4: proje sayfaları');
+  const pr = x => Object.assign({ baslik: 'Nilüfer beyaz mutfak', kategori: 'Mutfak', aciklama: 'x', once: [], sonra: ['assets/projeler/a.jpg'], yayinda: false, izin: false }, x || {});
+  await t('müşteri yayındaki projeyi okur', () => assertSucceeds(getDoc(doc(misafir, 'projeler', 'yayinda-proje'))));
+  await t('müşteri taslak projeyi okuyamaz', () => assertFails(getDoc(doc(misafir, 'projeler', 'taslak-proje'))));
+  await t('müşteri yayındakileri sorguyla listeler', () => assertSucceeds(getDocs(query(collection(misafir, 'projeler'), where('yayinda', '==', true)))));
+  await t('müşteri tüm projeleri listeleyemez', () => assertFails(getDocs(collection(misafir, 'projeler'))));
+  await t('müşteri proje yazamaz', () => assertFails(setDoc(doc(misafir, 'projeler', 'sahte-proje'), pr({ yayinda: true, izin: true, izinNotu: 'abc' }))));
+  await t('personel taslak proje ekler', () => assertSucceeds(setDoc(doc(per, 'projeler', 'nilufer-mutfak'), pr())));
+  await t('izinsiz proje yayınlanamaz', () => assertFails(setDoc(doc(per, 'projeler', 'nilufer-mutfak'), pr({ yayinda: true }))));
+  await t('izin notu olmadan yayınlanamaz', () => assertFails(setDoc(doc(per, 'projeler', 'nilufer-mutfak'), pr({ yayinda: true, izin: true }))));
+  await t('fotoğrafsız proje yayınlanamaz', () => assertFails(setDoc(doc(per, 'projeler', 'nilufer-mutfak'), pr({ yayinda: true, izin: true, izinNotu: 'yazılı onay', sonra: [] }))));
+  await t('izinli proje yayınlanır', () => assertSucceeds(setDoc(doc(per, 'projeler', 'nilufer-mutfak'), pr({ yayinda: true, izin: true, izinNotu: 'yazılı onay' }))));
+  await t('herkese açık belgeye kişisel alan yazılamaz', () => assertFails(setDoc(doc(per, 'projeler', 'nilufer-mutfak-2'), pr({ telefon: '0542' }))));
+  await t('geçersiz adres (slug) reddedilir', () => assertFails(setDoc(doc(per, 'projeler', 'Büyük Harf'), pr())));
+  await t('atölye proje yazamaz', () => assertFails(setDoc(doc(ato, 'projeler', 'atolye-proje'), pr())));
+  await t('müşteri bağlı siparişi (projeler_ic) okuyamaz', () => assertFails(getDoc(doc(misafir, 'projeler_ic', 'yayinda-proje'))));
+  await t('personel proje silemez', () => assertFails(deleteDoc(doc(per, 'projeler', 'taslak-proje'))));
 
   // TEST-SON
 

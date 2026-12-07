@@ -174,6 +174,53 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(4)) {
+      console.log('4) Proje referans sayfaları');
+      await yaz('ortak_teklifler', 'Q3', Object.assign({}, ortak, { musteri: 'Teslim Müşterisi', durum: 'Tamamlandı', mobilyaTuru: 'mutfak', toplamNum: 90000, durumGecmisi: [{ durum: 'Tamamlandı', tarih: gun(-5) }] }));
+      await yaz('memnuniyet', 'Q3', { fotoIzni: 'hayir' });
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => switchTab('projelerView', null)); await p.waitForTimeout(400);
+      await p.evaluate(() => DM.projeAc(null)); await p.waitForTimeout(200);
+      await p.fill('#prBaslik', 'Görükle beyaz lake mutfak'); await p.fill('#prIlce', 'Nilüfer');
+      await p.selectOption('#prSiparis', 'Q3'); await p.waitForTimeout(100);
+      dogrula('Memnuniyet kaydındaki izin reddi uyarısı', /REDDETMİŞ/.test(await p.textContent('#prIzinIpucu')));
+      await p.fill('#prAciklama', "Görükle'de bir dairede beyaz lake kapaklı, gizli kulplu L mutfak. Üst dolaplar tavana kadar.");
+      await p.fill('#prMalzeme', '18 mm beyaz lake kapak\nSuya dayanıklı MDF gövde'); await p.fill('#prOzellik', 'Gizli kulp\nLED aydınlatma');
+      await p.fill('#prSonra', 'assets/projeler/mutfak-klasik.jpg'); await p.fill('#prOnce', 'javascript:alert(1)');
+      await p.evaluate(() => DM.projeKaydet(null, false)); await p.waitForTimeout(400);
+      dogrula('Geçersiz fotoğraf adresi reddedilir', !(await belgeler('projeler')).length);
+      await p.fill('#prOnce', 'assets/projeler/mutfak-vitrin-dolabi.jpg');
+      await p.evaluate(() => DM.projeKaydet(null, true)); await p.waitForTimeout(500);
+      dogrula('İzinsiz proje yayınlanmaz', !(await belgeler('projeler')).length);
+      await p.evaluate(() => DM.projeKaydet(null, false)); await p.waitForTimeout(1200);
+      let pl = await belgeler('projeler'); let slug = pl[0] && pl[0].name.split('/').pop();
+      dogrula('Taslak proje benzersiz adresle kaydedildi', slug === 'gorukle-beyaz-lake-mutfak-nilufer' && alan(pl[0], 'yayinda') === false, slug);
+      dogrula('Bağlı sipariş herkese açık belgede değil', !JSON.stringify(pl[0].fields).includes('Q3') && alan(await oku('projeler_ic', slug), 'siparisId') === 'Q3');
+      await p.evaluate(() => DM.pencereKapat()); await cikis(p);
+      await p.goto('http://localhost:5599/proje.html?p=' + slug); await p.waitForTimeout(900);
+      dogrula('Taslak proje sayfası açılmaz', /Proje bulunamadı/.test(await p.textContent('#dmProjeDetay')));
+      await giris(p, 'personel@x.com');
+      await p.evaluate(s => DM.projeAc(s), slug); await p.waitForTimeout(200);
+      await p.check('#prIzin'); await p.fill('#prIzinNot', 'WhatsApp yazılı onay 05.12.2026');
+      await p.evaluate(s => DM.projeKaydet(s, true), slug); await p.waitForTimeout(1200);
+      dogrula('İzinli proje yayınlandı', alan(await oku('projeler', slug), 'yayinda') === true);
+      await p.evaluate(() => DM.pencereKapat()); await p.evaluate(() => DM.projeAc(null));
+      await p.fill('#prBaslik', 'Görükle beyaz lake mutfak'); await p.fill('#prIlce', 'Nilüfer'); await p.fill('#prSonra', 'assets/projeler/mutfak-klasik.jpg');
+      await p.evaluate(() => DM.projeKaydet(null, false)); await p.waitForTimeout(1500);
+      dogrula('Aynı başlıkta ikinci proje -2 adresini alır', !!(await oku('projeler', slug + '-2')));
+      await p.evaluate(() => DM.pencereKapat()); await cikis(p);
+      await p.goto('http://localhost:5599/proje.html?p=' + slug); await p.waitForTimeout(1200);
+      let tx = await p.textContent('#dmProjeDetay');
+      dogrula('Proje sayfası içeriği', /Görükle beyaz lake mutfak/.test(tx) && /Kullanılan malzemeler/.test(tx) && /Gizli kulp/.test(tx) && /Öncesi/.test(tx));
+      dogrula('Sayfa başlığı ve meta açıklama', /Görükle beyaz lake mutfak – Nilüfer/.test(await p.title()) && /beyaz lake/.test(await p.getAttribute('meta[name=description]', 'content')));
+      let ld = await p.$$eval('script[type="application/ld+json"]', l => l.map(s => { try { return JSON.parse(s.textContent); } catch (e) { return null; } }));
+      dogrula('Yapılandırılmış veri (CreativeWork + Breadcrumb)', ld.some(x => Array.isArray(x) && x[0]['@type'] === 'CreativeWork' && x[1]['@type'] === 'BreadcrumbList'));
+      dogrula('WhatsApp teklif bağlantısı', /wa\.me/.test(await p.getAttribute('#dmProjeDetay .js-wa', 'href')));
+      dogrula('Kişisel bilgi (müşteri adı) sayfada yok', !/Teslim Müşterisi/.test(await p.content()));
+      await p.goto('http://localhost:5599/projeler.html'); await p.waitForTimeout(1200);
+      dogrula('Katalogda yayındaki proje kartı (taslak yok)', (await p.$$('#dmDetayliProjeler .project')).length === 1);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR/i.test(x));

@@ -180,6 +180,29 @@ service cloud.firestore {
       allow delete: if yonetici();
     }
 
+    // ---------------------------------------------------------------- V4: proje referans sayfaları
+    // Herkes yalnız yayındaki projeleri okur (sorgu yayinda == true ile sınırlanmalı).
+    // Yayına alma, müşteri izni ve iznin nasıl alındığı yazılmadan yapılamaz. Alanlar sınırlıdır (kişisel veri alanı yok).
+    match /projeler/{slug} {
+      allow get, list: if resource.data.yayinda == true || ofis();
+      allow create, update: if ofis()
+                    && slug.matches('[a-z0-9-]{3,80}')
+                    && request.resource.data.keys().hasOnly(['baslik', 'ilce', 'kategori', 'tamamlanma', 'aciklama', 'malzemeler', 'ozellikler', 'uygulama',
+                         'once', 'sonra', 'metaBaslik', 'metaAciklama', 'yayinda', 'izin', 'izinNotu', 'guncelleme', 'guncelleyen', 'olusturma', 'olusturan'])
+                    && request.resource.data.baslik is string && request.resource.data.baslik.size() >= 5 && request.resource.data.baslik.size() <= 90
+                    && request.resource.data.get('aciklama', '') is string && request.resource.data.get('aciklama', '').size() <= 1200
+                    && request.resource.data.get('once', []) is list && request.resource.data.get('once', []).size() <= 12
+                    && request.resource.data.get('sonra', []) is list && request.resource.data.get('sonra', []).size() <= 12
+                    && (request.resource.data.get('yayinda', false) != true
+                        || (request.resource.data.izin == true && request.resource.data.izinNotu is string && request.resource.data.izinNotu.size() >= 3
+                            && request.resource.data.sonra.size() >= 1));
+      allow delete: if yonetici();
+    }
+    match /projeler_ic/{slug} {
+      allow read, create, update: if ofis();
+      allow delete: if yonetici();
+    }
+
     // ---------------------------------------------------------------- keşif, parça listesi, ek iş
     match /kesifler/{id} {
       allow read: if ekip();

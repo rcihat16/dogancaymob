@@ -169,8 +169,6 @@ def sayfa(p):
 '''
 for p in SAYFALAR:
     open(os.path.join(KOK, p['dosya']), 'w').write(sayfa(p))
-harita = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', f'  <url><loc>{SITE}</loc><priority>1.0</priority></url>']
-harita += [f'  <url><loc>{SITE}{p["dosya"]}</loc><priority>0.8</priority></url>' for p in SAYFALAR]
-harita.append('</urlset>')
-open(os.path.join(KOK, 'sitemap.xml'), 'w').write('\n'.join(harita) + '\n')
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sitemap; sitemap.uret()
 print('ok', len(SAYFALAR))
