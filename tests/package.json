@@ -3,7 +3,11 @@
   "private": true,
   "scripts": {
     "kurallar": "cd .. && firebase emulators:exec --only firestore --project demo-dm \"node tests/firestore-kurallar.test.js\"",
-    "panel": "cd .. && firebase emulators:exec --only firestore,auth --project demo-dm \"node tests/e2e/roller.test.js\""
+    "panel": "cd .. && firebase emulators:exec --only firestore,auth --project demo-dm \"node tests/e2e/roller.test.js\"",
+    "kurallar-v4": "cd .. && firebase emulators:exec --only firestore --project demo-dm \"node tests/firestore-kurallar-v4.test.js\"",
+    "birim": "node unit/v4-hesap.test.js",
+    "e2e-v4": "cd .. && firebase emulators:exec --only firestore,auth --project demo-dm \"node tests/e2e/v4.test.js\"",
+    "e2e-v3": "cd .. && firebase emulators:exec --only firestore,auth --project demo-dm \"node tests/e2e/v3.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.0",

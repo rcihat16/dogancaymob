@@ -129,6 +129,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       const gunSec = n => { let d = new Date(); d.setDate(d.getDate() + n); while (d.getDay() === 0) d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
       let g = gunSec(3);
       await p.setViewportSize({ width: 390, height: 844 });
+      await p.goto('http://localhost:5599/randevu.html'); await p.evaluate(() => sessionStorage.clear());   // modül 1'in ilk-temas kaynağı karışmasın
       await p.goto('http://localhost:5599/randevu.html?utm_source=google'); await p.waitForTimeout(700);
       dogrula('Randevu formu mobilde taşmıyor', await p.evaluate(() => document.documentElement.scrollWidth <= 390));
       await p.fill('#dmRandevu input[name=ad]', 'Randevu Müşterisi'); await p.fill('#dmRandevu input[name=telefon]', '0542 333 44 55');
@@ -142,7 +143,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       dogrula('Randevu talebi gönderildi (onay bekliyor mesajı)', /onayımızdan sonra kesinleşir/.test(await p.textContent('#dmRandevu')));
       await p.setViewportSize({ width: 1280, height: 900 });
       let rl = await belgeler('randevular'); let r = rl.find(x => alan(x, 'ad') === 'Randevu Müşterisi'); let rid = r && r.name.split('/').pop();
-      dogrula('Talep "talep" durumunda kaydedildi', r && alan(r, 'durum') === 'talep' && alan(r, 'tarih') === g && /google/.test(alan(r, 'kaynak')));
+      dogrula('Talep "talep" durumunda kaydedildi', r && alan(r, 'durum') === 'talep' && alan(r, 'tarih') === g && /google/.test(alan(r, 'kaynak')), JSON.stringify(r && r.fields));
       await yaz('randevular', 'RV0', { ad: 'Önceki Onaylı', durum: 'onaylandi', tarih: g, aralik: '11:00-13:00', ilce: 'Nilüfer', tur: 'Mutfak', onaylayan: 'yonetici@x.com', adayId: 'x' });
       await giris(p, 'personel@x.com'); await p.waitForTimeout(1200);
       let ad = await oku('adaylar', 'rdv_' + rid);

@@ -41,3 +41,12 @@ Ancak kaydı tarayıcı yazdığı için, kurallar dışında doğrudan veritaba
 3. **Search Console:** URL ön eki mülkü olarak `https://rcihat16.github.io/dogancaymob/` ekleyin, HTML etiketi doğrulamasını seçip verilen kodu bize iletin; ardından `sitemap.xml` gönderin. (github.io proje sayfasında alan kökünde robots.txt olamaz.)
 4. **Google yorum linki:** site-ayarlar.js `googleYorumLinki` alanına işletme profilinizin "yorum yaz" linkini yazın.
 5. **Spam koruması:** Teklif formunda gizli alan (honeypot), alan/boyut sınırları ve sunucu saati kontrolü var; ancak sunucu tarafı hız sınırı yoktur. Gerekirse Firebase App Check (reCAPTCHA v3, ücretsiz) açılmalıdır.
+
+## V4 kurulum adımları
+
+1. **Kuralları yayınla:** docs/firestore.rules (başlık "v4") Firebase Console → Firestore → Rules'a yapıştırılıp Publish edilmeli. Yayınlanmadan V4 ekranları (randevu onayı, ölçü onayı, süre kilidi, gizli maliyet belgeleri) sunucu tarafında korunmaz.
+2. **Muhasebe ayarı:** Panel → Muhasebe Aktarımı → "Vergi alanları": KDV oranı ve muhasebecinin istediği ek sütunlar muhasebeciyle birlikte girilir.
+3. **İşçilik saat ücreti:** Panel → Süre ekranı ayarları (ayarlar_gizli/iscilik). Girilmezse fire zararı yalnız malzeme üzerinden hesaplanır.
+4. **Proje sayfaları:** müşteri yazılı izin vermeden proje yayınlanamaz (kural da engeller). Google'ın görmesi için yayından sonra `python3 scripts/proje-sayfalari.py` ile statik sayfalar üretilir.
+5. **Randevu formu spam koruması:** teklif formu ile aynı (honeypot, alan sınırları, sunucu saati). Sunucu tarafı hız sınırı yoktur; gerekirse App Check (ücretsiz) açılır.
+6. **e-Fatura:** sistem fatura kesmez. Plan: docs/E-FATURA-ENTEGRASYON.md (sunucu ve büyük olasılıkla Blaze gerektirir, onayınız olmadan başlatılmaz).
