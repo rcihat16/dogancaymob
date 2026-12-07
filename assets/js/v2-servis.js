@@ -119,7 +119,12 @@
     koy('svMusteri', m.ad); koy('svTelefon', m.telefon); koy('svKategori', m.konu); koy('svAciklama', m.aciklama); koy('svUygun', m.zaman);
     koy('svKaynak', 'whatsapp'); koy('svDurum', 'yeni');
     if (m.ref && DM.siparis(m.ref)) koy('svSiparis', m.ref);
-    else if (m.telefon) { let t = m.telefon.replace(/\D/g, '').slice(-10); let s = siparisleriListele().find(x => String(x.telefon || '').replace(/\D/g, '').slice(-10) === t && durumBilgi(x.durum).sira >= 7); if (s) koy('svSiparis', s.id); }
+    else if (m.telefon) {
+      // Telefonla eşleşen tek kesin sipariş varsa seçilir; birden çoksa personel seçer (yanlış siparişe bağlanmasın)
+      let t = m.telefon.replace(/\D/g, '').slice(-10), l = siparisleriListele().filter(x => String(x.telefon || '').replace(/\D/g, '').slice(-10) === t && durumBilgi(x.durum).sira >= 7);
+      if (l.length === 1) koy('svSiparis', l[0].id);
+      else if (l.length > 1) DM5.bildir('Bu telefonla ' + l.length + ' sipariş var; doğru siparişi seçin.', 'uyari');
+    }
   };
   DM.servisSil = id => { if (confirm('Kayıt kalıcı olarak silinsin mi?')) db.collection('servis_kayitlari').doc(id).delete().then(() => DM.pencereKapat()).catch(DM.hata); };
   DM.garantiAyarAc = function () {

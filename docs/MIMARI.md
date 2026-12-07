@@ -118,3 +118,22 @@ Testler: kurallar 119 + V4 133, birim 87, `tests/e2e/v4.test.js` 139 kontrol. He
 
 "Gönye D" logosu tek kaynaktan üretilir: `python3 scripts/marka/logo-uret.py` (SVG) → `node scripts/marka/png-uret.js` (PNG, PWA ikonları) → `python3 scripts/marka/ico-uret.py` (favicon.ico).
 Dosyalar `assets/marka/`; kullanım kuralları `docs/marka/KILAVUZ.md`. Renkler: antrasit #202326, kırık beyaz #F5F4F0, şampanya altını #B49A70 (yalnız ince vurgu).
+
+## V5 – Kâr koruma, saha ve planlama (Aralık 2026)
+
+Saf hesaplar `assets/js/v5-hesap.js` (window.DMH5, Node testinde require). Ortak arayüz yardımcıları `assets/js/v5-ortak.js` (çift tıklama kilidi, bildirim, çevrimdışı şeridi, kaydedilmemiş form uyarısı). Ayrıntılı plan: `docs/V5-PLAN.md`.
+
+| Dosya | Ekran / işlev | Koleksiyon | Roller |
+|---|---|---|---|
+| v5-fiyat.js | Fiyat kuralı (sürümlü), minimum satış fiyatı, yetkili onay + gerekçe, teklif rozeti | ayarlar_gizli/fiyat_kurali, fiyat_kurali_gecmis, fiyat_onaylari, fiyat_onay_maliyet, fiyat_onay_gecmisi | kural/onay patron; kesinleşme kapısı kurallarda |
+| v5-alternatif.js, teklif-sunum.html | Ekonomik/Standart/Premium paketler, karşılaştırma, maliyetsiz müşteri sunumu, siparişe dönüştürme, sürüm | teklif_alternatifleri, alternatif_maliyet (gizli), teklif_surumleri, teklif_sunumlari, sunum_secimleri | ofis / müşteri yalnız seçim |
+| v4-hatalar.js (V5 genişletme) | 9 hata türü, kök neden, aşama, fire / yeniden işleme maliyeti, 6 aylık eğilim | uretim_hatalari, hata_maliyet | saha / maliyet patron |
+| v5-secim.js, secim.html | Malzeme kataloğu, sipariş seçimleri, yönetici onayı, müşteri görüntüleme, üretim dosyasına aktarım | malzeme_katalogu, malzeme_secimleri, secim_gecmisi, secim_sayfalari | ofis; onay patron |
+| v5-saha.js | Montaj saha iş emri: ürün/oda, parça yükleme, aksesuar, montaj sırası, 8 kontrol, eksik/hasar, teslim bilgisi, yazdırma | saha_is_emirleri, saha_bildirimleri | saha; geri alma patron |
+| v4-parca-qr.js (V5) | 9 aşama, istasyon okutma, kamera + elle giriş, okutma kaydı, yanlış sipariş uyarısı | parca_takip, parca_hareketleri | saha okutur; toplu/geri patron |
+| v5-kapasite.js | 7 istasyon, günlük kapasite, haftalık takvim, aşım, gecikme/bloke riski, gün taşıma | ayarlar_ic/kapasite, kapasite_plan | ofis; süre tahmini patron |
+| v2-servis.js (V5), servis.html | WhatsApp'tan gelen servis talebi, öncelik, atanan, ilk dönüş / çözüm süresi | servis_kayitlari | saha; müşteri yazamaz |
+| v4-projeler.js, scripts/proje-sayfalari.py, scripts/seo-kontrol.py | Statik proje sayfaları (bölge, alt metin, OG), SEO denetimi | projeler | ofis |
+| v5-nakit.js | 13 haftalık nakit tahmini (gerçek finanstan ayrı), senaryolar, vadesi geçmiş alacak, iptal işareti | ayarlar_gizli/nakit, nakit_plan | patron |
+
+Uzantı kancası: `DM.uretimDosyasiEk` (üretim dosyasına bölüm ekler). Testler: `tests/firestore-kurallar-v5.test.js`, `tests/unit/v5-hesap.test.js`, `tests/e2e/v5.test.js` (MODUL=1..10), `python3 tests/seo-test.py`.

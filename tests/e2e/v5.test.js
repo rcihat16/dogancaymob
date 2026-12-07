@@ -7,6 +7,7 @@ const H = { Authorization: 'Bearer owner' };
 async function oku(kol, id) { const r = await fetch(`${fsb}/${kol}${id ? '/' + id : ''}?pageSize=300`, { headers: H }); return r.ok ? r.json() : null; }
 const deger = v => v == null ? undefined : (v.stringValue ?? (v.integerValue != null ? +v.integerValue : (v.doubleValue ?? v.booleanValue ?? (v.nullValue === null ? null : (v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, deger(x)])) : (v.arrayValue ? (v.arrayValue.values || []).map(deger) : v))))));
 const alan = (d, k) => deger(d && d.fields && d.fields[k]);
+async function sil(kol, id) { await fetch(`${fsb}/${kol}/${id}`, { method: 'DELETE', headers: H }); }
 const belgeler = async kol => ((await oku(kol)) || {}).documents || [];
 let gecen = 0, kalan = 0;
 function dogrula(ad, kosul, ek) { if (kosul) { gecen++; console.log('  ✓ ' + ad); } else { kalan++; console.log('  ✗ ' + ad + (ek ? ' → ' + String(ek).slice(0, 300) : '')); } }
@@ -362,6 +363,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
 
     if (calis(6)) {
       console.log('6) QR parça takibi');
+      await sil('parca_takip', 'Q1');   // 5. modülün saha testi için yazdığı örnek parça listesi (modüller tek başına da çalışır)
       await yaz('bom', 'Q1', { siparisId: 'Q1', parcalar: [{ bilesen: 'Alt modül 1', ad: 'Yan', malzeme: 'Beyaz MDF-lam', kalinlik: 18, en: 720, boy: 560, adet: 2, bant: '1U', damar: true },
         { bilesen: 'Alt modül 1', ad: 'Kapak', malzeme: 'Beyaz lake', kalinlik: 18, en: 716, boy: 396, adet: 1, bant: '2U2K', damar: false }] });
       await yaz('bom', 'Q3', { siparisId: 'Q3', parcalar: [{ bilesen: 'Gövde', ad: 'Raf', malzeme: 'MDF', kalinlik: 18, en: 500, boy: 300, adet: 1, bant: '1U' }] });
@@ -468,7 +470,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       let acilan = '';
       await p.goto('http://localhost:5599/servis.html'); await p.waitForTimeout(1500);
       await p.evaluate(() => { window.open = u => { window._acilan = u; return null; }; });
-      await p.fill('#dmMusteri input[name=ad]', 'Ayşe Yılmaz'); await p.fill('#dmMusteri input[name=telefon]', '0532 111 22 33');
+      await p.fill('#dmMusteri input[name=ad]', 'Ayşe Yılmaz'); await p.fill('#dmMusteri input[name=telefon]', '0532 111 22 33'); await p.fill('#dmMusteri input[name=ref]', 'Q1');
       await p.fill('#dmMusteri textarea[name=aciklama]', 'Çekmece rayı kapanmıyor'); await p.click('#dmMusteri button[type=submit]'); await p.waitForTimeout(500);
       acilan = await p.evaluate(() => window._acilan || '');
       let mesaj = decodeURIComponent((acilan.split('text=')[1] || '').replace(/\+/g, ' '));
@@ -481,7 +483,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await p.evaluate(() => { switchTab('servisView', null); DM.servisAc(null); }); await p.waitForTimeout(300);
       await p.evaluate(m => { let e = document.getElementById('svMesaj'); e.value = m; DM.servisMesajDoldur(); }, mesaj);
       let f = await p.evaluate(() => ({ ad: DM.deger('svMusteri'), tel: DM.deger('svTelefon'), kaynak: DM.deger('svKaynak'), durum: DM.deger('svDurum'), sip: DM.deger('svSiparis'), ac: DM.deger('svAciklama') }));
-      dogrula('WhatsApp mesajı yapıştırınca form doldu, sipariş telefondan bulundu', f.ad === 'Ayşe Yılmaz' && f.kaynak === 'whatsapp' && f.durum === 'yeni' && f.sip === 'Q1' && /rayı/.test(f.ac), JSON.stringify(f));
+      dogrula('WhatsApp mesajı yapıştırınca form doldu, sipariş referanstan bulundu', f.ad === 'Ayşe Yılmaz' && f.kaynak === 'whatsapp' && f.durum === 'yeni' && f.sip === 'Q1' && /rayı/.test(f.ac), JSON.stringify(f));
       await p.selectOption('#svOncelik', 'yuksek'); await p.fill('#svSorumlu', 'Mehmet usta');
       await p.evaluate(() => { DM.servisKaydet(null); DM.servisKaydet(null); }); await p.waitForTimeout(1000);
       let sk = await belgeler('servis_kayitlari');
