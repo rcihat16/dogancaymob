@@ -22,6 +22,7 @@ async function t(ad, fn) {
     for (const [e, r] of Object.entries(KULLANICILAR)) await setDoc(doc(db, 'kullanicilar', e), { ad: r, rol: r, aktif: true });
     await setDoc(doc(db, 'ortak_teklifler', 'S1'), { musteri: 'Ali', durum: 'Kaparo Alındı', toplamNum: 1000, odemeler: [], olcuOnay: { surum: 2, hash: 'h2' } });
     await setDoc(doc(db, 'is_ortaklari', 'MIMAB12'), { refKod: 'MIMAB12', firma: 'Mimarlık', tur: 'Mimar' });
+    await setDoc(doc(db, 'adaylar', 'A1'), { ad: 'Aday', asama: 'Yeni kayıt' });
     // SEED-SON
   });
   const db = e => e ? env.authenticatedContext(e.replace(/\W/g, '_'), { email: e }).firestore() : env.unauthenticatedContext().firestore();
@@ -39,6 +40,15 @@ async function t(ad, fn) {
   await t('müşteri iş ortağını okuyamaz', () => assertFails(getDoc(doc(misafir, 'is_ortaklari', 'MIMAB12'))));
   await t('personel iş ortağını silemez', () => assertFails(deleteDoc(doc(per, 'is_ortaklari', 'MIMAB12'))));
   await t('yönetici iş ortağını siler', () => assertSucceeds(deleteDoc(doc(yon, 'is_ortaklari', 'ICMZZ99'))));
+
+  console.log('V4-2: hızlı dönüş');
+  await t('personel ilk dönüşü kaydeder', () => assertSucceeds(updateDoc(doc(per, 'adaylar', 'A1'), { ilkIletisim: serverTimestamp(), iletisimDurum: 'gorusuldu', denemeler: arrayUnion({ sonuc: 'gorusuldu' }) })));
+  await t('atölye aday dönüşü yazamaz', () => assertFails(updateDoc(doc(ato, 'adaylar', 'A1'), { iletisimDurum: 'ulasilamadi' })));
+  await t('izleyici adayları okuyamaz', () => assertFails(getDocs(collection(izl, 'adaylar'))));
+  await t('personel dönüş hedeflerini değiştiremez', () => assertFails(setDoc(doc(per, 'ayarlar_ic', 'donus'), { hedefDk: 999 })));
+  await t('ortak dönüş hedeflerini değiştirir', () => assertSucceeds(setDoc(doc(ort, 'ayarlar_ic', 'donus'), { hedefDk: 15, uyariDk: 60, kritikDk: 1440 })));
+  await t('personel dönüş hedeflerini okur', () => assertSucceeds(getDoc(doc(per, 'ayarlar_ic', 'donus'))));
+  await t('müşteri dönüş hedeflerini okuyamaz', () => assertFails(getDoc(doc(misafir, 'ayarlar_ic', 'donus'))));
 
   // TEST-SON
 

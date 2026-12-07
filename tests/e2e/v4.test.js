@@ -85,6 +85,45 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(2)) {
+      console.log('2) Müşteriye hızlı dönüş');
+      let once = new Date(Date.now() - 90 * 60000).toISOString(), yeni = new Date(Date.now() - 5 * 60000).toISOString();
+      await yaz('adaylar', 'D1', { ad: 'Bekleyen Müşteri', telefon: '05421112233', asama: 'Yeni kayıt', ilgi: 'Mutfak', kanal: 'Instagram', olusturma: new Date(once) });
+      await yaz('adaylar', 'D2', { ad: 'Yeni Müşteri', telefon: '05421112244', asama: 'Yeni kayıt', ilgi: 'Banyo', kanal: 'Telefon', olusturma: new Date(yeni) });
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => switchTab('donusView', null)); await p.waitForTimeout(600);
+      let l = await p.textContent('#dnListe');
+      dogrula('Bekleyen adaylar süreyle listelenir', /Bekleyen Müşteri/.test(l) && /1 sa 30/.test(l) && /Yeni Müşteri/.test(l), l.slice(0, 200));
+      dogrula('Bekleyen en uzun bekleyen başta', l.indexOf('Bekleyen Müşteri') < l.indexOf('Yeni Müşteri'));
+      dogrula('Hedefi geçen sayısı', /Hedefi geçen: 1/.test(await p.textContent('#dnOzet')), await p.textContent('#dnOzet'));
+      dogrula('Personel hedef ayarını göremez', !(await p.isVisible('#dnAyarBtn')));
+      await p.evaluate(() => switchTab('kontrolView', null)); await p.waitForTimeout(500);
+      dogrula('Kontrol merkezinde geciken dönüş', /Dönüş bekliyor: Bekleyen Müşteri/.test(await p.textContent('#kontrolView')));
+      await p.evaluate(() => switchTab('donusView', null)); await p.waitForTimeout(200);
+      await p.evaluate(() => DM.donusWa('D2')); await p.waitForTimeout(200);
+      let wa = await p.getAttribute('#dmPencere a[href*="wa.me"]', 'href');
+      dogrula('Hazır WhatsApp mesajı ad ve ilgiyle', wa && wa.includes('905421112244') && decodeURIComponent(wa).includes('Merhaba Yeni') && decodeURIComponent(wa).includes('Banyo'));
+      await p.evaluate(() => DM.pencereKapat());
+      await p.evaluate(() => DM.donusKaydet('D1', 'ulasilamadi')); await p.waitForTimeout(800);
+      let d1 = await oku('adaylar', 'D1');
+      dogrula('Ulaşılamadı: ilk dönüş saati ve durum kaydedildi', alan(d1, 'iletisimDurum') === 'ulasilamadi' && !!d1.fields.ilkIletisim && alan(d1, 'sonrakiAdim') === 'Tekrar ara');
+      dogrula('Ulaşılamayan tekrar aranacaklar listesinde', /Bekleyen Müşteri/.test(await p.textContent('#dnTekrar')));
+      await p.evaluate(() => DM.donusKaydet('D2', 'gorusuldu')); await p.waitForTimeout(800);
+      let d2 = await oku('adaylar', 'D2');
+      dogrula('Görüşüldü: aşama ilerledi', alan(d2, 'asama') === 'Görüşüldü' && alan(d2, 'iletisimDurum') === 'gorusuldu');
+      let oz = await p.textContent('#dnOzet');
+      dogrula('Dönüş istatistiği (medyan ve hedef oranı)', /Bekleyen: 0/.test(oz) && /dönülen: 50%/.test(oz), oz);
+      dogrula('Son dönüşler tablosu', /Yeni Müşteri/.test(await p.textContent('#dnSon')));
+      await cikis(p);
+      await giris(p, 'ortak@x.com');
+      await p.evaluate(() => switchTab('donusView', null)); await p.evaluate(() => DM.donusAyarAc());
+      await p.fill('#dnHedef', '30'); await p.fill('#dnUyari', '20'); await p.evaluate(() => DM.donusAyarKaydet()); await p.waitForTimeout(400);
+      dogrula('Sırasız hedef kaydedilmez', !(await oku('ayarlar_ic', 'donus')));
+      await p.fill('#dnUyari', '90'); await p.evaluate(() => DM.donusAyarKaydet()); await p.waitForTimeout(800);
+      dogrula('Ortak hedefi 30 dk yaptı', alan(await oku('ayarlar_ic', 'donus'), 'hedefDk') === 30);
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR/i.test(x));
