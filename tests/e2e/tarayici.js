@@ -13,7 +13,7 @@ module.exports=async function(fn,opt={}){
   let m=u.match(/gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z-]+\.js)/); if(m) return r.fulfill({body:fs.readFileSync(NM+m[1]),contentType:'application/javascript'});
   if(u.startsWith('http://localhost:5599/')){let f=ROOT+u.replace('http://localhost:5599/','').split('?')[0].split('#')[0]; if(!fs.existsSync(f)) return r.fulfill({status:404,body:''});
    let body=fs.readFileSync(f); if(f.endsWith('panel.html')) body=body.toString().replace('<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>', m0=>m0+inj);
-   return r.fulfill({body,contentType:f.endsWith('.html')?'text/html':(f.endsWith('.js')?'application/javascript':undefined)});}
+   return r.fulfill({body,contentType:f.endsWith('.html')?'text/html':(f.endsWith('.js')?'application/javascript':(f.endsWith('.svg')?'image/svg+xml':undefined))});}
   if(u.startsWith('http://127.0.0.1')) return r.continue();
   return r.abort();});
  const p=await ctx.newPage(); const hatalar=[];

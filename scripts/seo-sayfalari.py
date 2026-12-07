@@ -80,7 +80,9 @@ def sayfa(p):
     <meta name="description" content="{e(p['aciklama'])}">
     <meta name="theme-color" content="#1c1b19">
     <link rel="canonical" href="{url}">
-    <link rel="icon" href="assets/logo.jpg">
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" href="assets/marka/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icon-180.png">
     <meta property="og:type" content="website">
     <meta property="og:title" content="{e(p['baslik'])}">
     <meta property="og:description" content="{e(p['aciklama'])}">
@@ -98,8 +100,7 @@ def sayfa(p):
 <header id="top">
     <div class="wrap nav">
         <a href="./" class="logo" aria-label="Doğançay Mobilya ana sayfa">
-            <img src="assets/logo-ikon.jpg" alt="" width="34" height="42">
-            <span>DOĞANÇAY<small>MOBİLYA · BURSA</small></span>
+            <img src="assets/marka/logo-yatay.svg" alt="Doğançay Mobilya" width="212" height="40">
         </a>
         <ul class="menu">
             <li><a href="./#hizmetler">Hizmetler</a></li>
@@ -156,6 +157,7 @@ def sayfa(p):
 </main>
 <footer>
     <div class="wrap">
+        <img class="footer-logo" src="assets/marka/logo-yatay.svg" alt="Doğançay Mobilya" width="149" height="28">
         <span>© Doğançay Mobilya · Akçalar, Belediye Sk. No:20, Nilüfer/Bursa</span>
         <span><a href="./">Ana sayfa</a> · <a href="./#takip">Sipariş Takip</a> · <a href="panel.html?mod=tasarim">Kendin Tasarla</a></span>
     </div>

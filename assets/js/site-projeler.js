@@ -21,7 +21,7 @@
         }).catch(function (e) { console.warn('Projeler okunamadı', e && e.message); return []; });
     }
     function kart(p) {
-        var foto = (p.sonra && p.sonra[0]) || (p.once && p.once[0]) || 'assets/logo.jpg';
+        var foto = (p.sonra && p.sonra[0]) || (p.once && p.once[0]) || 'assets/marka/sosyal-paylasim.png';
         return '<article class="project"><a href="proje.html?p=' + encodeURIComponent(p.slug) + '" style="color:inherit;text-decoration:none"><div class="media"><img src="' + esc(foto) + '" alt="' + esc(p.baslik) + ' – Doğançay Mobilya" loading="lazy"></div>' +
             '<div class="body"><span>' + esc(p.kategori || '') + (p.ilce ? ' · ' + esc(p.ilce) : '') + '</span><h3>' + esc(p.baslik) + '</h3></div></a></article>';
     }
@@ -70,7 +70,7 @@
         var url = KOK + 'proje.html?p=' + encodeURIComponent(p.slug);
         var baslik = p.metaBaslik || (p.baslik + (p.ilce ? ' – ' + p.ilce : '') + ' | Doğançay Mobilya');
         var aciklama = p.metaAciklama || String(p.aciklama || '').slice(0, 155);
-        var foto = mutlak((p.sonra && p.sonra[0]) || 'assets/logo.jpg');
+        var foto = mutlak((p.sonra && p.sonra[0]) || 'assets/marka/sosyal-paylasim.png');
         document.title = baslik;
         meta('description', aciklama); meta('og:title', baslik, 1); meta('og:description', aciklama, 1); meta('og:image', foto, 1); meta('og:url', url, 1);
         var c = document.querySelector('link[rel=canonical]'); if (c) c.href = url;

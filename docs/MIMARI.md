@@ -93,3 +93,28 @@ Yetki asıl olarak `docs/firestore.rules` ile sağlanır; menüde gizlemek yaln�
 
 Uzantı noktaları: `DM.sdEkSekmeler` (sipariş dosyası sekmeleri), `DM.kontrolEkGorevler` (kontrol merkezi görevleri), `durumVerisi()` (durumGecmisi kaydı).
 Testler: kurallar 119 test, tests/e2e/v3.test.js 43 kontrol.
+
+## V4 – Ticari büyüme ve üretim verimliliği (Aralık 2026)
+
+Ortak saf hesap katmanı: `assets/js/v4-hesap.js` (tarayıcıda `window.DMH`, Node'da `require`). Birim testleri: `tests/unit/v4-hesap.test.js`.
+
+| Dosya | Ekran / işlev | Koleksiyon | Roller |
+|---|---|---|---|
+| v4-is-ortaklari.js (+ site-ortak.js `?ref=`) | İş ortakları, referans kodu, katalog linki, performans | is_ortaklari | ofis |
+| v4-hizli-donus.js | Yeni talebe dönüş süresi, renkli uyarı, WhatsApp şablonları | adaylar (ilkIletisim), ayarlar_ic/donus | ofis |
+| randevu.html + site-randevu.js, v4-randevu.js | Keşif randevusu talebi; yalnız yönetici/ortak onaylar | randevular | herkese açık talep / ofis |
+| projeler.html, proje.html, site-projeler.js, v4-projeler.js | Proje referans sayfaları (izin şartlı yayın) | projeler, projeler_ic | herkese açık okuma / ofis |
+| v4-modul-kutuphanesi.js | 11 hazır modül, ölçüden parça + donanım, BOM'a aktarım | modul_kayitlari, bom | saha |
+| v4-is-sureleri.js | Başlat/durdur süre ölçümü (sunucu saati, kişi başı tek açık iş) | is_sureleri, sure_kilit, ayarlar_gizli/iscilik | saha / rapor patron |
+| v4-hatalar.js | Hata/fire kaydı, aylık analiz, kârlılığa fire | uretim_hatalari, hata_maliyet (gizli) | saha / maliyet patron |
+| v4-parca-qr.js | Parça kodu + QR etiket, parça aşama takibi | parca_takip | ekip okur, saha yazar |
+| v4-olcu-onay.js | Ölçü/kapsam özeti, değiştirilemez sürüm, müşteri onayı | olcu_surumleri, olcu_onaylari | ofis / müşteri (yalnız karar) |
+| v4-muhasebe-aktarim.js | Muhasebeciye CSV / Excel CSV / PDF | ayarlar_gizli/muhasebe | yönetici, ortak |
+| v4-efatura-arayuz.js | e-Fatura adaptör arayüzü taslağı (yüklenmez) | – | – |
+
+Testler: kurallar 119 + V4 133, birim 87, `tests/e2e/v4.test.js` 139 kontrol. Hepsi Spark (ücretsiz) planında çalışır.
+
+## Kurumsal kimlik (logo)
+
+"Gönye D" logosu tek kaynaktan üretilir: `python3 scripts/marka/logo-uret.py` (SVG) → `node scripts/marka/png-uret.js` (PNG, PWA ikonları) → `python3 scripts/marka/ico-uret.py` (favicon.ico).
+Dosyalar `assets/marka/`; kullanım kuralları `docs/marka/KILAVUZ.md`. Renkler: antrasit #202326, kırık beyaz #F5F4F0, şampanya altını #B49A70 (yalnız ince vurgu).
