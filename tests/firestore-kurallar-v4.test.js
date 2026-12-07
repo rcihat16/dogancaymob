@@ -185,6 +185,19 @@ async function t(ad, fn) {
   await t('yeni sürüme düzeltme isteği', () => assertSucceeds(ony(misafir, 'S1_s3', { surum: 3, hash: 'c'.repeat(64), karar: 'duzeltme', not: 'Dolap 5 cm kısa olsun' })));
   await t('atölye siparişin ölçü sürümünü değiştiremez', () => assertFails(updateDoc(doc(ato, 'ortak_teklifler', 'S1'), { olcuOnay: { surum: 9, hash: HB } })));
 
+  console.log('V4-10: muhasebe aktarımı');
+  await t('ortak muhasebe vergi alanlarını kaydeder', () => assertSucceeds(setDoc(doc(ort, 'ayarlar_gizli', 'muhasebe'), { kdvOrani: '20', kdvAyir: true, alanlar: [{ ad: 'Hesap kodu', giris: '600', cikis: '770' }] })));
+  await t('yönetici muhasebe ayarını okur', () => assertSucceeds(getDoc(doc(yon, 'ayarlar_gizli', 'muhasebe'))));
+  await t('personel muhasebe ayarını okuyamaz', () => assertFails(getDoc(doc(per, 'ayarlar_gizli', 'muhasebe'))));
+  await t('personel muhasebe ayarını değiştiremez', () => assertFails(setDoc(doc(per, 'ayarlar_gizli', 'muhasebe'), { kdvOrani: '1' })));
+  await t('atölye giderleri okuyamaz (aktarım verisi)', () => assertFails(getDocs(collection(ato, 'giderler'))));
+  await t('personel tedarikçi ödemelerini okuyamaz', () => assertFails(getDocs(collection(per, 'tedarikci_odemeleri'))));
+  await t('izleyici giderleri okuyamaz', () => assertFails(getDocs(collection(izl, 'giderler'))));
+  await t('müşteri giderleri okuyamaz', () => assertFails(getDocs(collection(misafir, 'giderler'))));
+  await t('ortak ödeme yöntemiyle gider ekler', () => assertSucceeds(addDoc(collection(ort, 'giderler'), { tur: 'Malzeme', tutar: 100, yontem: 'Nakit', tarih: '1.12.2026', timestamp: serverTimestamp() })));
+  await t('ortak aylık gider aralığını sorgular', () => assertSucceeds(getDocs(query(collection(ort, 'giderler'), where('timestamp', '>=', new Date(2026, 10, 29)), where('timestamp', '<', new Date(2027, 0, 3))))));
+  await t('fatura_talepleri koleksiyonu henüz kapalı (e-Fatura yok)', () => assertFails(setDoc(doc(yon, 'fatura_talepleri', 'F1'), { siparisId: 'S1' })));
+
   // TEST-SON
 
   await env.cleanup();

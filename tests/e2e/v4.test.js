@@ -447,6 +447,57 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(10)) {
+      console.log('10) Muhasebe aktarımı');
+      const kas = d => new Date(2026, 10, d, 12);
+      await yaz('ortak_teklifler', 'M1', Object.assign({}, ortak, { musteri: 'Muhasebe Müşterisi', durum: 'Onaylandı / İmalatta', mobilyaTuru: 'mutfak', toplamNum: 80000,
+        odemeler: [{ tutar: 30000, tarih: '03.11.2026', aciklama: 'Kaparo havale' }, { tutar: 10000, tarih: '20.11.2026', aciklama: 'Ara ödeme', yontem: 'Kredi kartı' }, { tutar: 5000, tarih: '02.12.2026', aciklama: 'Aralık' }],
+        durumGecmisi: [{ durum: 'Onaylandı / İmalatta', tarih: gun(-30) }] }));
+      await yaz('ortak_teklifler', 'M2', Object.assign({}, ortak, { musteri: 'Teklif Aşamasında', durum: 'Teklif Verildi', mobilyaTuru: 'mutfak', toplamNum: 50000,
+        odemeler: [{ tutar: 777, tarih: '10.11.2026', aciklama: 'nakit' }], durumGecmisi: [{ durum: 'Teklif Verildi', tarih: gun(-30) }] }));
+      await yaz('giderler', 'GM1', { tur: 'Malzeme', tutar: 4000, aciklama: 'MDF', tarih: '05.11.2026', yontem: 'Havale / EFT', siparisId: 'M1', timestamp: kas(5) });
+      await yaz('giderler', 'GM2', { tur: 'Tedarikçi Ödemesi', tutar: 2500, aciklama: 'Kereste A.Ş.', tarih: '12.11.2026', timestamp: kas(12) });
+      await yaz('giderler', 'GM3', { tur: 'Kira', tutar: 9000, aciklama: 'Ekim kirası', tarih: '28.10.2026', timestamp: new Date(2026, 9, 28, 12) });
+      await yaz('tedarikciler', 'TD1', { ad: 'Kereste A.Ş.' });
+      await yaz('tedarikci_odemeleri', 'TO1', { tedarikciId: 'TD1', tutar: 2500, tarih: '2026-11-12', giderId: 'GM2' });
+      await yaz('tedarikci_odemeleri', 'TO2', { tedarikciId: 'TD1', tutar: 1200, tarih: '2026-11-18', aciklama: '=cmd|calc' });
+      await giris(p, 'personel@x.com');
+      dogrula('Personel muhasebe aktarımını göremez', await p.evaluate(() => !document.querySelector('[onclick*="muhasebeAktarView"]') || getComputedStyle(document.querySelector('[onclick*="muhasebeAktarView"]')).display === 'none'));
+      let pr = await p.evaluate(() => db.collection('ayarlar_gizli').doc('muhasebe').get().then(() => 'okundu', e => e.code));
+      dogrula('Personel muhasebe ayarını sunucudan da okuyamaz', pr === 'permission-denied', pr);
+      await cikis(p);
+      await giris(p, 'ortak@x.com');
+      // Ödeme yöntemi seçimi kaydedilir
+      await p.evaluate(() => openPaymentModal('M2')); await p.waitForTimeout(300);
+      await p.fill('#payModalAmountInput', '100'); await p.fill('#payModalDescInput', 'Deneme'); await p.selectOption('#payModalYontem', 'Nakit');
+      await p.evaluate(() => saveNewPayment()); await p.waitForTimeout(1200);
+      dogrula('Ödemede yöntem saklanır', JSON.stringify((await oku('ortak_teklifler', 'M2')).fields.odemeler).includes('"Nakit"'));
+      await p.evaluate(() => switchTab('muhasebeAktarView', null)); await p.waitForTimeout(500);
+      await p.evaluate(() => DM.maAyarAc()); await p.check('#maKdvAyir'); await p.fill('#maKdvOrani', '20'); await p.fill('#maAlanlar', 'Hesap kodu | 600 | 770');
+      await p.evaluate(() => DM.maAyarKaydet()); await p.waitForTimeout(800);
+      dogrula('Muhasebeci vergi alanları gizli ayara kaydedildi', alan(await oku('ayarlar_gizli', 'muhasebe'), 'kdvAyir') === true);
+      await p.fill('#maAy', '2026-11'); await p.evaluate(() => DM.maHazirla()); await p.waitForTimeout(1500);
+      let mo = await p.textContent('#maSonuc');
+      dogrula('Kasım: 2 tahsilat + 2 gider + 1 tedarikçi ödemesi', /Kayıt: 5/.test(mo), mo.slice(0, 120));
+      dogrula('Tahsilat 40.000, çıkış 7.700 (çift kayıt yok)', /Tahsilat: 40\.000/.test(mo) && /Çıkış: 7\.700/.test(mo), mo.slice(0, 160));
+      dogrula('Teklif aşamasındaki ödeme ve başka ayın kaydı yok', !/Teklif Aşamasında|Ekim kirası|Aralık/.test(mo));
+      dogrula('Ödeme yöntemi: kayıtlı ve açıklamadan', /Kredi kartı/.test(mo) && /Havale \/ EFT/.test(mo));
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => DM.maIndir('excel'))]);
+      let ex = fs.readFileSync(await dl.path(), 'utf8');
+      dogrula('Excel CSV: BOM, ; ayraç, KDV ve hesap kodu sütunları', ex.charCodeAt(0) === 0xFEFF && ex.slice(1).split('\r\n')[0] === 'Tarih;İşlem türü;Müşteri;Tedarikçi;Açıklama;Tutar (TL);Ödeme yöntemi;Sipariş no;Belge referansı;Matrah;KDV (%20);Hesap kodu' && /25000|30000/.test(ex.replace(/\./g, '')) && /;600$/m.test(ex) && /;770$/m.test(ex), ex.split('\r\n')[0]);
+      dogrula('Tedarikçi adı ve formül engeli', /Kereste A\.Ş\./.test(ex) && /'=cmd/.test(ex));
+      dogrula('Dosya adı ayı içerir', /dogancay-muhasebe-2026-11-excel\.csv/.test(dl.suggestedFilename()));
+      const [dl2] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => DM.maIndir('csv'))]);
+      let cs = fs.readFileSync(await dl2.path(), 'utf8');
+      dogrula('Düz CSV: virgül ayraç, BOM yok', cs.charCodeAt(0) !== 0xFEFF && cs.startsWith('Tarih,İşlem türü') && cs.split('\r\n').length === 6);
+      const [pw] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.maPdf())]);
+      await pw.waitForLoadState(); let pt = await pw.textContent('body');
+      dogrula('PDF: ay, toplamlar, fatura değildir notu', /Kasım 2026/.test(pt) && /Bu belge fatura değildir/.test(pt) && /Muhasebe Müşterisi/.test(pt));
+      dogrula('PDF ve dosyada maliyet/kâr oranı yok', !/kâr|maliyet/i.test(pt + ex));
+      await pw.close();
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR|Zaten açık bir iş süreniz/i.test(x));

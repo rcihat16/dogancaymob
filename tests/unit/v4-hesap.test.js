@@ -145,6 +145,11 @@ const at = (fn) => { try { fn(); return null; } catch (e) { return e.message; } 
   t('CSV tırnak kaçışı', H.csv([{ a: 'x,"y"' }], [['a', 'A']]) === 'A\r\n"x,""y"""');
   t('CSV formül enjeksiyonu engellenir', H.csv([{ a: '=HYPERLINK("x")' }], [['a', 'A']]).includes("'=HYPERLINK"));
 
+  const EF = require('../../assets/js/v4-efatura-arayuz.js');
+  t('e-Fatura adaptörü yapılandırılmamış: hiçbir şey göndermez', await EF.adaptor.kes({}).then(() => false, e => /yapılandırılmadı/.test(e.message)));
+  t('e-Fatura talep doğrulaması', EF.talepGecerli({ siparisId: 'S1', tur: 'e-arsiv', alici: { ad: 'Ali', vkn_tckn: '12345678901' }, kalemler: [{ miktar: 1, birimFiyat: 100, kdvOrani: 20 }] }).length === 0
+    && EF.talepGecerli({ tur: 'fatura', alici: { vkn_tckn: '12' }, kalemler: [] }).length >= 4);
+
   console.log(`\nBirim testleri: ${gecen} geçti, ${kalan} kaldı`);
   process.exit(kalan ? 1 : 0);
 })();

@@ -2639,6 +2639,9 @@
                 <label style="font-size: 11px; margin-bottom: 4px;">Ödeme Açıklaması / Türü</label>
                 <input type="text" id="payModalDescInput" placeholder="Örn: Ara Ödeme (Havale), Nakit vb." style="padding: 6px 10px; font-size: 12px;">
             </div>
+            <div class="form-group" style="margin: 0;">
+                <select id="payModalYontem" style="padding: 6px 10px; font-size: 12px;"><option value="">— Ödeme yöntemi (isteğe bağlı) —</option><option>Nakit</option><option>Havale / EFT</option><option>Kredi kartı</option><option>Çek / senet</option><option>Diğer</option></select>
+            </div>
             <button class="btn btn-primary btn-block" style="margin-top: 5px; font-size: 12px; padding: 8px;" onclick="saveNewPayment()">Ödemeyi Kaydet</button>
         </div>
     </div>
@@ -3514,6 +3517,10 @@
                             <div class="form-group">
                                 <label>Açıklama (Hangi Müşteri/Malzeme?)</label>
                                 <input type="text" id="expDesc" placeholder="Örn: Ahmet Bey mutfak kulpları">
+                            </div>
+                            <div class="form-group">
+                                <label>Ödeme yöntemi</label>
+                                <select id="expYontem"><option value="">— Ödeme yöntemi (isteğe bağlı) —</option><option>Nakit</option><option>Havale / EFT</option><option>Kredi kartı</option><option>Çek / senet</option><option>Diğer</option></select>
                             </div>
                             
                             <button class="btn btn-danger btn-block" onclick="giderKaydet()">
@@ -7657,6 +7664,7 @@
             tutar: tutar,
             aciklama: desc,
             siparisId: siparisSec && siparisSec.value ? siparisSec.value : null,
+            yontem: (document.getElementById('expYontem') || {}).value || '',
             tarih: new Date().toLocaleDateString('tr-TR'),
             timestamp: firebase.firestore.FieldValue.serverTimestamp()
         }).then(() => {
@@ -9557,6 +9565,7 @@
                 // Giriş alanlarını temizle ve bugünün tarihini at
                 document.getElementById('payModalAmountInput').value = '';
                 document.getElementById('payModalDescInput').value = '';
+                if (document.getElementById('payModalYontem')) document.getElementById('payModalYontem').value = '';
                 
                 let today = new Date();
                 let year = today.getFullYear();
@@ -9621,11 +9630,10 @@
                     }];
                 }
                 
-                odemeler.push({
-                    tutar: amount,
-                    aciklama: desc,
-                    tarih: formattedDate
-                });
+                let yeniOdeme = { tutar: amount, aciklama: desc, tarih: formattedDate };
+                let yontemSec = document.getElementById('payModalYontem');
+                if (yontemSec && yontemSec.value) yeniOdeme.yontem = yontemSec.value;   // V4 muhasebe aktarımı
+                odemeler.push(yeniOdeme);
                 
                 let totalAlinan = odemeler.reduce((sum, item) => sum + parseFloat(item.tutar || 0), 0);
                 let totalNum = data.toplamNum || 0;
@@ -11621,5 +11629,6 @@
 <script src="assets/js/v4-hatalar.js"></script>
 <script src="assets/js/v4-parca-qr.js"></script>
 <script src="assets/js/v4-olcu-onay.js"></script>
+<script src="assets/js/v4-muhasebe-aktarim.js"></script>
 </body>
 </html>
