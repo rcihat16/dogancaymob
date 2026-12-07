@@ -162,5 +162,7 @@ let borc = H.tedarikciBorclari([{ id: 'a1', tedarikciId: 'T', tarih: '2026-11-01
   [{ tedarikciId: 'T', tutar: 12000 }], 30);
 t('tedarikçi borcu: ödemeler eski alımdan düşülür, iptal sayılmaz', borc.length === 1 && borc[0].alimId === 'a2' && borc[0].kalan === 3000 && borc[0].vade === '2026-12-31', borc);
 
+const et = H.parcaEtiketleriV5('dm_X', [{ bilesen: 'Alt modül 1', ad: 'Yan', en: 560, boy: 720, adet: 2, kalinlik: 18, malzeme: 'Beyaz MDF', bant: '1U', damar: true }, { bilesen: 'B', ad: 'Boş', en: 0, boy: 10, adet: 3 }]);
+t('etiket V5: kod düzeni V4 ile aynı, modül/kalınlık/damar eklendi, ölçüsüz parça atlanır', et.length === 2 && et[1].kod === 'dm_X-002' && et[0].modul === 'Alt modül 1' && et[0].kalinlik === 18 && et[0].damar === 'boy', et);
 console.log(`\nV5 birim: ${gecen} test geçti, ${kalan} test kaldı.`);
 process.exit(kalan ? 1 : 0);

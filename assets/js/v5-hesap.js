@@ -228,6 +228,19 @@
     return { say, toplam, paket: say.paket, yuzde: toplam ? yuv(say.paket / toplam * 100) : 0 };
   };
   H.DAMAR = [['', 'Yok / önemsiz'], ['boy', 'Boyuna'], ['en', 'Enine']];
+  // Etiket listesi: V4 kod düzeni ({siparisId}-{001}) korunur; modül, kalınlık ve damar yönü eklenir
+  H.parcaEtiketleriV5 = function (siparisId, parcalar) {
+    let l = [], n = 0;
+    (parcalar || []).forEach(p => {
+      if (!(+p.en > 0 && +p.boy > 0)) return;
+      for (let i = 0; i < (Math.round(+p.adet) || 0); i++) {
+        n++;
+        l.push({ kod: siparisId + '-' + String(n).padStart(3, '0'), ad: `${p.bilesen || ''} – ${p.ad || ''}`.replace(/^ – /, '').slice(0, 80), modul: String(p.bilesen || '').slice(0, 40),
+          en: +p.en, boy: +p.boy, kalinlik: +p.kalinlik || 0, malzeme: String(p.malzeme || '').slice(0, 40), bant: p.bant || '0', damar: p.damar ? 'boy' : '' });
+      }
+    });
+    return l;
+  };
 
   // ======================================================================== 7. kapasite ve gecikme riski
   H.ISTASYONLAR = [['kesim', 'Kesim'], ['bantlama', 'Bantlama'], ['delik', 'Delik'], ['govde', 'Gövde montajı'], ['kapak', 'Kapak ve aksesuar'], ['paket', 'Paketleme'], ['saha', 'Saha montajı']];

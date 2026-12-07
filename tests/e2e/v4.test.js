@@ -378,6 +378,8 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       dogrula('Parça aşaması kaydedildi (kim ve ne zaman)', /bantlandi/.test(JSON.stringify(pt.fields.durumlar)) && /atolye@x\.com/.test(JSON.stringify(pt.fields.durumlar)));
       dogrula('Parça ekranı güncel aşamayı gösterir', /Şu anki aşama: Bantlandı/.test(await p.textContent('#pqParca')));
       await p.evaluate(() => DM.pencereKapat());
+      // V5: toplu aşama değişikliği yalnız yönetici/ortak (şartname gereği; önceden atölye de yapabiliyordu)
+      await cikis(p); await giris(p, 'yonetici@x.com');
       await p.evaluate(() => switchTab('parcaView', null)); await p.selectOption('#pqSiparis', 'Q1'); await p.evaluate(() => DM.pqSec());
       await p.evaluate(() => DM.parcaTopluAsama('Q1', 'paket')); await p.waitForTimeout(1000);
       dogrula('Toplu aşama: tümü paketlendi (100%)', /Tamamlanan: 100%/.test(await p.textContent('#pqGovde')));

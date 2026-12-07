@@ -360,6 +360,109 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(6)) {
+      console.log('6) QR parça takibi');
+      await yaz('bom', 'Q1', { siparisId: 'Q1', parcalar: [{ bilesen: 'Alt modül 1', ad: 'Yan', malzeme: 'Beyaz MDF-lam', kalinlik: 18, en: 720, boy: 560, adet: 2, bant: '1U', damar: true },
+        { bilesen: 'Alt modül 1', ad: 'Kapak', malzeme: 'Beyaz lake', kalinlik: 18, en: 716, boy: 396, adet: 1, bant: '2U2K', damar: false }] });
+      await yaz('bom', 'Q3', { siparisId: 'Q3', parcalar: [{ bilesen: 'Gövde', ad: 'Raf', malzeme: 'MDF', kalinlik: 18, en: 500, boy: 300, adet: 1, bant: '1U' }] });
+      await giris(p, 'atolye@x.com');
+      await p.evaluate(() => switchTab('parcaView', null)); await p.waitForTimeout(400);
+      await p.selectOption('#pqSiparis', 'Q1'); await p.evaluate(() => DM.pqSec());
+      await p.evaluate(() => { DM.etiketOlustur('Q1'); DM.etiketOlustur('Q1'); }); await p.waitForTimeout(1300);
+      let pt = await oku('parca_takip', 'Q1'), pl = alan(pt, 'parcalar') || [];
+      dogrula('Etiketler modül, kalınlık ve damar bilgisiyle oluştu', pl.length === 3 && pl[0].modul === 'Alt modül 1' && pl[0].kalinlik === 18 && pl[0].damar === 'boy', JSON.stringify(pl[0]));
+      dogrula('Atölye yeniden oluşturma / toplu işlem düğmesini görmez', !(await p.$('#pqToplu')));
+      let yeniden = await p.evaluate(() => db.collection('parca_takip').doc('Q1').update({ durumlar: {} }).then(() => 'yazdi', e => e.code));
+      dogrula('Atölye toplu değişiklik yapamaz (sunucu)', yeniden === 'permission-denied', yeniden);
+      const [ew] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.etiketYazdir('Q1'))]);
+      await ew.waitForLoadState(); let eh = await ew.content();
+      dogrula('A4 etiket: QR, kod, ölçü×kalınlık, damar, modül', (await ew.$$('.e svg')).length === 3 && /720 × 560 mm · K 18 mm/.test(eh) && /Damar: boyuna/.test(eh) && /Alt modül 1/.test(eh) && !/₺/.test(eh));
+      await ew.close();
+      // İstasyon modu ile okutma
+      await p.selectOption('#pqIstasyon', 'kesildi'); await p.evaluate(() => DM.pqIstasyon());
+      await p.fill('#pqKod', 'http://localhost:5599/panel.html?parca=Q1-001'); await p.press('#pqKod', 'Enter'); await p.waitForTimeout(1200);
+      dogrula('QR bağlantısı okutulunca parça istasyon aşamasına geçti', /Q1-001.*Kesildi/s.test(await p.textContent('#pqSonuc')), await p.textContent('#pqSonuc'));
+      let hr = await belgeler('parca_hareketleri');
+      dogrula('Okutma kaydı: kullanıcı, parça, sipariş, önceki ve yeni durum', hr.length === 1 && alan(hr[0], 'kullanici') === 'atolye@x.com' && alan(hr[0], 'onceki') === 'bekliyor' && alan(hr[0], 'yeni') === 'kesildi' && alan(hr[0], 'siparisId') === 'Q1' && !!alan(hr[0], 'zaman'), hr.length);
+      await p.evaluate(() => DM.parcaOkut('Q1-001')); await p.waitForTimeout(800);
+      dogrula('Aynı parça tekrar okutulunca mükerrer kayıt oluşmaz', (await belgeler('parca_hareketleri')).length === 1 && /zaten/.test(await p.textContent('#pqSonuc')));
+      let mukerrer = await p.evaluate(() => { let b = db.batch(); b.update(db.collection('parca_takip').doc('Q1'), new firebase.firestore.FieldPath('durumlar', 'Q1-001'), { a: 'kesildi', t: 'x', k: 'atolye@x.com' }, 'sonKod', 'Q1-001');
+        b.set(db.collection('parca_hareketleri').doc('Q1-001_kesildi'), { kod: 'Q1-001', siparisId: 'Q1', onceki: 'bekliyor', yeni: 'kesildi', kullanici: 'atolye@x.com', zaman: firebase.firestore.FieldValue.serverTimestamp() }); return b.commit().then(() => 'yazdi', e => e.code); });
+      dogrula('Arayüz atlanınca da aynı okutma ikinci kez yazılamaz', mukerrer === 'permission-denied', mukerrer);
+      await yaz('parca_takip', 'Q3', { siparisId: 'Q3', parcalar: [{ kod: 'Q3-001', ad: 'Raf', en: 500, boy: 300 }], durumlar: {} });
+      await p.waitForTimeout(500);
+      await p.fill('#pqKod', 'Q3-001'); await p.press('#pqKod', 'Enter'); await p.waitForTimeout(600);
+      dogrula('Yanlış siparişe ait parça uyarısı', /YANLIŞ SİPARİŞ/.test(await p.textContent('#pqSonuc')) && (await belgeler('parca_hareketleri')).length === 1);
+      await p.fill('#pqKod', 'ABC'); await p.press('#pqKod', 'Enter'); await p.waitForTimeout(300); sonDialog = '';
+      dogrula('Geçersiz kod kayıt oluşturmaz', (await belgeler('parca_hareketleri')).length === 1);
+      // İstasyonsuz: parça ekranından sıradaki aşama
+      await p.selectOption('#pqIstasyon', ''); await p.evaluate(() => DM.pqIstasyon());
+      await p.evaluate(() => DM.parcaOkut('Q1-001')); await p.waitForTimeout(600);
+      dogrula('İstasyon seçilmeden okutma parça ekranını açar, sıradaki aşama düğmesi', /Bantlama bekliyor/.test(await p.textContent('#pqIleriBtn').catch(() => '')));
+      await p.evaluate(() => { document.getElementById('pqIleriBtn').click(); document.getElementById('pqIleriBtn') && document.getElementById('pqIleriBtn').click(); }); await p.waitForTimeout(1000);
+      dogrula('Sıradaki aşamaya geçti (çift tıklamada tek kayıt)', (await belgeler('parca_hareketleri')).length === 2);
+      sonDialog = ''; await p.evaluate(() => DM.parcaAsama('Q1-001', 'kesildi')); await p.waitForTimeout(400);
+      dogrula('Atölye parçayı geri aşamaya alamaz', /yalnız yönetici/.test(sonDialog));
+      dogrula('Kamera yoksa elle giriş yolu açık (düğme ve kod alanı)', await p.isVisible('#pqKod') && await p.isVisible('text=📷 Kamera'));
+      await p.evaluate(() => DM.pencereKapat(true));
+      await p.setViewportSize({ width: 390, height: 800 }); await p.evaluate(() => switchTab('parcaView', null)); await p.waitForTimeout(300);
+      dogrula('Mobilde parça ekranı taşmıyor', await tasmaYok(p));
+      await p.setViewportSize({ width: 1280, height: 900 });
+      dogrula('Son okutmalar listesi görünür', /atolye@x\.com/.test(await p.textContent('#pqGunluk')));
+      await cikis(p);
+      await giris(p, 'izleyici@x.com');
+      let iz = await p.evaluate(() => { let b = db.batch(); b.update(db.collection('parca_takip').doc('Q1'), new firebase.firestore.FieldPath('durumlar', 'Q1-002'), { a: 'kesildi', t: 'x', k: 'izleyici@x.com' }, 'sonKod', 'Q1-002');
+        b.set(db.collection('parca_hareketleri').doc('Q1-002_kesildi'), { kod: 'Q1-002', siparisId: 'Q1', onceki: 'bekliyor', yeni: 'kesildi', kullanici: 'izleyici@x.com', zaman: firebase.firestore.FieldValue.serverTimestamp() }); return b.commit().then(() => 'yazdi', e => e.code); });
+      dogrula('İzleyici parça okutamaz', iz === 'permission-denied', iz);
+      await cikis(p);
+      await giris(p, 'yonetici@x.com');
+      await p.evaluate(() => DM.parcaAsama('Q1-001', 'kesildi')); await p.waitForTimeout(800);
+      dogrula('Yönetici gerektiğinde geri alabilir', ((alan(await oku('parca_takip', 'Q1'), 'durumlar') || {})['Q1-001'] || {}).a === 'kesildi');
+      await cikis(p);
+    }
+
+    if (calis(7)) {
+      console.log('7) Kapasite ve gecikme riski');
+      await yaz('ortak_teklifler', 'K1', Object.assign({}, ortak, { musteri: 'Acil Mutfak', durum: 'Üretim Planlandı', mobilyaTuru: 'mutfak', m2: '30', toplamNum: 200000, tahminiTeslimat: iso(3), durumGecmisi: [{ durum: 'Üretim Planlandı', tarih: gun(-1) }] }));
+      await yaz('ortak_teklifler', 'K2', Object.assign({}, ortak, { musteri: 'Bekleyen Dolap', durum: 'Kaparo Alındı', mobilyaTuru: 'gardırop', m2: '4', toplamNum: 50000, tahminiTeslimat: iso(40), durumGecmisi: [{ durum: 'Kaparo Alındı', tarih: gun(-1) }] }));
+      await giris(p, 'personel@x.com');
+      await p.evaluate(() => switchTab('kapasiteView', null)); await p.waitForTimeout(500);
+      let t = await p.textContent('#kapasiteView');
+      dogrula('Tahmin uyarısı: ölçülmüş veri gibi gösterilmez', /tahmindir/.test(t) && /Ölçülmüş işçilik süresi değildir/.test(t));
+      dogrula('7 istasyon doluluğu görünür', ['Kesim', 'Bantlama', 'Delik', 'Gövde montajı', 'Kapak ve aksesuar', 'Paketleme', 'Saha montajı'].every(x => t.includes(x)));
+      dogrula('Yakın teslimli büyük iş gecikme riski', /Acil Mutfak[\s\S]{0,300}Gecikme riski/.test(await p.textContent('#kpGovde')), t.slice(0, 400));
+      dogrula('Aşırı yüklenme listelenir', /Aşırı yüklenme/.test(t));
+      dogrula('Haftalık takvim', await p.$$eval('.kp-takvim tbody tr', l => l.length) === 7);
+      await p.evaluate(() => DM.kpIsAc('K2')); await p.waitForTimeout(300);
+      dogrula('Personel süre tahminini değiştiremez (alan kapalı)', await p.$eval('.kpSure[data-k="kesim"]', e => e.disabled));
+      let hedef = await p.evaluate(() => DM.kapasitePlani().gunler[5]);
+      await p.fill('.kpGun[data-k="kesim"]', hedef); await p.selectOption('#kpBlokaj', 'malzeme'); await p.fill('#kpBlokajNot', 'Lake kapak tedarikçide');
+      await p.evaluate(() => DM.kpKaydet('K2')); await p.waitForTimeout(1000);
+      let kp = await oku('kapasite_plan', 'K2');
+      dogrula('İş başka güne taşındı ve bloke nedeni kaydedildi', (alan(kp, 'gunler') || {}).kesim === hedef && alan(kp, 'blokaj') === 'malzeme', JSON.stringify(kp && kp.fields));
+      await p.waitForTimeout(400);
+      dogrula('Bloke iş panelde ayrıca gösterilir', /Bekleyen Dolap[\s\S]{0,300}Bloke/.test(await p.textContent('#kpGovde')));
+      let sure = await p.evaluate(() => db.collection('kapasite_plan').doc('K2').update({ sureler: { kesim: 5 } }).then(() => 'yazdi', e => e.code));
+      dogrula('Personel süre tahminini sunucuda da değiştiremez', sure === 'permission-denied', sure);
+      let ay = await p.evaluate(() => db.collection('ayarlar_ic').doc('kapasite').set({ gunlukDk: { kesim: 9999 } }).then(() => 'yazdi', e => e.code));
+      dogrula('Personel kapasite ayarını değiştiremez', ay === 'permission-denied', ay);
+      await p.setViewportSize({ width: 390, height: 800 }); await p.evaluate(() => { DM.pencereKapat(true); switchTab('kapasiteView', null); }); await p.waitForTimeout(300);
+      dogrula('Mobilde kapasite ekranı taşmıyor', await tasmaYok(p));
+      await p.setViewportSize({ width: 1280, height: 900 });
+      await cikis(p);
+      await giris(p, 'ortak@x.com');
+      await p.evaluate(() => { switchTab('kapasiteView', null); DM.kpAyarAc(); }); await p.waitForTimeout(300);
+      await p.fill('.kaGun[data-k="kesim"]', '900'); await p.evaluate(() => DM.kpAyarKaydet()); await p.waitForTimeout(1000);
+      dogrula('Ortak günlük kapasiteyi güncelledi', (alan(await oku('ayarlar_ic', 'kapasite'), 'gunlukDk') || {}).kesim === 900);
+      await p.evaluate(() => DM.kpIsAc('K1')); await p.fill('.kpSure[data-k="kesim"]', '120'); await p.evaluate(() => DM.kpKaydet('K1')); await p.waitForTimeout(1000);
+      dogrula('Yönetici/ortak süre tahminini düzenler', ((alan(await oku('kapasite_plan', 'K1'), 'sureler') || {}).kesim) === 120);
+      await p.waitForTimeout(300);
+      dogrula('Düzenlenen tahmin “yönetici tahmini” olarak etiketlenir', /yönetici tahmini/.test(await p.textContent('#kpGovde')));
+      await p.evaluate(() => switchTab('kontrolView', null)); await p.waitForTimeout(500);
+      dogrula('Kontrol merkezinde gecikme/bloke uyarısı', /Gecikme riski: Acil Mutfak|Bloke iş: Bekleyen Dolap/.test(await p.textContent('#kontrolView')));
+      await cikis(p);
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR|Zaten açık bir iş süreniz|permission|Missing or insufficient/i.test(x));
