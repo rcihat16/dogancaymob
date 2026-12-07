@@ -141,6 +141,16 @@ async function t(ad, fn) {
   await t('müşteri hataları okuyamaz', () => assertFails(getDocs(collection(misafir, 'uretim_hatalari'))));
   await t('atölye hata kaydını silemez', () => assertFails(deleteDoc(doc(ato, 'uretim_hatalari', 'H1'))));
 
+  console.log('V4-8: parça QR');
+  await t('atölye etiketleri oluşturur', () => assertSucceeds(setDoc(doc(ato, 'parca_takip', 'S1'), { parcalar: [{ kod: 'S1-001', ad: 'Yan', en: 720, boy: 560 }], durumlar: {} })));
+  await t('atölye parça aşamasını işaretler', () => assertSucceeds(updateDoc(doc(ato, 'parca_takip', 'S1'), { 'durumlar.S1-001': { a: 'kesildi', t: 'x', k: 'atolye@x.com' } })));
+  await t('izleyici parça bilgisini okur', () => assertSucceeds(getDoc(doc(izl, 'parca_takip', 'S1'))));
+  await t('izleyici aşama değiştiremez', () => assertFails(updateDoc(doc(izl, 'parca_takip', 'S1'), { 'durumlar.S1-001': { a: 'paket' } })));
+  await t('QR okutan yetkisiz kişi parçayı göremez', () => assertFails(getDoc(doc(misafir, 'parca_takip', 'S1'))));
+  await t('giriş yapmış ama rolsüz hesap göremez', () => assertFails(getDoc(doc(db('kimse@x.com'), 'parca_takip', 'S1'))));
+  await t('parça listesi silinemez (map yerine)', () => assertFails(updateDoc(doc(ato, 'parca_takip', 'S1'), { parcalar: 'x' })));
+  await t('atölye parça takibini silemez', () => assertFails(deleteDoc(doc(ato, 'parca_takip', 'S1'))));
+
   // TEST-SON
 
   await env.cleanup();

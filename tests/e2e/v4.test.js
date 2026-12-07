@@ -353,6 +353,40 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       await cikis(p);
     }
 
+    if (calis(8)) {
+      console.log('8) Parça QR etiketleme');
+      await yaz('bom', 'Q1', { siparisId: 'Q1', parcalar: [{ bilesen: 'Gövde', ad: 'Yan', malzeme: 'Beyaz MDF-lam', kalinlik: 18, en: 720, boy: 560, adet: 2, bant: '1U', damar: true },
+        { bilesen: 'Kapak', ad: 'Kapak', malzeme: 'Beyaz lake', kalinlik: 18, en: 716, boy: 396.5, adet: 1, bant: '2U2K', damar: true }] });
+      await giris(p, 'atolye@x.com');
+      await p.evaluate(() => switchTab('parcaView', null)); await p.waitForTimeout(400);
+      await p.selectOption('#pqSiparis', 'Q1'); await p.evaluate(() => DM.pqSec());
+      await p.evaluate(() => DM.etiketOlustur('Q1')); await p.waitForTimeout(1200);
+      let pt = await oku('parca_takip', 'Q1'); let pj = JSON.stringify(pt && pt.fields || {});
+      dogrula('Her parçaya benzersiz kod verildi', /Q1-001/.test(pj) && /Q1-002/.test(pj) && /Q1-003/.test(pj) && !/Q1-004/.test(pj));
+      dogrula('İlerleme özeti (3 parça kesim bekliyor)', /Kesim bekliyor: 3/.test(await p.textContent('#pqGovde')));
+      const [ew] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.etiketYazdir('Q1'))]);
+      await ew.waitForLoadState(); let eh = await ew.content();
+      dogrula('A4 etiket sayfası: QR, işletme, kod, ölçü, malzeme, bant', (await ew.$$('.e')).length === 3 && (await ew.$$('.e svg')).length === 3 && /DOĞANÇAY MOBİLYA/.test(eh) && /Q1-003/.test(eh) && /716 × 396.5 mm/.test(eh) && /Beyaz lake/.test(eh) && /4 kenar/.test(eh));
+      dogrula('Etikette fiyat yok', !/₺|TL\b/.test(eh));
+      await ew.close();
+      await p.goto('http://localhost:5599/panel.html?parca=Q1-002'); await p.waitForTimeout(4000);
+      dogrula('QR bağlantısı giriş yapmış ekip üyesine parçayı açar', /Parça Q1-002/.test(await p.textContent('#dmPencere').catch(() => '')) && /Yan/.test(await p.textContent('#pqParca').catch(() => '')));
+      await p.evaluate(() => DM.parcaAsama('Q1-002', 'kesildi')); await p.waitForTimeout(800);
+      await p.evaluate(() => DM.parcaAsama('Q1-002', 'bantlandi')); await p.waitForTimeout(800);
+      pt = await oku('parca_takip', 'Q1');
+      dogrula('Parça aşaması kaydedildi (kim ve ne zaman)', /bantlandi/.test(JSON.stringify(pt.fields.durumlar)) && /atolye@x\.com/.test(JSON.stringify(pt.fields.durumlar)));
+      dogrula('Parça ekranı güncel aşamayı gösterir', /Şu anki aşama: Bantlandı/.test(await p.textContent('#pqParca')));
+      await p.evaluate(() => DM.pencereKapat());
+      await p.evaluate(() => switchTab('parcaView', null)); await p.selectOption('#pqSiparis', 'Q1'); await p.evaluate(() => DM.pqSec());
+      await p.evaluate(() => DM.parcaTopluAsama('Q1', 'paket')); await p.waitForTimeout(1000);
+      dogrula('Toplu aşama: tümü paketlendi (100%)', /Tamamlanan: 100%/.test(await p.textContent('#pqGovde')));
+      await p.evaluate(() => switchTab('kontrolView', null)); await p.waitForTimeout(500);
+      dogrula('Kontrol merkezinde sevkiyat hatırlatması', /Tüm parçalar paketlendi/.test(await p.textContent('#kontrolView')));
+      await cikis(p);
+      await p.goto('http://localhost:5599/panel.html?parca=Q1-001'); await p.waitForTimeout(2500);
+      dogrula('Giriş yapmayan kişi parça bilgisini göremez', !(await p.$('#pqParca')) && await p.isVisible('#loginUser'));
+    }
+
     // MODUL-SON
   });
   const hatalar = h.filter(x => !/Failed to load resource|net::ERR|Zaten açık bir iş süreniz/i.test(x));
