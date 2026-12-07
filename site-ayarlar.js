@@ -10,9 +10,9 @@ window.SITE_AYARLARI = {
     telefon: "0542 118 16 66",   // Ekranda görünecek hali, örnek: "0532 123 45 67"
     telefon2: "0553 160 81 66",  // İkinci numara (boş bırakılabilir)
     eposta: "",
-    adres: "Bursa",
+    adres: "Akçalar, Belediye Sk. No:20, 16250 Nilüfer/Bursa",
     instagram: "",          // Örnek: "https://instagram.com/dogancaymobilya"
-    haritaLinki: "",        // Google Haritalar paylaşım linki
+    haritaLinki: "https://www.google.com/maps/search/?api=1&query=Do%C4%9Fan%C3%A7ay+Mobilya+Dekorasyon+Ak%C3%A7alar+Nil%C3%BCfer+Bursa",      // Google Haritalar paylaşım linki
 
     // Tamamlanan projeler. Fotoğrafları "assets/projeler/" klasörüne yükleyip buraya ekleyin.
     // "once" alanı doluysa proje kartında öncesi / sonrası karşılaştırması görünür.
