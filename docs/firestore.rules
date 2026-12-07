@@ -1,5 +1,5 @@
 // ============================================================================
-// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (v4)
+// DOĞANÇAY MOBİLYA – FIRESTORE GÜVENLİK KURALLARI (v5)
 // Firebase Console > Firestore Database > Rules sekmesine olduğu gibi yapıştırın.
 // Bu kurallar tests/firestore-kurallar.test.js ile Firebase emülatöründe test edilir.
 //
@@ -26,6 +26,23 @@ service cloud.firestore {
     function saha()      { return rol() in ['yonetici', 'ortak', 'personel', 'atolye']; }
     function ekip()      { return rol() in ['yonetici', 'ortak', 'personel', 'atolye', 'izleyici']; }
     function degisen()   { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function yol(kol, id) { return /databases/$(database)/documents/$(kol)/$(id); }
+    // V5: teklif evresindeki aşamalar (1–6). Bu evreden kesin siparişe (7+) geçiş fiyat onayı ister.
+    function teklifEvresi(d) {
+      return d in ['Yeni Müşteri', 'Keşif Bekliyor', 'Ölçü Alındı', 'Tasarım Hazırlanıyor', 'Teklif Verildi', 'Müşteri Onayı Bekleniyor'];
+    }
+    function fiyatOnayli(id, tutar) {
+      return exists(yol('fiyat_onaylari', id)) && get(yol('fiyat_onaylari', id)).data.satisFiyat == tutar;
+    }
+    // Personel ve atölye: onaysız teklif kesin siparişe geçemez; kesinleşmiş siparişte fiyat onaysız düşürülemez.
+    // Yönetici ve ortak fiyat onaylayan yetkilidir (onayları ayrıca kayıt altına alınır).
+    function fiyatKapisi(id) {
+      return patronlar()
+        || (!(teklifEvresi(resource.data.get('durum', 'Teklif Verildi')) && !teklifEvresi(request.resource.data.get('durum', 'Teklif Verildi')))
+            && (teklifEvresi(resource.data.get('durum', 'Teklif Verildi'))
+                || request.resource.data.get('toplamNum', 0) >= resource.data.get('toplamNum', 0)))
+        || fiyatOnayli(id, request.resource.data.get('toplamNum', -1));
+    }
 
     // ---------------------------------------------------------------- kullanıcılar
     match /kullanicilar/{e} {
@@ -41,7 +58,20 @@ service cloud.firestore {
     }
     // Maliyet oranları ve kalemleri: yalnız yönetici ve ortak.
     match /ayarlar_gizli/{doc} {
-      allow read, write: if patronlar();
+      allow read: if patronlar();
+      allow write: if patronlar() && (doc != 'fiyat_kurali' || fiyatKuraliGecerli());
+    }
+    // V5: fiyat kuralı her değişiklikte sürüm artar ve değiştirilemez geçmişe yazılır.
+    function fiyatKuraliGecerli() {
+      let k = request.resource.data;
+      return k.keys().hasOnly(['hedefKar', 'minKar', 'fireYuzde', 'beklenmeyenYuzde', 'surum', 'guncelleyen', 'guncelleme'])
+        && k.hedefKar is number && k.hedefKar >= 0 && k.hedefKar < 90
+        && k.minKar is number && k.minKar >= 0 && k.minKar <= k.hedefKar
+        && k.fireYuzde is number && k.fireYuzde >= 0 && k.fireYuzde < 90
+        && k.beklenmeyenYuzde is number && k.beklenmeyenYuzde >= 0 && k.beklenmeyenYuzde < 90
+        && k.surum is int && k.surum == (resource == null ? 1 : resource.data.surum + 1)
+        && k.guncelleyen == eposta() && k.guncelleme == request.time
+        && existsAfter(yol('fiyat_kurali_gecmis', 'v' + string(k.surum)));
     }
     // İç ayarlar (üretim kapasitesi vb.): ekip okur.
     match /ayarlar_ic/{doc} {
@@ -54,9 +84,12 @@ service cloud.firestore {
       // Müşteri, kodunu bildiği tek siparişi görebilir; listeleme yalnız ekip içindir.
       allow get: if true;
       allow list: if ekip();
-      allow create, update: if ofis();
+      allow create: if ofis() && (patronlar() || teklifEvresi(request.resource.data.get('durum', 'Teklif Verildi'))
+                                  || fiyatOnayli(id, request.resource.data.get('toplamNum', -1)))
+                    && (patronlar() || !('iptal' in request.resource.data));
+      allow update: if ofis() && fiyatKapisi(id) && (patronlar() || !degisen().hasAny(['iptal']));
       // Atölye yalnız aşamayı değiştirir.
-      allow update: if rol() == 'atolye' && degisen().hasOnly(['durum', 'durumGecmisi']);
+      allow update: if rol() == 'atolye' && degisen().hasOnly(['durum', 'durumGecmisi']) && fiyatKapisi(id);
       allow delete: if yonetici();
 
       // "Kendin Tasarla" ekranından gelen müşteri talebi (giriş gerekmez).
@@ -188,7 +221,8 @@ service cloud.firestore {
       allow create, update: if ofis()
                     && slug.matches('[a-z0-9-]{3,80}')
                     && request.resource.data.keys().hasOnly(['baslik', 'ilce', 'kategori', 'tamamlanma', 'aciklama', 'malzemeler', 'ozellikler', 'uygulama',
-                         'once', 'sonra', 'metaBaslik', 'metaAciklama', 'yayinda', 'izin', 'izinNotu', 'guncelleme', 'guncelleyen', 'olusturma', 'olusturan'])
+                         'once', 'sonra', 'metaBaslik', 'metaAciklama', 'yayinda', 'izin', 'izinNotu', 'guncelleme', 'guncelleyen', 'olusturma', 'olusturan',
+                         'bolge', 'ogGorsel', 'fotoAltlar'])
                     && request.resource.data.baslik is string && request.resource.data.baslik.size() >= 5 && request.resource.data.baslik.size() <= 90
                     && request.resource.data.get('aciklama', '') is string && request.resource.data.get('aciklama', '').size() <= 1200
                     && request.resource.data.get('once', []) is list && request.resource.data.get('once', []).size() <= 12
@@ -245,12 +279,21 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------- V4: fire ve hata analizi
+    // V5: yeni türler eklendi (Yanlış malzeme, Nakliye hasarı, Diğer); eski türler eski kayıtlar için geçerli kalır.
+    function hataKategorisi(k) {
+      return k in ['Yanlış ölçü', 'Yanlış kesim', 'Bantlama hatası', 'Delik hatası', 'Yanlış malzeme', 'Montaj hatası', 'Nakliye hasarı', 'Müşteri değişikliği', 'Diğer',
+                   'Malzeme kusuru', 'Tasarım hatası'];
+    }
+    function hataNedeni(n) {
+      return n in ['', 'Ölçü / bilgi eksikliği', 'Çizim veya tasarım', 'Makine / ekipman ayarı', 'Malzeme kalitesi', 'İş talimatı belirsiz', 'Taşıma / paketleme', 'Müşteri talebi', 'Diğer'];
+    }
     match /uretim_hatalari/{id} {
       allow read: if ekip();
       allow create: if saha() && request.resource.data.kaydeden == eposta() && request.resource.data.zaman == request.time
-                    && request.resource.data.kategori in ['Yanlış ölçü', 'Yanlış kesim', 'Bantlama hatası', 'Delik hatası', 'Malzeme kusuru', 'Tasarım hatası', 'Montaj hatası', 'Müşteri değişikliği']
+                    && hataKategorisi(request.resource.data.kategori) && hataNedeni(request.resource.data.get('neden', ''))
                     && request.resource.data.durum in ['acik', 'cozuldu'];
       allow update: if saha() && request.resource.data.kaydeden == resource.data.kaydeden && request.resource.data.zaman == resource.data.zaman
+                    && hataKategorisi(request.resource.data.kategori) && hataNedeni(request.resource.data.get('neden', ''))
                     && request.resource.data.durum in ['acik', 'cozuldu'];
       allow delete: if yonetici();
     }
@@ -261,10 +304,12 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------- V4: parça QR takibi
     // QR yalnız kodu taşır; parça bilgisi giriş yapmış ekip üyesine açıktır. İzleyici aşama değiştiremez.
+    // V5: saha yalnız okutma ile tek parçayı ileri aşamaya alır (hareket kaydıyla). Toplu işlem, yeniden oluşturma ve geri alma yalnız yönetici/ortak.
     match /parca_takip/{siparisId} {
       allow read: if ekip();
       allow create: if saha() && request.resource.data.parcalar is list && request.resource.data.parcalar.size() <= 600 && request.resource.data.durumlar is map;
-      allow update: if saha() && request.resource.data.parcalar is list && request.resource.data.parcalar.size() <= 600 && request.resource.data.durumlar is map;
+      allow update: if patronlar() && request.resource.data.parcalar is list && request.resource.data.parcalar.size() <= 600 && request.resource.data.durumlar is map;
+      allow update: if saha() && parcaOkutma();
       allow delete: if yonetici();
     }
 
@@ -429,6 +474,248 @@ service cloud.firestore {
                     && request.resource.data.zaman == request.time
                     && request.resource.data.keys().hasOnly(['kullanici', 'rol', 'zaman', 'islem', 'koleksiyon', 'belge', 'ozet']);
       allow update, delete: if false;
+    }
+
+
+    // ================================================================ V5
+    // ---------------------------------------------------------------- 1. akıllı fiyat ve minimum kâr
+    match /fiyat_kurali_gecmis/{id} {
+      allow read: if patronlar();
+      allow create: if patronlar() && request.resource.data.guncelleyen == eposta() && request.resource.data.guncelleme == request.time
+                    && id == 'v' + string(request.resource.data.surum);
+      allow update, delete: if false;
+    }
+    // Teklifin onaylı satış fiyatı: ofis okur (maliyet içermez). Yalnız yönetici/ortak, kendi adıyla, sunucu saatiyle yazar.
+    // Uygun onay: satış ≥ minimum fiyat (gizli maliyet belgesinden). İstisna: en az 10 karakter gerekçe. Her onay geçmişe yazılır.
+    match /fiyat_onaylari/{sid} {
+      allow read: if ofis();
+      allow create, update: if patronlar()
+                    && request.resource.data.keys().hasOnly(['siparisId', 'satisFiyat', 'durum', 'gerekce', 'onaylayan', 'zaman', 'kuralSurum', 'no'])
+                    && request.resource.data.siparisId == sid
+                    && request.resource.data.satisFiyat is number && request.resource.data.satisFiyat > 0
+                    && request.resource.data.durum in ['uygun', 'istisna']
+                    && request.resource.data.onaylayan == eposta() && request.resource.data.zaman == request.time
+                    && request.resource.data.no is int && request.resource.data.no == (resource == null ? 1 : resource.data.no + 1)
+                    && existsAfter(yol('fiyat_onay_gecmisi', sid + '_' + string(request.resource.data.no)))
+                    && getAfter(yol('fiyat_onay_maliyet', sid)).data.kuralSurum == request.resource.data.kuralSurum
+                    && (request.resource.data.durum == 'uygun'
+                          ? getAfter(yol('fiyat_onay_maliyet', sid)).data.minFiyat <= request.resource.data.satisFiyat
+                          : (request.resource.data.gerekce is string && request.resource.data.gerekce.size() >= 10 && request.resource.data.gerekce.size() <= 500));
+      allow delete: if false;
+    }
+    // Onay anındaki maliyet dökümü: yalnız yönetici/ortak. Minimum fiyat güncel kural sürümünün minimum kârına uymak zorundadır.
+    match /fiyat_onay_maliyet/{sid} {
+      allow read: if patronlar();
+      allow create, update: if patronlar()
+                    && request.resource.data.keys().hasOnly(['siparisId', 'bilesenler', 'maliyet', 'minFiyat', 'hedefFiyat', 'minKar', 'hedefKar', 'kuralSurum', 'guncelleyen', 'zaman'])
+                    && request.resource.data.siparisId == sid
+                    && request.resource.data.bilesenler is map
+                    && request.resource.data.maliyet is number && request.resource.data.maliyet >= 0
+                    && request.resource.data.minFiyat is number
+                    && request.resource.data.kuralSurum == get(yol('ayarlar_gizli', 'fiyat_kurali')).data.surum
+                    && request.resource.data.minKar == get(yol('ayarlar_gizli', 'fiyat_kurali')).data.minKar
+                    && request.resource.data.minFiyat * (100 - request.resource.data.minKar) >= request.resource.data.maliyet * 100 - 100
+                    && request.resource.data.guncelleyen == eposta() && request.resource.data.zaman == request.time;
+      allow delete: if false;
+    }
+    match /fiyat_onay_gecmisi/{id} {
+      allow read: if patronlar();
+      allow create: if patronlar() && request.resource.data.onaylayan == eposta() && request.resource.data.zaman == request.time
+                    && id == request.resource.data.siparisId + '_' + string(request.resource.data.no);
+      allow update, delete: if false;
+    }
+
+    // ---------------------------------------------------------------- 2. alternatifli teklif ve paketler
+    function altAlanlar() { return ['siparisId', 'ad', 'paket', 'malzeme', 'kapak', 'govde', 'menteseRay', 'kulp', 'tezgah', 'aksesuar', 'gorsel', 'aciklama',
+                                     'satisFiyat', 'sira', 'kaynak', 'olusturan', 'olusturma', 'guncelleyen', 'guncelleme', 'durum']; }
+    match /teklif_alternatifleri/{id} {
+      allow read: if ofis();
+      allow create, update: if ofis() && request.resource.data.keys().hasOnly(altAlanlar())
+                    && request.resource.data.siparisId is string
+                    && request.resource.data.ad is string && request.resource.data.ad.size() >= 2 && request.resource.data.ad.size() <= 60
+                    && request.resource.data.paket in ['Ekonomik', 'Standart', 'Premium', 'Özel']
+                    && request.resource.data.satisFiyat is number && request.resource.data.satisFiyat >= 0
+                    && request.resource.data.get('aciklama', '') is string && request.resource.data.get('aciklama', '').size() <= 600;
+      allow delete: if yonetici();
+    }
+    // Alternatifin dahili maliyeti ve notu: yalnız yönetici/ortak
+    match /alternatif_maliyet/{id} {
+      allow read, write: if patronlar();
+    }
+    // Teklif sürümleri (sunum ve siparişe dönüştürme anlarının kopyası): silinmez, değişmez
+    match /teklif_surumleri/{id} {
+      allow read: if ofis();
+      allow create: if ofis() && request.resource.data.olusturan == eposta() && request.resource.data.zaman == request.time
+                    && request.resource.data.siparisId is string && request.resource.data.tur in ['sunum', 'siparis'];
+      allow update, delete: if false;
+    }
+    // Müşteriye sunulan maliyetsiz kopya. Belge kimliği tahmin edilemez erişim anahtarıdır; müşteri yalnız tek belgeyi okur.
+    // Her paketin alanları kuralla sınırlıdır: maliyet, kâr ya da iç not yazılamaz.
+    function sunumPaketi(l, i) {
+      return l.size() <= i || (l[i].keys().hasOnly(['id', 'ad', 'paket', 'aciklama', 'gorsel', 'satisFiyat', 'ozellik'])
+                               && l[i].get('ozellik', {}).keys().hasOnly(['malzeme', 'kapak', 'govde', 'menteseRay', 'kulp', 'tezgah', 'aksesuar']));
+    }
+    match /teklif_sunumlari/{anahtar} {
+      allow get: if true;
+      allow list: if ofis();
+      allow create, update: if ofis() && anahtar.matches('[A-Za-z0-9]{24,64}')
+                    && request.resource.data.keys().hasOnly(['musteriAdi', 'baslik', 'alternatifler', 'gecerlilik', 'aktif', 'olusturma', 'not'])
+                    && request.resource.data.alternatifler is list && request.resource.data.alternatifler.size() >= 1 && request.resource.data.alternatifler.size() <= 6
+                    && sunumPaketi(request.resource.data.alternatifler, 0) && sunumPaketi(request.resource.data.alternatifler, 1)
+                    && sunumPaketi(request.resource.data.alternatifler, 2) && sunumPaketi(request.resource.data.alternatifler, 3)
+                    && sunumPaketi(request.resource.data.alternatifler, 4) && sunumPaketi(request.resource.data.alternatifler, 5)
+                    && request.resource.data.get('not', '') is string && request.resource.data.get('not', '').size() <= 600;
+      allow delete: if yonetici();
+    }
+    function sunumdaVar(anahtar, altId) {
+      let l = get(yol('teklif_sunumlari', anahtar)).data.alternatifler;
+      return (l.size() > 0 && l[0].id == altId) || (l.size() > 1 && l[1].id == altId) || (l.size() > 2 && l[2].id == altId)
+          || (l.size() > 3 && l[3].id == altId) || (l.size() > 4 && l[4].id == altId) || (l.size() > 5 && l[5].id == altId);
+    }
+    // Müşterinin paket tercihi: bir kez, yalnız etkin sunumdaki bir paket için. Siparişe dönüştürme ofiste yapılır.
+    match /sunum_secimleri/{anahtar} {
+      allow get: if true;
+      allow list: if ofis();
+      allow create: if exists(yol('teklif_sunumlari', anahtar))
+                    && get(yol('teklif_sunumlari', anahtar)).data.aktif == true
+                    && request.resource.data.keys().hasOnly(['altId', 'ad', 'not', 'zaman'])
+                    && request.resource.data.altId is string && sunumdaVar(anahtar, request.resource.data.altId)
+                    && request.resource.data.ad is string && request.resource.data.ad.size() >= 2 && request.resource.data.ad.size() <= 80
+                    && request.resource.data.get('not', '') is string && request.resource.data.get('not', '').size() <= 500
+                    && request.resource.data.zaman == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------------------------------------------------------------- 4. malzeme ve tasarım seçim panosu
+    function secimKategorisi(k) { return k in ['kapakRengi', 'kapakYuzeyi', 'govdeRengi', 'ahsapDesen', 'tezgah', 'kulp', 'mentese', 'ray', 'aydinlatma', 'aksesuar']; }
+    // Katalogda fiyat alanı yoktur (alanlar kuralla sınırlı)
+    match /malzeme_katalogu/{id} {
+      allow read: if ekip();
+      allow create, update: if ofis() && request.resource.data.keys().hasOnly(['kategori', 'ad', 'kod', 'gorsel', 'aciklama', 'aktif', 'olusturan', 'olusturma', 'guncelleyen', 'guncelleme'])
+                    && secimKategorisi(request.resource.data.kategori)
+                    && request.resource.data.ad is string && request.resource.data.ad.size() >= 2 && request.resource.data.ad.size() <= 80
+                    && request.resource.data.get('gorsel', '') is string && request.resource.data.get('gorsel', '').size() <= 400;
+      allow delete: if yonetici();
+    }
+    // Siparişin seçim listesi. Onay (onay alanı) yalnız yönetici/ortak, kendi adı ve sunucu saatiyle.
+    // Yeni onay yalnız yönetici/ortaktan. Onaylı listede seçim değişirse onay kalkmak zorundadır. Üretime aktarım onaysız yapılamaz.
+    function secimOnayKurali() {
+      let r = request.resource.data;
+      let onayYeni = 'onay' in r && (resource == null || !('onay' in resource.data) || r.onay != resource.data.onay);
+      return (onayYeni ? (patronlar() && r.onay.onaylayan == eposta() && r.onay.zaman == request.time)
+                       : (!('onay' in r) || !degisen().hasAny(['secimler'])))
+          && (!('uretimeAktarim' in r) || (resource != null && 'uretimeAktarim' in resource.data && r.uretimeAktarim == resource.data.uretimeAktarim) || 'onay' in r);
+    }
+    match /malzeme_secimleri/{sid} {
+      allow read: if ekip();
+      allow create, update: if ofis()
+                    && request.resource.data.keys().hasOnly(['siparisId', 'secimler', 'onay', 'sayfaAnahtari', 'uretimeAktarim', 'guncelleyen', 'guncelleme', 'olusturan', 'olusturma'])
+                    && request.resource.data.siparisId == sid
+                    && request.resource.data.secimler is list && request.resource.data.secimler.size() <= 60
+                    && secimOnayKurali();
+      allow delete: if yonetici();
+    }
+    match /secim_gecmisi/{id} {
+      allow read: if ekip();
+      allow create: if ofis() && request.resource.data.kullanici == eposta() && request.resource.data.zaman == request.time && request.resource.data.siparisId is string;
+      allow update, delete: if false;
+    }
+    // Müşterinin görüntüleme sayfası (maliyetsiz kopya, tahmin edilemez anahtar, müşteri yazamaz)
+    match /secim_sayfalari/{anahtar} {
+      allow get: if true;
+      allow list: if ofis();
+      allow create, update: if ofis() && anahtar.matches('[A-Za-z0-9]{24,64}')
+                    && request.resource.data.keys().hasOnly(['musteriAdi', 'baslik', 'secimler', 'onayli', 'aktif', 'guncelleme'])
+                    && request.resource.data.secimler is list && request.resource.data.secimler.size() <= 60
+                    && request.resource.data.musteriAdi is string && request.resource.data.musteriAdi.size() <= 80;
+      allow delete: if yonetici();
+    }
+
+    // ---------------------------------------------------------------- 5. montaj saha iş emri
+    function sahaSira() { return { 'hazirlaniyor': 0, 'yuklendi': 1, 'sahada': 2, 'tamamlandi': 3 }; }
+    function kontrolTamam(k, a) { return k.get(a, {}).get('ok', false) == true; }
+    function sahaKontrolleri(k) {
+      return kontrolTamam(k, 'yukleme') && kontrolTamam(k, 'parcalar') && kontrolTamam(k, 'aksesuar') && kontrolTamam(k, 'montaj')
+          && kontrolTamam(k, 'ayar') && kontrolTamam(k, 'temizlik') && kontrolTamam(k, 'eksikler') && kontrolTamam(k, 'teslim');
+    }
+    match /saha_is_emirleri/{sid} {
+      allow read: if ekip();
+      allow create, update: if saha()
+                    && request.resource.data.keys().hasOnly(['siparisId', 'tarih', 'saat', 'sorumlu', 'ekip', 'konum', 'urunler', 'parcalar', 'aksesuarlar', 'montajSirasi',
+                         'kontrol', 'durum', 'durumZamanlari', 'teslim', 'notlar', 'fotoLinkleri', 'olusturan', 'olusturma', 'guncelleyen', 'guncelleme'])
+                    && request.resource.data.siparisId == sid
+                    && request.resource.data.durum in ['hazirlaniyor', 'yuklendi', 'sahada', 'tamamlandi']
+                    && request.resource.data.get('urunler', []).size() <= 100 && request.resource.data.get('parcalar', []).size() <= 300
+                    && request.resource.data.get('aksesuarlar', []).size() <= 100 && request.resource.data.get('fotoLinkleri', []).size() <= 30
+                    && request.resource.data.kontrol is map
+                    && (request.resource.data.durum == 'hazirlaniyor' || kontrolTamam(request.resource.data.kontrol, 'yukleme'))
+                    && (request.resource.data.durum != 'tamamlandi' || sahaKontrolleri(request.resource.data.kontrol))
+                    && (resource == null || patronlar() || sahaSira()[request.resource.data.durum] >= sahaSira()[resource.data.durum]);
+      allow delete: if yonetici();
+    }
+    // Eksik parça / hasar bildirimi: silinmez; yalnız durum ve çözüm güncellenir
+    match /saha_bildirimleri/{id} {
+      allow read: if ekip();
+      allow create: if saha() && request.resource.data.keys().hasOnly(['siparisId', 'tur', 'aciklama', 'fotoLink', 'durum', 'kaydeden', 'zaman'])
+                    && request.resource.data.tur in ['eksik', 'hasar']
+                    && request.resource.data.aciklama is string && request.resource.data.aciklama.size() >= 3 && request.resource.data.aciklama.size() <= 600
+                    && request.resource.data.get('fotoLink', '') is string && request.resource.data.get('fotoLink', '').size() <= 400
+                    && request.resource.data.durum == 'acik'
+                    && request.resource.data.kaydeden == eposta() && request.resource.data.zaman == request.time;
+      allow update: if saha() && degisen().hasOnly(['durum', 'cozum', 'cozen', 'cozumZamani'])
+                    && request.resource.data.durum in ['acik', 'cozuldu']
+                    && (request.resource.data.durum == 'acik' || (request.resource.data.cozen == eposta() && request.resource.data.cozumZamani == request.time));
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------- 6. QR parça hareketleri
+    function parcaSira() { return { 'bekliyor': 0, 'kesildi': 1, 'bant_bekliyor': 2, 'bantlandi': 3, 'delik_bekliyor': 4, 'delindi': 5, 'montaj_bekliyor': 6, 'kontrol': 7, 'paket': 8 }; }
+    // Okutma: tek parçanın aşaması yalnız ileri gider ve aynı işlemde değiştirilemez hareket kaydı yazılır.
+    // Hareket kimliği {kod}_{aşama}: aynı okutma ikinci kez kaydedilemez.
+    function parcaOkutma() {
+      let k = request.resource.data.sonKod;
+      let yeni = request.resource.data.durumlar[k];
+      let eski = resource.data.get('durumlar', {}).get(k, {}).get('a', 'bekliyor');
+      return degisen().hasOnly(['durumlar', 'sonKod', 'guncelleme'])
+        && request.resource.data.durumlar.diff(resource.data.get('durumlar', {})).affectedKeys().hasOnly([k])
+        && parcaSira()[yeni.a] > parcaSira()[eski]
+        && yeni.k == eposta()
+        && existsAfter(yol('parca_hareketleri', k + '_' + yeni.a));
+    }
+    match /parca_hareketleri/{hid} {
+      allow read: if ekip();
+      allow create: if saha() && request.resource.data.keys().hasOnly(['kod', 'siparisId', 'onceki', 'yeni', 'kullanici', 'zaman', 'istasyon'])
+                    && request.resource.data.kullanici == eposta() && request.resource.data.zaman == request.time
+                    && hid == request.resource.data.kod + '_' + request.resource.data.yeni
+                    && parcaSira()[request.resource.data.yeni] > parcaSira()[request.resource.data.onceki]
+                    && get(yol('parca_takip', request.resource.data.siparisId)).data.get('durumlar', {}).get(request.resource.data.kod, {}).get('a', 'bekliyor') == request.resource.data.onceki
+                    && getAfter(yol('parca_takip', request.resource.data.siparisId)).data.durumlar[request.resource.data.kod].a == request.resource.data.yeni;
+      allow update, delete: if false;
+    }
+
+    // ---------------------------------------------------------------- 7. üretim kapasitesi
+    // Süre tahminleri yalnız yönetici/ortak; gün taşıma ve bloke nedeni ofis.
+    match /kapasite_plan/{sid} {
+      allow read: if ekip();
+      allow create, update: if ofis()
+                    && request.resource.data.keys().hasOnly(['siparisId', 'sureler', 'gunler', 'blokaj', 'blokajNot', 'guncelleyen', 'guncelleme'])
+                    && request.resource.data.siparisId == sid
+                    && request.resource.data.get('blokaj', '') in ['', 'malzeme', 'tasarim', 'musteri', 'diger']
+                    && request.resource.data.get('gunler', {}) is map
+                    && (patronlar() || (resource == null ? !('sureler' in request.resource.data) : !degisen().hasAny(['sureler'])));
+      allow delete: if yonetici();
+    }
+
+    // ---------------------------------------------------------------- 10. nakit akışı tahmini (gerçek finanstan ayrı)
+    match /nakit_plan/{id} {
+      allow read: if patronlar();
+      allow create, update: if patronlar()
+                    && request.resource.data.keys().hasOnly(['tur', 'tutar', 'tarih', 'siparisId', 'aciklama', 'iptal', 'olusturan', 'olusturma', 'guncelleyen', 'guncelleme'])
+                    && request.resource.data.tur in ['tahsilat', 'odeme', 'gider']
+                    && request.resource.data.tutar is number && request.resource.data.tutar > 0
+                    && request.resource.data.tarih is string && request.resource.data.tarih.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+                    && request.resource.data.get('aciklama', '') is string && request.resource.data.get('aciklama', '').size() <= 200;
+      allow delete: if patronlar();
     }
 
     match /{document=**} {

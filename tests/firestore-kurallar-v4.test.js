@@ -133,7 +133,8 @@ async function t(ad, fn) {
   const hk = x => Object.assign({ siparisId: 'S1', kategori: 'Yanlış kesim', asama: 'kesim', tarih: '2026-12-07', aciklama: 'Yan ters kesildi', ekIscilikDk: 30, durum: 'acik', kaydeden: 'atolye@x.com', zaman: serverTimestamp() }, x || {});
   await t('atölye hata kaydı ekler', () => assertSucceeds(setDoc(doc(ato, 'uretim_hatalari', 'H1'), hk())));
   await t('başkası adına hata kaydı eklenemez', () => assertFails(setDoc(doc(ato, 'uretim_hatalari', 'H2'), hk({ kaydeden: 'personel@x.com' }))));
-  await t('tanımsız hata türü reddedilir', () => assertFails(setDoc(doc(ato, 'uretim_hatalari', 'H3'), hk({ kategori: 'Diğer' }))));
+  // V5 şartnamesi 'Diğer' türünü ekledi; tanımsız tür testi gerçekten tanımsız bir değerle sürer.
+  await t('tanımsız hata türü reddedilir', () => assertFails(setDoc(doc(ato, 'uretim_hatalari', 'H3'), hk({ kategori: 'Uydurma tür' }))));
   await t('kaydeden sonradan değiştirilemez', () => assertFails(updateDoc(doc(ato, 'uretim_hatalari', 'H1'), { kaydeden: 'ortak@x.com' })));
   await t('atölye hatayı çözüldü yapar', () => assertSucceeds(updateDoc(doc(ato, 'uretim_hatalari', 'H1'), { durum: 'cozuldu', cozum: 'Yeniden kesildi' })));
   await t('izleyici hataları okur ama yazamaz', async () => { await assertSucceeds(getDocs(collection(izl, 'uretim_hatalari'))); return assertFails(setDoc(doc(izl, 'uretim_hatalari', 'H4'), hk({ kaydeden: 'izleyici@x.com' }))); });
@@ -145,7 +146,11 @@ async function t(ad, fn) {
 
   console.log('V4-8: parça QR');
   await t('atölye etiketleri oluşturur', () => assertSucceeds(setDoc(doc(ato, 'parca_takip', 'S1'), { parcalar: [{ kod: 'S1-001', ad: 'Yan', en: 720, boy: 560 }], durumlar: {} })));
-  await t('atölye parça aşamasını işaretler', () => assertSucceeds(updateDoc(doc(ato, 'parca_takip', 'S1'), { 'durumlar.S1-001': { a: 'kesildi', t: 'x', k: 'atolye@x.com' } })));
+  // V5: aşama okutma ile ve değiştirilemez hareket kaydıyla birlikte işaretlenir (kayıtsız doğrudan yazma artık reddedilir).
+  await t('atölye parça aşamasını işaretler', async () => { const b = writeBatch(ato);
+    b.update(doc(ato, 'parca_takip', 'S1'), { 'durumlar.S1-001': { a: 'kesildi', t: 'x', k: 'atolye@x.com' }, sonKod: 'S1-001' });
+    b.set(doc(ato, 'parca_hareketleri', 'S1-001_kesildi'), { kod: 'S1-001', siparisId: 'S1', onceki: 'bekliyor', yeni: 'kesildi', kullanici: 'atolye@x.com', zaman: serverTimestamp() });
+    return assertSucceeds(b.commit()); });
   await t('izleyici parça bilgisini okur', () => assertSucceeds(getDoc(doc(izl, 'parca_takip', 'S1'))));
   await t('izleyici aşama değiştiremez', () => assertFails(updateDoc(doc(izl, 'parca_takip', 'S1'), { 'durumlar.S1-001': { a: 'paket' } })));
   await t('QR okutan yetkisiz kişi parçayı göremez', () => assertFails(getDoc(doc(misafir, 'parca_takip', 'S1'))));
