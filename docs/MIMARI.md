@@ -137,3 +137,12 @@ Saf hesaplar `assets/js/v5-hesap.js` (window.DMH5, Node testinde require). Ortak
 | v5-nakit.js | 13 haftalık nakit tahmini (gerçek finanstan ayrı), senaryolar, vadesi geçmiş alacak, iptal işareti | ayarlar_gizli/nakit, nakit_plan | patron |
 
 Uzantı kancası: `DM.uretimDosyasiEk` (üretim dosyasına bölüm ekler). Testler: `tests/firestore-kurallar-v5.test.js`, `tests/unit/v5-hesap.test.js`, `tests/e2e/v5.test.js` (MODUL=1..10), `python3 tests/seo-test.py`.
+
+## V6 – Hızlı teklif sihirbazı
+
+| Dosya | Ekran / işlev | Koleksiyon | Roller |
+|---|---|---|---|
+| v6-hizli-hesap.js (saf, `window.DMH6`) | Ölçüden (cm) modül yerleşimi (DMH.MODULLER), parça/donanım, liste fiyatı (ayarlar/malzeme_fiyatlari), maliyet (ayarlar_gizli/maliyet.kalemler; eksik kalemde oran) → V5 `fiyatHesapla` ile min/hedef fiyat | — | — |
+| v6-hizli-teklif.js | 5 adımlı telefon ekranı (tür → ölçü → malzeme → fiyat → müşteri), hedef fiyatı uygula, malzeme karşılaştırma, kayıt sonrası fiyat onayı kısayolu; sihirbazla kaydedilen teklif `teklifDuzenle` ile sihirbazda açılır | ortak_teklifler (maliyetsiz, `inputState.hizli`), teklif_maliyet (yalnız patron kaydında), bom (`kaynak: hizli_teklif`; elle girilmiş BOM düzenlemede ezilmez) | ofis; maliyet/min/hedef yalnız patron |
+
+Yeni koleksiyon ve güvenlik kuralı değişikliği yoktur. Testler: `node tests/unit/v6-hizli.test.js`, `tests/e2e/v6.test.js`.
