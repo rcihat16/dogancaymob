@@ -378,7 +378,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       dogrula('Atölye toplu değişiklik yapamaz (sunucu)', yeniden === 'permission-denied', yeniden);
       const [ew] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.etiketYazdir('Q1'))]);
       await ew.waitForLoadState(); let eh = await ew.content();
-      dogrula('A4 etiket: QR, kod, ölçü×kalınlık, damar, modül', (await ew.$$('.e svg')).length === 3 && /720 × 560 mm · K 18 mm/.test(eh) && /Damar: boyuna/.test(eh) && /Alt modül 1/.test(eh) && !/₺/.test(eh));
+      dogrula('A4 etiket: QR, kod, ölçü×kalınlık, damar, modül', (await ew.$$('.e svg')).length === 3 && /560 × 720 mm · K 18 mm/.test(eh) && /Damar: boyuna/.test(eh) && /Alt modül 1/.test(eh) && !/₺/.test(eh));
       await ew.close();
       // İstasyon modu ile okutma
       await p.selectOption('#pqIstasyon', 'kesildi'); await p.evaluate(() => DM.pqIstasyon());

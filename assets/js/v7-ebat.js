@@ -9,8 +9,8 @@
   const H = window.DMH7;
   const patron = () => DM.yetkili('yonetici', 'ortak');
   const BANT = window.DMH5.BANT_ADLARI;
-  const BASLIK = ['Etiket no', 'Parça', 'En (mm)', 'Boy (mm)', 'Adet', 'Kalınlık', 'Malzeme', 'Kenar bandı', 'Damar'];
-  const satirlar = t => H.ebatListesi(t.parcalar).map(x => [x.nolar, x.ad, x.en, x.boy, x.adet, x.kalinlik || '', x.malzeme, BANT[x.bant] || x.bant, x.damar === 'en' ? 'Enine' : x.damar ? 'Boyuna' : '-']);
+  const BASLIK = ['Etiket no', 'Parça', 'Boy (mm)', 'En (mm)', 'Adet', 'Kalınlık', 'Malzeme', 'Kenar bandı', 'Damar'];
+  const satirlar = t => H.ebatListesi(t.parcalar).map(x => [x.nolar, x.ad, x.boy, x.en, x.adet, x.kalinlik || '', x.malzeme, BANT[x.bant] || x.bant, x.damar === 'en' ? 'Enine' : x.damar ? 'Boyuna' : '-']);
   const acikParca = id => (DM.sahaBildirimleri ? DM.sahaBildirimleri() : []).filter(b => b.siparisId === id && b.durum === 'acik' && b.aciklama.includes('Parça ' + id + '-'));
 
   // ------------------------------------------------------------------ elle ölçü listesi (bom/{siparisId}.parcalar; her ekleme hemen kaydedilir)
@@ -32,7 +32,7 @@
         <select id="ebYeniDolap" aria-label="Yeni dolap ekle"><option value="">+ Yeni dolap…</option>${H.DOLAPLAR.map(x => `<option>${esc(x)}</option>`).join('')}<option value="*">Başka (adını yaz)</option></select></div>
       <div class="eb-baslik">2. Hangi parça?</div><div class="eb-cipler">${H.PARCALAR.map(x => cip('parca', x[0], x[0], x[0] === form.ad)).join('')}${cip('parca', '*', ozel ? form.ad : 'Başka…', ozel)}</div>
       <div class="eb-baslik">3. Ölçü (mm)</div>
-      <div class="eb-alanlar"><label>En<input id="ebEn" data-f="en" type="number" inputmode="numeric" value="${esc(form.en)}"></label><label>Boy<input id="ebBoy" data-f="boy" type="number" inputmode="numeric" value="${esc(form.boy)}"></label><label>Adet<input id="ebAdet" data-f="adet" type="number" inputmode="numeric" min="1" value="${esc(form.adet)}"></label>
+      <div class="eb-alanlar"><label>Boy<input id="ebBoy" data-f="boy" type="number" inputmode="numeric" value="${esc(form.boy)}"></label><label>En<input id="ebEn" data-f="en" type="number" inputmode="numeric" value="${esc(form.en)}"></label><label>Adet<input id="ebAdet" data-f="adet" type="number" inputmode="numeric" min="1" value="${esc(form.adet)}"></label>
         <label>Kalınlık<input id="ebKal" data-f="kalinlik" type="number" inputmode="numeric" value="${esc(form.kalinlik)}"></label><label class="genis">Malzeme / renk<input id="ebMal" data-f="malzeme" maxlength="40" list="ebMalList" placeholder="Örn: Beyaz MDF-lam" value="${esc(form.malzeme)}"></label>
         <div class="genis eb-bant" role="group" aria-label="Kenar bandı"><span>Kenar bandı</span><div>${['Boy', 'Boy', 'En', 'En'].map((a, i) => `<label><input type="checkbox" id="ebKenar${i}" data-kenar="${i}" aria-label="${a} kenarı ${i % 2 + 1}" ${form.kenar[i] ? 'checked' : ''}>${a}</label>`).join('')}<i id="ebLevha" class="${bantSinif()}" aria-hidden="true"></i></div></div>
         <label class="eb-onay"><input id="ebDamar" data-f="damar" type="checkbox" ${form.damar ? 'checked' : ''}> Damar boyuna</label></div>
@@ -41,7 +41,7 @@
   }
   function listeCiz(l) {
     if (!l.length) return '<div class="dm-bos">Liste boş. Dolabı ve parçayı seçip ölçüyü yazın.</div>';
-    return H.dolapSirasi(l).map(g => `<div class="eb-grup"><b>${esc(g.dolap || 'Dolap yazılmamış')}</b><small>${g.satirlar.reduce((t, x) => t + (+x.p.adet || 0), 0)} parça</small></div>${g.satirlar.map(({ p, i }) => `<div class="eb-satir ${form.i === i ? 'secili' : ''}"><button type="button" class="eb-ac" data-eb="duzenle" data-v="${i}" ${saha() ? '' : 'disabled'}><b>${esc(p.ad)}</b><span>${esc(p.en)} × ${esc(p.boy)} mm</span><span>${esc(p.adet)} adet</span><small>${esc([p.malzeme, p.kalinlik ? p.kalinlik + ' mm' : '', 'Bant: ' + (BANT[p.bant] || BANT['0']).toLocaleLowerCase('tr-TR')].filter(Boolean).join(' · '))}</small></button>${saha() ? `<button type="button" class="eb-sil" data-eb="sil" data-v="${i}" aria-label="Satırı sil">✕</button>` : ''}</div>`).join('')}`).join('');
+    return H.dolapSirasi(l).map(g => `<div class="eb-grup"><b>${esc(g.dolap || 'Dolap yazılmamış')}</b><small>${g.satirlar.reduce((t, x) => t + (+x.p.adet || 0), 0)} parça</small></div>${g.satirlar.map(({ p, i }) => `<div class="eb-satir ${form.i === i ? 'secili' : ''}"><button type="button" class="eb-ac" data-eb="duzenle" data-v="${i}" ${saha() ? '' : 'disabled'}><b>${esc(p.ad)}</b><span>${esc(p.boy)} × ${esc(p.en)} mm</span><span>${esc(p.adet)} adet</span><small>${esc([p.malzeme, p.kalinlik ? p.kalinlik + ' mm' : '', 'Bant: ' + (BANT[p.bant] || BANT['0']).toLocaleLowerCase('tr-TR')].filter(Boolean).join(' · '))}</small></button>${saha() ? `<button type="button" class="eb-sil" data-eb="sil" data-v="${i}" aria-label="Satırı sil">✕</button>` : ''}</div>`).join('')}`).join('');
   }
   function bomYaz(id, parcalar) {
     DM.bomTaslakBirak(id);
@@ -54,18 +54,18 @@
       if (v === '*') { DM.ebatAdSor('Parçanın adı', 'Örn: Ara bölme', ad => { form.ad = ad; }); return false; }
       let x = H.PARCALAR.find(y => y[0] === v), once = l.slice().reverse().find(p => p.ad === v);   // aynı parçanın son malzemesi öneri olur
       form.ad = v; form.kenar = once ? kenarlar(once.bant, once.en, once.boy) : kenarlar(x[2]); form.kalinlik = String(once ? once.kalinlik || '' : x[3]); if (once) { form.malzeme = once.malzeme || ''; form.damar = !!once.damar; }
-      odak = 'ebEn';
+      odak = 'ebBoy';
     },
     ekle(v, l, id) {
       let t = H.PARCALAR.find(x => x[0] === form.ad), n = k => Math.round(parseFloat(String(form[k]).replace(',', '.')) || 0);
       let p = Object.assign({}, form.i == null ? {} : l[form.i], { dolap: form.dolap, bilesen: t ? t[1] : 'Diğer', ad: form.ad, en: n('en'), boy: n('boy'), adet: n('adet'), kalinlik: n('kalinlik'), malzeme: form.malzeme.trim(), bant: bantKodu(), damar: form.damar });
       let h = H.olcuHatasi(p); if (h) { alert(h); return false; }
       let y = l.slice(); if (form.i == null) y.push(p); else y[form.i] = p;
-      bomYaz(id, y); Object.assign(form, { en: '', boy: '', adet: '1', i: null }); odak = 'ebEn';
+      bomYaz(id, y); Object.assign(form, { en: '', boy: '', adet: '1', i: null }); odak = 'ebBoy';
     },
-    duzenle(v, l) { let p = l[+v]; form = { dolap: p.dolap || '', ad: p.ad || '', en: String(p.en || ''), boy: String(p.boy || ''), adet: String(p.adet || 1), malzeme: p.malzeme || '', kalinlik: String(p.kalinlik || ''), kenar: kenarlar(p.bant, p.en, p.boy), damar: !!p.damar, i: +v }; odak = 'ebEn'; },
+    duzenle(v, l) { let p = l[+v]; form = { dolap: p.dolap || '', ad: p.ad || '', en: String(p.en || ''), boy: String(p.boy || ''), adet: String(p.adet || 1), malzeme: p.malzeme || '', kalinlik: String(p.kalinlik || ''), kenar: kenarlar(p.bant, p.en, p.boy), damar: !!p.damar, i: +v }; odak = 'ebBoy'; },
     vazgec() { Object.assign(form, { en: '', boy: '', adet: '1', i: null }); },
-    sil(v, l, id) { let p = l[+v]; if (!confirm(`${p.dolap ? p.dolap + ' – ' : ''}${p.ad} (${p.en} × ${p.boy}) listeden silinsin mi?`)) return false; form.i = null; bomYaz(id, l.filter((x, i) => i !== +v)); },
+    sil(v, l, id) { let p = l[+v]; if (!confirm(`${p.dolap ? p.dolap + ' – ' : ''}${p.ad} (${p.boy} × ${p.en}) listeden silinsin mi?`)) return false; form.i = null; bomYaz(id, l.filter((x, i) => i !== +v)); },
     temizle(v, l, id) { if (!confirm(`${l.length} satırın tümü silinsin mi? Bu işlem geri alınamaz.`)) return false; form.i = null; bomYaz(id, []); }
   };
   // Küçük ad sorma alanı (tarayıcının prompt penceresi yerine form içinde)
@@ -93,7 +93,7 @@
       if (e.target.value === '*') { e.target.value = ''; DM.ebatAdSor('Dolabın adı', 'Örn: Buzdolabı üstü', ad => { form.dolap = ad; }); return; }
       form.dolap = H.yeniDolapAdi(e.target.value, adlar(satirlari(formId))); sekmeCiz();
     });
-    k.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.dataset.f) return; e.preventDefault(); let sira = { ebEn: 'ebBoy', ebBoy: 'ebAdet' }[e.target.id]; if (sira) { let x = document.getElementById(sira); x.focus(); x.select(); } else document.getElementById('ebEkle').click(); });
+    k.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.dataset.f) return; e.preventDefault(); let sira = { ebBoy: 'ebEn', ebEn: 'ebAdet' }[e.target.id]; if (sira) { let x = document.getElementById(sira); x.focus(); x.select(); } else document.getElementById('ebEkle').click(); });
     sekmeCiz();
   }
   function sekmeCiz() {
@@ -104,7 +104,7 @@
     // ebatlamacı bilgisi yazılırken gelen veri, yazılanı silmesin
     let yazilan = ['ebFirma', 'ebGonderim', 'ebBeklenen'].map(i => [i, document.getElementById(i)]).filter(x => x[1] && x[1].value !== x[1].defaultValue).map(x => [x[0], x[1].value]);
     let toplam = l.reduce((n, p) => n + (+p.adet || 0), 0), yapabilir = saha() && (!t || patron());
-    k.innerHTML = `${saha() ? formCiz(s.id, l) : ''}<h3 class="eb-h">Ölçü listesi <small>${toplam} parça</small></h3>${listeCiz(l)}
+    k.innerHTML = `${saha() ? formCiz(s.id, l) : ''}<h3 class="eb-h">Ölçü listesi <small>${toplam} parça · boy × en</small></h3>${listeCiz(l)}
       ${l.length && saha() ? `<div class="crm-aksiyon">${degisti && yapabilir ? `<button class="koyu" id="ebEtiketBtn" onclick="DM.ebatEtiket('${esc(s.id)}')">${t ? `Etiketleri güncelle (${[fark.eklenen ? fark.eklenen + ' yeni' : '', fark.cikan.length ? fark.cikan.length + ' çıkan' : ''].filter(Boolean).join(', ')})` : 'Liste bitti: etiketleri oluştur'}</button>` : ''}<button type="button" data-eb="temizle">Listeyi temizle</button></div>` : ''}
       ${t && degisti ? `<p class="eb-uyari">Liste etiketlerden farklı. Ebatlamacı çıktısı ve tablet, etiketler güncellenene kadar eski listeyi kullanır.${yapabilir ? '' : ' Güncellemeyi yönetici ya da ortak yapar.'}</p>` : ''}
       ${t ? `<h3 class="eb-h">Ebatlamacıya gönder</h3>${gonderCiz(s, t)}` : ''}`;

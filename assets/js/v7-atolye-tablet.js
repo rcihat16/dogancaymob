@@ -44,7 +44,7 @@
   }
   function isCiz() {
     let s = DM.siparis(acikIs) || {}, d = H.istasyonDurumu(takip(acikIs), ist), I = H.istasyon(ist), bl = acikBildirim(acikIs);
-    let grup = (ad, durum) => { let l = d.parcalar.filter(x => x.durum === durum); return l.length ? `<h3 class="at-baslik">${ad} <small>${l.length}</small></h3><div class="at-parcalar">${l.map(x => `<button class="at-parca ${durum}" data-at="parca" data-v="${esc(x.p.kod)}"><b>${esc(x.no)}</b><span>${esc(x.p.ad)}<small>${esc(x.p.en)} × ${esc(x.p.boy)} mm${x.p.malzeme ? ' · ' + esc(x.p.malzeme) : ''}</small>${x.bekledigi.length ? `<small>Bekliyor: ${esc(x.bekledigi.join(', '))}</small>` : ''}</span></button>`).join('')}</div>` : ''; };
+    let grup = (ad, durum) => { let l = d.parcalar.filter(x => x.durum === durum); return l.length ? `<h3 class="at-baslik">${ad} <small>${l.length}</small></h3><div class="at-parcalar">${l.map(x => `<button class="at-parca ${durum}" data-at="parca" data-v="${esc(x.p.kod)}"><b>${esc(x.no)}</b><span>${esc(x.p.ad)}<small>${esc(x.p.boy)} × ${esc(x.p.en)} mm${x.p.malzeme ? ' · ' + esc(x.p.malzeme) : ''}</small>${x.bekledigi.length ? `<small>Bekliyor: ${esc(x.bekledigi.join(', '))}</small>` : ''}</span></button>`).join('')}</div>` : ''; };
     return `<div class="at-is-ust"><button class="at-btn" data-at="geri">‹ İşler</button><div><b>${esc(s.musteri || acikIs)}</b><span class="at-alt">${esc(TUR_ADLARI[s.mobilyaTuru] || '')}${d ? ` · ${esc(I.ad)}: ${d.biten} / ${d.toplam} parça` : ''}</span></div>
         ${d ? '<button class="at-btn" data-at="tuslar">Numara gir</button>' : ''}</div>
       ${ist === 'teslim' && d && d.kalan ? `<button class="at-btn ana at-toplu" data-at="toplu">✓ ${d.biten ? 'Kalanların' : 'Parçaların'} hepsi geldi (${H.topluTeslim(takip(acikIs), bl).gelen.length})</button><p>Önce eksik ya da hasarlı parçaya dokunup bildirin; o parçalar “hepsi geldi”ye katılmaz.</p>` : ''}
@@ -151,7 +151,7 @@
     k.style.display = sayfa ? 'flex' : 'none';
     if (!sayfa) { k.innerHTML = ''; return; }
     let g = '', I = H.istasyon(ist), p = sayfa.parca;
-    let parcaBilgi = p ? `<p class="at-buyuk">${esc(p.ad)}</p><p>${esc(p.en)} × ${esc(p.boy)}${p.kalinlik ? ' × ' + esc(p.kalinlik) : ''} mm${p.malzeme ? ' · ' + esc(p.malzeme) : ''}${p.bant && p.bant !== '0' ? ' · Bant: ' + esc(H5.BANT_ADLARI[p.bant] || p.bant) : ''}${p.damar ? ' · Damar: ' + (p.damar === 'en' ? 'enine' : 'boyuna') : ''}${p.modul ? ' · ' + esc(p.modul) : ''}</p>` : '';
+    let parcaBilgi = p ? `<p class="at-buyuk">${esc(p.ad)}</p><p>${esc(p.boy)} × ${esc(p.en)}${p.kalinlik ? ' × ' + esc(p.kalinlik) : ''} mm${p.malzeme ? ' · ' + esc(p.malzeme) : ''}${p.bant && p.bant !== '0' ? ' · Bant: ' + esc(H5.BANT_ADLARI[p.bant] || p.bant) : ''}${p.damar ? ' · Damar: ' + (p.damar === 'en' ? 'enine' : 'boyuna') : ''}${p.modul ? ' · ' + esc(p.modul) : ''}</p>` : '';
     if (sayfa.tur === 'parca') {
       let v = H.okutma(p.kod, takip(sayfa.siparisId), ist, null);
       g = `<h2>Parça ${esc(p.kod.slice(p.kod.lastIndexOf('-') + 1))}</h2>${parcaBilgi}

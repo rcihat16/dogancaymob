@@ -69,8 +69,8 @@
       <div class="crm-aksiyon"><button class="btn btn-primary" onclick="DM.etiketYazdir('${esc(secili)}')">🖨 Etiketleri yazdır (A4)</button>
         ${patron() ? `<select id="pqToplu"><option value="">Tümünü şu aşamaya al…</option>${ASAMALAR.map(([a, ad]) => `<option value="${a}">${esc(ad)}</option>`).join('')}</select>
         <button class="btn dm-ikincil" onclick="DM.etiketOlustur('${esc(secili)}', true)">↻ BOM'dan yeniden oluştur</button>` : ''}</div>
-      <div style="overflow-x:auto"><table class="dm-tablo"><thead><tr><th>Kod</th><th>Parça</th><th>Ölçü</th><th>Aşama</th></tr></thead><tbody>
-      ${t.parcalar.map(p => { let d = (t.durumlar || {})[p.kod] || {}; return `<tr onclick="DM.parcaAc('${esc(p.kod)}')" style="cursor:pointer"><td><code>${esc(p.kod)}</code></td><td>${esc(p.ad)}<br><small style="color:var(--text-muted)">${esc([p.malzeme, p.kalinlik ? p.kalinlik + ' mm' : ''].filter(Boolean).join(' '))}</small></td><td>${p.en}×${p.boy}</td><td><span class="dm-etiket ${d.a === 'paket' ? 'yesil' : d.a ? 'sari' : ''}">${esc(ASAMA[d.a || 'bekliyor'] || d.a)}</span></td></tr>`; }).join('')}</tbody></table></div>
+      <div style="overflow-x:auto"><table class="dm-tablo"><thead><tr><th>Kod</th><th>Parça</th><th>Ölçü (boy × en)</th><th>Aşama</th></tr></thead><tbody>
+      ${t.parcalar.map(p => { let d = (t.durumlar || {})[p.kod] || {}; return `<tr onclick="DM.parcaAc('${esc(p.kod)}')" style="cursor:pointer"><td><code>${esc(p.kod)}</code></td><td>${esc(p.ad)}<br><small style="color:var(--text-muted)">${esc([p.malzeme, p.kalinlik ? p.kalinlik + ' mm' : ''].filter(Boolean).join(' '))}</small></td><td>${p.boy}×${p.en}</td><td><span class="dm-etiket ${d.a === 'paket' ? 'yesil' : d.a ? 'sari' : ''}">${esc(ASAMA[d.a || 'bekliyor'] || d.a)}</span></td></tr>`; }).join('')}</tbody></table></div>
       <h3 style="font-size:14px;margin:14px 0 6px">Son okutmalar</h3><div id="pqGunluk"></div>`;
     gunlukCiz();
     let tp = document.getElementById('pqToplu'); if (tp) tp.onchange = () => { if (tp.value) DM.parcaTopluAsama(secili, tp.value); };
@@ -110,7 +110,7 @@
       @media print{.yaz{display:none}} .yaz{position:fixed;right:10px;top:10px;padding:10px 16px}</style></head><body>
       <button class="yaz" onclick="print()">Yazdır</button>
       ${Array.from({ length: Math.ceil(l.length / 24) }, (_, sy) => `<div class="sayfa">${l.slice(sy * 24, sy * 24 + 24).map(p => `<div class="e">${DM.qrSvg(parcaLinki(p.kod), 2)}<div class="m">
-        <span class="i">DOĞANÇAY MOBİLYA</span><span class="k">${esc(p.kod)}</span><b>${esc(p.ad)}</b>${p.en} × ${p.boy} mm${p.kalinlik ? ' · K ' + p.kalinlik + ' mm' : ''}<br>${esc(p.malzeme || '')}<br>Bant: ${esc(BANT[p.bant] || p.bant || '-')}${p.damar ? ' · Damar: ' + (p.damar === 'en' ? 'enine' : 'boyuna') : ''}<br>
+        <span class="i">DOĞANÇAY MOBİLYA</span><span class="k">${esc(p.kod)}</span><b>${esc(p.ad)}</b>${p.boy} × ${p.en} mm${p.kalinlik ? ' · K ' + p.kalinlik + ' mm' : ''}<br>${esc(p.malzeme || '')}<br>Bant: ${esc(BANT[p.bant] || p.bant || '-')}${p.damar ? ' · Damar: ' + (p.damar === 'en' ? 'enine' : 'boyuna') : ''}<br>
         <span class="i">Sipariş: ${esc(id)}${p.modul ? ' · ' + esc(p.modul) : ''}</span></div></div>`).join('')}</div>`).join('')}
       </body></html>`);
     w.document.close();
@@ -128,7 +128,7 @@
     let simdiki = SIRA.indexOf(d.a || 'bekliyor');
     let sonraki = H5.sonrakiParcaAsamasi(d.a);
     DM.pencere('Parça ' + esc(kod), `<div id="pqParca"><p style="margin:0 0 6px;font-size:18px"><b>${esc(p.ad)}</b></p>
-      <div class="dm-ozet"><span>Ölçü: <b>${p.en} × ${p.boy}${p.kalinlik ? ' × ' + p.kalinlik : ''} mm</b></span><span>Malzeme: <b>${esc(p.malzeme || '-')}</b></span><span>Bant: <b>${esc(BANT[p.bant] || p.bant)}</b></span>${p.damar ? `<span>Damar: <b>${p.damar === 'en' ? 'Enine' : 'Boyuna'}</b></span>` : ''}${p.modul ? `<span>Modül: <b>${esc(p.modul)}</b></span>` : ''}</div>
+      <div class="dm-ozet"><span>Ölçü: <b>${p.boy} × ${p.en}${p.kalinlik ? ' × ' + p.kalinlik : ''} mm</b></span><span>Malzeme: <b>${esc(p.malzeme || '-')}</b></span><span>Bant: <b>${esc(BANT[p.bant] || p.bant)}</b></span>${p.damar ? `<span>Damar: <b>${p.damar === 'en' ? 'Enine' : 'Boyuna'}</b></span>` : ''}${p.modul ? `<span>Modül: <b>${esc(p.modul)}</b></span>` : ''}</div>
       <p style="font-size:13px;margin:6px 0">Sipariş: <b>${esc(s.musteri || c.siparisId)}</b> · ${esc(TUR_ADLARI[s.mobilyaTuru] || '')}</p>
       <p style="font-size:13px;margin:6px 0">Şu anki aşama: <b>${esc(ASAMA[d.a || 'bekliyor'] || d.a)}</b>${d.t ? ` <small style="color:var(--text-muted)">(${esc(new Date(d.t).toLocaleString('tr-TR'))} · ${esc(d.k || '')})</small>` : ''}</p>
       ${sahaRol() ? (sonraki ? `<button class="btn btn-primary pq-ileri" id="pqIleriBtn" onclick="DM.parcaAsama('${esc(kod)}','${sonraki}')">→ ${esc(ASAMA[sonraki])}</button>` : '<p class="dm-etiket yesil">✓ Parça paketlendi</p>')

@@ -96,7 +96,7 @@
   H.olcuHatasi = function (p) {
     if (!p.dolap) return 'Hangi dolap olduğunu seçin.';
     if (!p.ad) return 'Parçayı seçin (yan, alt, üst, dikme, raf…).';
-    if (!(p.en >= 20 && p.en <= 3660 && p.boy >= 20 && p.boy <= 3660)) return 'En ve boyu mm olarak yazın (20 ile 3660 arası). Örnek: 56 cm için 560.';
+    if (!(p.en >= 20 && p.en <= 3660 && p.boy >= 20 && p.boy <= 3660)) return 'Boyu ve eni mm olarak yazın (20 ile 3660 arası). Örnek: 56 cm için 560.';
     if (!(p.adet >= 1 && p.adet <= 200)) return 'Adet 1 ile 200 arasında olmalı.';
     return '';
   };
@@ -133,7 +133,7 @@
   // saha_bildirimleri.aciklama (3–600 karakter)
   H.bildirimMetni = function (b) {
     let adet = Math.max(1, Math.round(+b.adet || 1));
-    return [`[Atölye · ${b.istasyon}] ${b.neden}${adet > 1 ? ' × ' + adet : ''}`, b.parca ? `Parça ${b.parca.kod} ${b.parca.ad} (${b.parca.en}×${b.parca.boy} mm)` : '', String(b.not || '').trim()]
+    return [`[Atölye · ${b.istasyon}] ${b.neden}${adet > 1 ? ' × ' + adet : ''}`, b.parca ? `Parça ${b.parca.kod} ${b.parca.ad} (${b.parca.boy}×${b.parca.en} mm)` : '', String(b.not || '').trim()]
       .filter(Boolean).join(' · ').slice(0, 600);
   };
 

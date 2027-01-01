@@ -46,11 +46,11 @@ const parca = (sid, n, ad, bant) => ({ kod: `${sid}-${String(n).padStart(3, '0')
     console.log('0a) Elle ölçü listesi');
     await p.evaluate(() => switchTab('ebatView', null)); await p.waitForTimeout(300);
     await p.click('#ebSiparisler .dm-fis:has-text("Selin Kaya")'); await p.waitForTimeout(500);
-    const ekle = async (parca, en, boy, adet) => { if (parca) await p.click(`#ebForm [data-eb=parca][data-v="${parca}"]`); await p.fill('#ebEn', String(en)); await p.press('#ebEn', 'Enter'); await p.keyboard.type(String(boy)); await p.keyboard.press('Enter'); await p.keyboard.type(String(adet)); await p.keyboard.press('Enter'); await p.waitForTimeout(250); };
+    const ekle = async (parca, en, boy, adet) => { if (parca) await p.click(`#ebForm [data-eb=parca][data-v="${parca}"]`); await p.fill('#ebBoy', String(boy)); await p.press('#ebBoy', 'Enter'); await p.keyboard.type(String(en)); await p.keyboard.press('Enter'); await p.keyboard.type(String(adet)); await p.keyboard.press('Enter'); await p.waitForTimeout(250); };
     await p.selectOption('#ebYeniDolap', 'Alt dolap'); await p.click('#ebForm [data-v="Yan"]'); await p.fill('#ebMal', 'Beyaz MDF-lam');
     await ekle('', 560, 720, 2);
-    dogrula('Dolap ve parça seçilip ölçü yazıldı, Enter ile eklendi', /Alt dolap 1.*Yan.*560 × 720 mm.*2 adet/s.test(await p.textContent('#ebGovde')));
-    dogrula('Ekledikten sonra dolap seçili, imleç En alanında', await p.evaluate(() => document.activeElement.id === 'ebEn' && document.activeElement.value === '' && document.querySelector('[data-eb=dolap].secili').textContent === 'Alt dolap 1'));
+    dogrula('Dolap ve parça seçilip ölçü yazıldı, Enter ile eklendi', /Alt dolap 1.*Yan.*720 × 560 mm.*2 adet/s.test(await p.textContent('#ebGovde')));
+    dogrula('Ekledikten sonra dolap seçili, imleç Boy alanında', await p.evaluate(() => document.activeElement.id === 'ebBoy' && document.activeElement.value === '' && document.querySelector('[data-eb=dolap].secili').textContent === 'Alt dolap 1'));
     dogrula('Bant önerisi: bir boy tikli', await p.$$eval('#ebForm [data-kenar]', l => l.map(x => +x.checked).join('')) === '1000');
     await p.click('#ebForm [data-v="Alt"]'); await p.check('#ebKenar1'); await p.check('#ebKenar3');
     await ekle('', 560, 564, 1);
@@ -66,7 +66,7 @@ const parca = (sid, n, ad, bant) => ({ kod: `${sid}-${String(n).padStart(3, '0')
     await p.click('.eb-ac:has-text("Raf")'); await p.fill('#ebEn', '310'); await p.click('#ebEkle'); await p.waitForTimeout(300);
     dogrula('Satır düzeltildi', alan(await oku('bom', 'T3'), 'parcalar')[4].en === 310);
     await p.click('#ebForm [data-v="*"]'); await p.fill('#ebAdGir', 'Ara bölme'); await p.press('#ebAdGir', 'Enter'); await ekle('', 200, 560, 1);
-    dogrula('Listede olmayan parça adı yazılabilir', /Ara bölme.*200 × 560/s.test(await p.textContent('#ebGovde')));
+    dogrula('Listede olmayan parça adı yazılabilir', /Ara bölme.*560 × 200/s.test(await p.textContent('#ebGovde')));
     await p.click('#ebForm [data-v="Kapak"]'); await p.$eval('#dmPencere .dm-pencere', e => e.scrollTo(0, 0)); await gorsel(p, 'olcu-listesi');
     await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(200); await gorsel(p, 'olcu-listesi-telefon');
     dogrula('Telefonda form taşmıyor', await p.evaluate(() => { let e = document.getElementById('ebGovde'); return e.scrollWidth <= e.clientWidth + 1; })); await p.setViewportSize({ width: 1280, height: 800 });
@@ -87,7 +87,7 @@ const parca = (sid, n, ad, bant) => ({ kod: `${sid}-${String(n).padStart(3, '0')
     dogrula('Gönderim kaydı yazıldı', (alan(await oku('parca_takip', 'T1'), 'ebat') || {}).beklenen === gunIso(0));
     await gorsel(p, 'ebatlamaci-listesi');
     const [ew] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.ebatYazdir('T1'))]); let eh = await ew.content(); await ew.close();
-    dogrula('Ebatlamacı çıktısında müşteri, telefon, fiyat yok', /T1/.test(eh) && /1–2.*Yan.*720.*560/s.test(eh) && /4 kenar/.test(eh) && !/Ayşe|0532|98765|₺/.test(eh));
+    dogrula('Ebatlamacı çıktısında müşteri, telefon, fiyat yok', /T1/.test(eh) && /1–2.*Yan.*560.*720/s.test(eh) && /4 kenar/.test(eh) && !/Ayşe|0532|98765|₺/.test(eh));
     await p.evaluate(() => { DM.pencereKapat(true); switchTab('kapasiteView', null); }); await p.waitForTimeout(400);
     let kpt = await p.textContent('.kp-takvim');
     dogrula('Kapasitede dış istasyonlar yok', !/Kesim|Bantlama|Delik/.test(kpt) && /Gövde montajı/.test(kpt), kpt.slice(0, 200));
@@ -151,7 +151,7 @@ const parca = (sid, n, ad, bant) => ({ kod: `${sid}-${String(n).padStart(3, '0')
     await gorsel(p, 'atolye-tablet-hasar');
     await p.evaluate(() => { let b = document.getElementById('atGonder'); b.click(); b.click(); }); await p.waitForTimeout(1000);
     let bl = (await belgeler('saha_bildirimleri')).filter(x => alan(x, 'tur') === 'hasar');
-    dogrula('Hasar bildirimi tek kayıt, parça ve istasyonla', bl.length === 1 && alan(bl[0], 'tur') === 'hasar' && alan(bl[0], 'siparisId') === 'T1' && alan(bl[0], 'aciklama') === '[Atölye · Montaj] Çizik × 2 · Parça T1-003 Kapak (720×560 mm) · sol kenar', bl.map(x => alan(x, 'aciklama')));
+    dogrula('Hasar bildirimi tek kayıt, parça ve istasyonla', bl.length === 1 && alan(bl[0], 'tur') === 'hasar' && alan(bl[0], 'siparisId') === 'T1' && alan(bl[0], 'aciklama') === '[Atölye · Montaj] Çizik × 2 · Parça T1-003 Kapak (560×720 mm) · sol kenar', bl.map(x => alan(x, 'aciklama')));
     dogrula('Bildirim iş ekranında görünür', /Çizik × 2/.test(await p.textContent('.at-bildirim')));
     await dokun(p, '[data-at=geri]'); await dokun(p, '.at-yan [data-v=eksik]');
     await dokun(p, '[data-at=bIs]:has-text("Mehmet Demir")'); await dokun(p, '[data-v="Diğer"]');

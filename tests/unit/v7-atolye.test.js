@@ -60,6 +60,6 @@ t('Aynı anlama gelen bant kodu parçayı yeni saymaz', H.etiketleriGuncelle('S1
 t('Yeni dolap adı', H.yeniDolapAdi('Alt dolap', ['Alt dolap 1']) === 'Alt dolap 2');
 
 let m = H.bildirimMetni({ istasyon: 'Kesim', neden: 'Menteşe', adet: 2, parca: P(1), not: ' sol ' });
-t('Bildirim metni', m === '[Atölye · Kesim] Menteşe × 2 · Parça S1-001 Parça 1 (100×200 mm) · sol', m);
+t('Bildirim metni', m === '[Atölye · Kesim] Menteşe × 2 · Parça S1-001 Parça 1 (200×100 mm) · sol', m);
 t('Bildirim metni 600 karakteri aşmaz', H.bildirimMetni({ istasyon: 'Kesim', neden: 'x', not: 'a'.repeat(900) }).length === 600);
 console.log(`${gecen} kontrol geçti, ${kalan} kaldı.`); process.exit(kalan ? 1 : 0);
