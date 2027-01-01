@@ -25,7 +25,7 @@
 
   function baslat() {
     if (dinleyici) return;
-    dinleyici = db.collection('parca_takip').onSnapshot(sn => { takip = {}; sn.forEach(d => takip[d.id] = d.data()); ciz(); parcaPencereYenile(); if (DM.kontrolYenile) DM.kontrolYenile(); }, e => console.warn('Parça takibi okunamadı:', e.message));
+    dinleyici = db.collection('parca_takip').onSnapshot(sn => { takip = {}; sn.forEach(d => takip[d.id] = d.data()); ciz(); parcaPencereYenile(); if (DM.kontrolYenile) DM.kontrolYenile(); if (DM.atolyeYenile) DM.atolyeYenile(); }, e => console.warn('Parça takibi okunamadı:', e.message));
   }
   const parcaLinki = kod => location.origin + location.pathname + '?parca=' + encodeURIComponent(kod);
   DM.parcaTakip = id => takip[id] || null;
@@ -177,6 +177,7 @@
     try { let u = new URL(m); let p = u.searchParams.get('parca'); if (p) return p.trim(); } catch (e) { /* düz kod */ }
     return m;
   }
+  DM.parcaKodAyikla = koddanAyikla;
   DM.parcaOkut = function (metin) {
     let kod = koddanAyikla(metin);
     let karar = H5.okutmaKarari(kod, takip, yalnizSecili && istasyon ? secili : null);
@@ -201,29 +202,53 @@
     let el = document.getElementById('pqKod'); if (el) el.value = '';
     return DM.parcaOkut(kod);
   };
+  // Ortak QR kamerası: alan = video alanı, geri(metin) = okununca, durum(açık mı) = açılıp kapanınca.
+  // BarcodeDetector yoksa (iPad / Safari, Firefox) jsQR yalnız kamera ilk açıldığında yüklenir.
   let kamera = null;
-  DM.kameraAc = async function () {
-    let alan = document.getElementById('pqKamera');
-    if (!('BarcodeDetector' in window) || !navigator.mediaDevices) { alert('Bu tarayıcı kamerayla QR okumayı desteklemiyor. Telefonun kendi kamera uygulamasıyla okutun ya da kodu elle yazın.'); return; }
+  async function qrCozucu() {
+    if ('BarcodeDetector' in window) {
+      try { let f = await window.BarcodeDetector.getSupportedFormats(); if (f.includes('qr_code')) { let d = new window.BarcodeDetector({ formats: ['qr_code'] }); return async v => { let r = await d.detect(v); return r[0] ? r[0].rawValue : ''; }; } } catch (e) { /* jsQR ile devam */ }
+    }
+    if (!window.jsQR) await new Promise((tamam, hata) => { let s = document.createElement('script'); s.src = 'assets/js/vendor/jsqr.js'; s.onload = tamam; s.onerror = () => hata(new Error('QR okuyucu yüklenemedi')); document.head.appendChild(s); });
+    let c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+    return async v => {
+      if (!v.videoWidth) return '';
+      let o = Math.min(1, 800 / v.videoWidth); c.width = Math.round(v.videoWidth * o); c.height = Math.round(v.videoHeight * o);
+      x.drawImage(v, 0, 0, c.width, c.height);
+      let r = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'dontInvert' }); return r ? r.data : '';
+    };
+  }
+  DM.qrKameraAc = async function (alan, geri, durum) {
+    if (!navigator.mediaDevices) { alert('Bu tarayıcı kamerayı açamıyor. Telefonun kendi kamera uygulamasıyla okutun ya da kodu elle yazın.'); return; }
+    DM.qrKameraKapat();
+    let k = kamera = { calis: true, alan, durum, akis: null };
     try {
-      let det = new window.BarcodeDetector({ formats: ['qr_code'] });
+      let coz = await qrCozucu();
       let akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      alan.innerHTML = '<video playsinline muted></video><button class="btn dm-ikincil" onclick="DM.kameraKapat()">Kamerayı kapat</button>';
-      let v = alan.querySelector('video'); v.srcObject = akis; await v.play();
+      if (!k.calis) { akis.getTracks().forEach(t => t.stop()); return; }   // izin beklenirken kapatıldı
+      k.akis = akis;
+      let v = document.createElement('video'); v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = akis; alan.prepend(v); k.video = v; await v.play();
+      if (durum) durum(true);
       let son = '', sonZaman = 0;
-      kamera = { akis, calis: true };
       const dongu = async () => {
-        if (!kamera || !kamera.calis) return;
-        try { let r = await det.detect(v); if (r[0]) { let k = r[0].rawValue; if (k !== son || Date.now() - sonZaman > 4000) { son = k; sonZaman = Date.now(); await DM.parcaOkut(k); } } } catch (e) { /* kare atlandı */ }
+        if (!k.calis) return;
+        try { let m = await coz(v); if (m && k.calis && (m !== son || Date.now() - sonZaman > 4000)) { son = m; sonZaman = Date.now(); geri(m); } } catch (e) { /* kare atlandı */ }
         setTimeout(dongu, 350);
       };
       dongu();
-    } catch (e) { alert('Kamera açılamadı: ' + (e.message || e) + '. Kodu elle yazabilirsiniz.'); }
+    } catch (e) { if (!k.calis) return; DM.qrKameraKapat(); alert('Kamera açılamadı: ' + (e.message || e) + '. Kodu elle yazabilirsiniz.'); }
   };
-  DM.kameraKapat = function () {
-    if (kamera) { kamera.calis = false; kamera.akis.getTracks().forEach(t => t.stop()); kamera = null; }
-    let alan = document.getElementById('pqKamera'); if (alan) alan.innerHTML = '';
+  DM.qrKameraKapat = function () {
+    let k = kamera; if (!k) return; kamera = null; k.calis = false;
+    if (k.akis) k.akis.getTracks().forEach(t => t.stop());
+    if (k.video) k.video.remove();
+    if (k.durum) k.durum(false);
   };
+  DM.kameraAc = () => DM.qrKameraAc(document.getElementById('pqKamera'), DM.parcaOkut, acik => {
+    let a = document.getElementById('pqKamera'), b = a.querySelector('button');
+    if (acik && !b) a.insertAdjacentHTML('beforeend', '<button class="btn dm-ikincil" onclick="DM.kameraKapat()">Kamerayı kapat</button>'); else if (!acik && b) b.remove();
+  });
+  DM.kameraKapat = DM.qrKameraKapat;
 
   // QR ile açılış: panel.html?parca=KOD → giriş yapılınca parça ekranı
   let qrKod = new URLSearchParams(location.search).get('parca');

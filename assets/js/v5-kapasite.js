@@ -17,8 +17,8 @@
 
   function baslat() {
     if (dinleyiciler.length) return;
-    dinleyiciler.push(db.collection('ayarlar_ic').doc('kapasite').onSnapshot(d => { ayar = d.exists ? d.data() : null; ciz(); }, e => console.warn('Kapasite ayarı okunamadı:', e.message)));
-    dinleyiciler.push(db.collection('kapasite_plan').onSnapshot(sn => { planlar = {}; sn.forEach(d => planlar[d.id] = d.data()); ciz(); if (DM.kontrolYenile) DM.kontrolYenile(); }, e => console.warn('Kapasite planı okunamadı:', e.message)));
+    dinleyiciler.push(db.collection('ayarlar_ic').doc('kapasite').onSnapshot(d => { ayar = d.exists ? d.data() : null; ciz(); if (DM.atolyeYenile) DM.atolyeYenile(); }, e => console.warn('Kapasite ayarı okunamadı:', e.message)));
+    dinleyiciler.push(db.collection('kapasite_plan').onSnapshot(sn => { planlar = {}; sn.forEach(d => planlar[d.id] = d.data()); ciz(); if (DM.kontrolYenile) DM.kontrolYenile(); if (DM.atolyeYenile) DM.atolyeYenile(); }, e => console.warn('Kapasite planı okunamadı:', e.message)));
   }
   const ayarlar = () => Object.assign({}, H.KAPASITE_VARSAYILAN, ayar || {}, { gunlukDk: Object.assign({}, H.KAPASITE_VARSAYILAN.gunlukDk, (ayar || {}).gunlukDk), dkM2: Object.assign({}, H.KAPASITE_VARSAYILAN.dkM2, (ayar || {}).dkM2) });
   const saat = dk => { dk = Math.round(dk || 0); return dk >= 60 ? (Math.floor(dk / 60) + ' sa' + (dk % 60 ? ' ' + dk % 60 + ' dk' : '')) : dk + ' dk'; };
@@ -30,7 +30,7 @@
       .map(s => ({ id: s.id, musteri: s.musteri, m2: s.m2, teslim: s.tahminiTeslimat || '', plan: planlar[s.id] || {} }));
   }
   function hesapla() { sonPlan = H.kapasitePlani(isler(), ayarlar(), new Date(), 24); return sonPlan; }
-  DM.kapasitePlani = () => sonPlan || hesapla();
+  DM.kapasitePlani = yeniden => (!yeniden && sonPlan) || hesapla();
 
   function ciz() {
     let k = document.getElementById('kpGovde'); if (!k || !siparisSnapshot) return;

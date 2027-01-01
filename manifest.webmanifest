@@ -17,6 +17,7 @@
   ],
   "shortcuts": [
     { "name": "Yeni Teklif", "url": "./panel.html?kaynak=uygulama#teklif", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Atölye Ekranı", "url": "./panel.html?kaynak=uygulama#atolye", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
     { "name": "Ajanda", "url": "./panel.html?kaynak=uygulama#ajanda", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
   ]
 }

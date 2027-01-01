@@ -8,7 +8,7 @@ firebase.initializeApp=function(c,n){const a=o(Object.assign({},c,{projectId:'de
 </script>`;
 module.exports=async function(fn,opt={}){
  const b=await chromium.launch({args:['--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebRTC']});
- const ctx=await b.newContext({viewport:opt.vp||{width:1280,height:900}});
+ const ctx=await b.newContext({viewport:opt.vp||{width:1280,height:900},deviceScaleFactor:opt.olcek||1});
  await ctx.route('**/*',r=>{const u=r.request().url();
   let m=u.match(/gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z-]+\.js)/); if(m) return r.fulfill({body:fs.readFileSync(NM+m[1]),contentType:'application/javascript'});
   if(u.startsWith('http://localhost:5599/')){let f=ROOT+u.replace('http://localhost:5599/','').split('?')[0].split('#')[0]; if(!fs.existsSync(f)) return r.fulfill({status:404,body:''});

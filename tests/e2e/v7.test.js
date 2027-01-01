@@ -1,0 +1,148 @@
+// V7 atölye tablet ekranı uçtan uca testi (Firebase emülatörü + gerçek SDK + güvenlik kuralları + Playwright)
+// Çalıştırma: firebase emulators:exec --only firestore,auth --project demo-dm "node tests/e2e/v7.test.js"   (EKRAN=klasör → görüntü kaydeder)
+const run = require('./tarayici'); const seed = require('./ornek-veri'); const { yaz, iso } = require('./veri');
+const fsb = 'http://127.0.0.1:8085/v1/projects/demo-dm/databases/(default)/documents';
+const HD = { Authorization: 'Bearer owner' };
+async function oku(kol, id) { const r = await fetch(`${fsb}/${kol}${id ? '/' + id : ''}?pageSize=300`, { headers: HD }); return r.ok ? r.json() : null; }
+const deger = v => v == null ? undefined : (v.stringValue ?? (v.integerValue != null ? +v.integerValue : (v.doubleValue ?? v.booleanValue ?? (v.nullValue === null ? null : (v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, deger(x)])) : (v.arrayValue ? (v.arrayValue.values || []).map(deger) : v))))));
+const alan = (d, k) => deger(d && d.fields && d.fields[k]);
+const belgeler = async kol => ((await oku(kol)) || {}).documents || [];
+const bul = async (kol, k, v) => (await belgeler(kol)).find(d => alan(d, k) === v);
+const idAl = d => d && d.name.split('/').pop();
+let gecen = 0, kalan = 0;
+function dogrula(ad, kosul, ek) { if (kosul) { gecen++; console.log('  ✓ ' + ad); } else { kalan++; console.log('  ✗ ' + ad + (ek ? ' → ' + String(ek).slice(0, 300) : '')); } }
+async function giris(p, e) {
+  await p.goto('http://localhost:5599/panel.html'); await p.waitForTimeout(500);
+  await p.fill('#loginUser', e); await p.fill('#loginPass', 'sifre1234'); await p.evaluate(() => girisYap());
+  await p.waitForFunction(r => typeof aktifRol !== 'undefined' && aktifRol === r, e.split('@')[0], { timeout: 15000 }); await p.waitForTimeout(2000);
+}
+async function cikis(p) { await p.evaluate(() => cikisYap()); await p.waitForTimeout(1200); }
+async function tasmaYok(p) { return p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1); }
+
+const EKRAN = process.env.EKRAN;   // klasör verilirse ekran görüntüsü kaydeder
+const dokun = (p, sec) => p.click('#atKok ' + sec);
+const sonuc = p => p.textContent('#atSonuc');
+const tara = async (p, m) => { await p.keyboard.type(m); await p.keyboard.press('Enter'); await p.waitForTimeout(900); };
+const parca = (sid, n, ad, bant) => ({ kod: `${sid}-${String(n).padStart(3, '0')}`, ad, modul: 'Alt modül 1', en: 720, boy: 560, kalinlik: 18, malzeme: 'Beyaz MDF-lam', bant, damar: 'boy' });
+
+(async () => {
+  await seed();
+  const sip = (id, musteri, durum, ek) => yaz('ortak_teklifler', id, Object.assign({ musteri, durum, mobilyaTuru: 'mutfak', toplamNum: 98765, m2: 4, odemeler: [], tahminiTeslimat: iso(20), telefon: '05321112233', timestamp: new Date().toISOString() }, ek));
+  await sip('T1', 'Ayşe Yılmaz', 'Onaylandı / İmalatta'); await sip('T2', 'Mehmet Demir', 'Üretim Planlandı', { mobilyaTuru: 'gardırop', tahminiTeslimat: iso(12) });
+  await sip('T3', 'Selin Kaya', 'Üretim Planlandı'); await sip('T4', 'Teklif Aşaması', 'Teklif Verildi'); await sip('T5', 'İptal Sipariş', 'Onaylandı / İmalatta', { iptal: true });
+  await yaz('ayarlar_ic', 'kapasite', { calismaGunleri: [0, 1, 2, 3, 4, 5, 6] });
+  await yaz('kapasite_plan', 'T3', { siparisId: 'T3', gunler: {}, blokaj: 'malzeme' });
+  await yaz('parca_takip', 'T1', { siparisId: 'T1', parcalar: [parca('T1', 1, 'Yan', '1U'), parca('T1', 2, 'Yan', '1U'), parca('T1', 3, 'Kapak', '2U2K'), parca('T1', 4, 'Arkalık', '0')], durumlar: {} });
+  await yaz('parca_takip', 'T2', { siparisId: 'T2', parcalar: [parca('T2', 1, 'Raf', '1U')], durumlar: {} });
+  await yaz('parca_takip', 'T5', { siparisId: 'T5', parcalar: [parca('T5', 1, 'Raf', '1U')], durumlar: {} });
+  const gorsel = async (p, ad) => { if (EKRAN) await p.screenshot({ path: `${EKRAN}/${ad}.png` }); };
+
+  const h = await run(async (p, ctx) => {
+    console.log('1) Açılış ve günün işleri');
+    p.setDefaultTimeout(6000); await p.setViewportSize({ width: 1280, height: 800 });
+    await giris(p, 'atolye@x.com');
+    dogrula('Atölye menüsünde ekran var, ilk açılış ekranı değişmedi', await p.isVisible('.sidebar [onclick*="atolyeView"]') && await p.isVisible('#uretimView'));
+    await p.evaluate(() => switchTab('atolyeView', null)); await p.waitForTimeout(700);
+    let kutu = await p.evaluate(() => { let r = document.getElementById('atKok').getBoundingClientRect(), e = document.elementFromPoint(20, 400); return [r.left, r.top, r.width, r.height, !!e.closest('#atKok')]; });
+    dogrula('Tam ekran: yan menüyü kaplar', kutu.join() === '0,0,1280,800,true', kutu);
+    let ic = await p.textContent('#atIcerik');
+    dogrula('Bugünkü işler listelenir, teklif ve iptal görünmez', /Bugünkü işler/.test(ic) && /Ayşe Yılmaz/.test(ic) && /Mehmet Demir/.test(ic) && !/Teklif Aşaması|İptal Sipariş/.test(ic), ic);
+    dogrula('Bloke iş "Sırada" bölümünde nedeniyle', /Sırada.*Selin Kaya.*Malzeme bekleniyor.*etiketi oluşturulmamış/s.test(ic), ic);
+    dogrula('Fiyat ve telefon görünmez', !/98|₺|0532/.test(ic));
+    let kucuk = await p.evaluate(() => [...document.querySelectorAll('#atKok button')].filter(b => b.offsetParent && b.offsetHeight < 64).map(b => b.textContent));
+    dogrula('Tüm düğmeler en az 64 px', !kucuk.length, kucuk);
+    await gorsel(p, 'atolye-tablet-isler');
+
+    console.log('2) Okutma');
+    await tara(p, 'http://localhost:5599/panel.html?parca=T1-001');
+    dogrula('Okuyucuyla okutma: parça kesildi', /001 Kesildi/.test(await sonuc(p)) && alan(await oku('parca_takip', 'T1'), 'durumlar')['T1-001'].a === 'kesildi', await sonuc(p));
+    let hr = await oku('parca_hareketleri', 'T1-001_kesildi');
+    dogrula('Değiştirilemez okutma kaydı tablet istasyonuyla yazıldı', hr && alan(hr, 'istasyon') === 'tablet: Kesim' && alan(hr, 'kullanici') === 'atolye@x.com');
+    await tara(p, 'T1-001');
+    dogrula('Aynı parça ikinci kez kaydedilmez', /zaten tamam/.test(await sonuc(p)) && (await belgeler('parca_hareketleri')).length === 1);
+    await tara(p, 'T5-001'); dogrula('İptal siparişin parçası reddedilir', /İPTAL/.test(await sonuc(p)) && (await belgeler('parca_hareketleri')).length === 1);
+    await dokun(p, '.at-kart:has-text("Ayşe Yılmaz")'); await p.waitForTimeout(200);
+    dogrula('İş açılır: yapılacak 3, biten 1', (await p.$$('.at-parca.hazir')).length === 3 && (await p.$$('.at-parca.bitti')).length === 1);
+    await tara(p, 'T2-001'); dogrula('Açık işe ait olmayan parça: yanlış iş uyarısı', /YANLIŞ İŞ.*Mehmet Demir/.test(await sonuc(p)) && !(await oku('parca_hareketleri', 'T2-001_kesildi')));
+    await tara(p, 'bozuk'); dogrula('Bozuk kod uyarısı', /okunamadı/.test(await sonuc(p)));
+    await dokun(p, '[data-at=tuslar]'); await dokun(p, '[data-v="2"]'); await dokun(p, '[data-v="Tamam"]'); await p.waitForTimeout(900);
+    dogrula('Tuş takımından numara', /002 Kesildi/.test(await sonuc(p)), await sonuc(p));
+    await dokun(p, '.at-parca:has-text("003")'); await dokun(p, '[data-at=yap]'); await p.waitForTimeout(900);
+    dogrula('Listeden dokunarak işaretleme', /003 Kesildi/.test(await sonuc(p)));
+
+    await gorsel(p, 'atolye-tablet-is');
+
+    console.log('3) İstasyon sırası');
+    await dokun(p, '[data-at=ist]:has-text("Bantlama")'); await p.waitForTimeout(200);
+    dogrula('Bantlamada bantsız parça sayılmaz', /Bantlama: 0 \/ 3/.test(await p.textContent('.at-is-ust')), await p.textContent('.at-is-ust'));
+    await dokun(p, '[data-at=ist]:has-text("Delik")'); await p.waitForTimeout(200);
+    await tara(p, 'T1-001');
+    dogrula('Önceki adım okutulmadıysa onay ister, kayıt yazmaz', /okutulmamış.*Bantlama/s.test(await p.textContent('#atSayfa')) && !(await oku('parca_hareketleri', 'T1-001_delindi')));
+    await dokun(p, '#atSayfa .at-iki [data-at=kapat]');
+    dogrula('Vazgeçince aşama değişmez', alan(await oku('parca_takip', 'T1'), 'durumlar')['T1-001'].a === 'kesildi');
+    await tara(p, 'T1-001'); await dokun(p, '[data-at=atlaOnay]'); await p.waitForTimeout(900);
+    dogrula('Onaylanınca kaydedilir', /001 Delindi/.test(await sonuc(p)), await sonuc(p));
+    await tara(p, 'T1-002'); dogrula('Aynı iş ve istasyonda tekrar sormaz', /002 Delindi/.test(await sonuc(p)));
+
+    console.log('4) Eksik / hasar');
+    await dokun(p, '.at-parca:has-text("003")'); await dokun(p, '#atSayfa [data-v=hasar]');
+    dogrula('Neden seçilmeden gönderilemez', await p.isDisabled('#atGonder'));
+    await dokun(p, '[data-v="Çizik"]'); await dokun(p, '[data-at=adet][data-v="1"]'); await p.fill('#atNot', 'sol kenar');
+    await gorsel(p, 'atolye-tablet-hasar');
+    await p.evaluate(() => { let b = document.getElementById('atGonder'); b.click(); b.click(); }); await p.waitForTimeout(1000);
+    let bl = await belgeler('saha_bildirimleri');
+    dogrula('Hasar bildirimi tek kayıt, parça ve istasyonla', bl.length === 1 && alan(bl[0], 'tur') === 'hasar' && alan(bl[0], 'siparisId') === 'T1' && alan(bl[0], 'aciklama') === '[Atölye · Delik] Çizik × 2 · Parça T1-003 Kapak (720×560 mm) · sol kenar', bl.map(x => alan(x, 'aciklama')));
+    dogrula('Bildirim iş ekranında görünür', /Çizik × 2/.test(await p.textContent('.at-bildirim')));
+    await dokun(p, '[data-at=geri]'); await dokun(p, '.at-yan [data-v=eksik]');
+    await dokun(p, '[data-at=bIs]:has-text("Mehmet Demir")'); await dokun(p, '[data-v="Diğer"]');
+    dogrula('"Diğer" için not zorunlu', await p.isDisabled('#atGonder'));
+    await p.fill('#atNot', 'Ayna gelmedi'); dogrula('Not yazılınca açılır', await p.isEnabled('#atGonder'));
+    await p.evaluate(() => DM.atOkut('T2-001')); await p.waitForTimeout(200);
+    dogrula('Form açıkken okutulan etiket bildirime eklenir, aşama değişmez, not korunur', /Parça 001/.test(await p.textContent('#atSayfa')) && await p.inputValue('#atNot') === 'Ayna gelmedi' && !(await oku('parca_hareketleri', 'T2-001_delindi')));
+    await dokun(p, '#atGonder'); await p.waitForTimeout(1000);
+    dogrula('Eksik bildirimi kaydedildi', (await belgeler('saha_bildirimleri')).some(x => alan(x, 'tur') === 'eksik' && alan(x, 'siparisId') === 'T2' && /Diğer · Parça T2-001 .* · Ayna gelmedi/.test(alan(x, 'aciklama'))));
+
+    console.log('5) Kamera (BarcodeDetector yokken jsQR)');
+    await dokun(p, '[data-at=ist]:has-text("Kesim")');
+    await p.evaluate(async () => {
+      delete window.BarcodeDetector;
+      let c = document.createElement('canvas'); c.width = 640; c.height = 480; let x = c.getContext('2d');
+      let im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DM.qrSvg(location.origin + '/panel.html?parca=T2-001', 4).replace(/^<svg(?![^>]*xmlns)/, '<svg xmlns="http://www.w3.org/2000/svg"')); await im.decode();
+      let z = setInterval(() => { x.fillStyle = '#fff'; x.fillRect(0, 0, 640, 480); x.drawImage(im, 170, 90, 300, 300); }, 100);
+      window.__akis = c.captureStream(10); window.__dur = () => clearInterval(z);
+      Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => window.__akis }, configurable: true });
+    });
+    await dokun(p, '#atKameraBtn'); await p.waitForFunction(() => /001 (Kesildi|zaten)/.test(document.getElementById('atSonuc').textContent), null, { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(600);
+    dogrula('Kameradaki QR okunur ve kaydedilir', !!(await oku('parca_hareketleri', 'T2-001_kesildi')), await sonuc(p));
+    await dokun(p, '[data-at=cik]'); await p.waitForTimeout(300);
+    dogrula('Panele dönünce kamera kapanır', await p.evaluate(() => { window.__dur(); return !document.querySelector('#atKamera video') && window.__akis.getTracks().every(t => t.readyState === 'ended') && document.getElementById('uretimView').classList.contains('active'); }));
+
+    console.log('6) Hatırlama, bağlantısız çalışma, diğer boyutlar');
+    await p.evaluate(() => switchTab('atolyeView', null)); await dokun(p, '[data-at=ist]:has-text("Paketleme")');
+    await p.reload(); await p.waitForFunction(() => document.getElementById('atolyeView').classList.contains('active') && document.querySelector('.at-kart'), null, { timeout: 15000 }).catch(() => {});
+    dogrula('Tablet yeniden açılınca ekran ve istasyon hatırlanır', await p.isVisible('#atKok') && /Paketleme/.test(await p.textContent('.at-ist .secili')));
+    await dokun(p, '[data-at=ist]:has-text("Kesim")');
+    await p.waitForFunction(() => DM.parcaTakip('T1'), null, { timeout: 10000 });
+    await p.evaluate(() => db.disableNetwork()); await ctx.setOffline(true); await p.evaluate(() => { DM.atOkut('T1-004'); }); await p.waitForTimeout(500);
+    dogrula('Bağlantı yokken "sırada" uyarısı', /kaydediliyor.*İnternet yok/.test(await sonuc(p)), await sonuc(p));
+    await ctx.setOffline(false); await p.evaluate(() => db.enableNetwork()); await p.waitForTimeout(2500);
+    dogrula('Bağlantı gelince kaydedilir', /004 Kesildi/.test(await sonuc(p)) && !!(await oku('parca_hareketleri', 'T1-004_kesildi')), await sonuc(p));
+    for (const [w, yk] of [[800, 1280], [390, 800]]) {
+      await p.setViewportSize({ width: w, height: yk }); await p.waitForTimeout(200); await gorsel(p, 'atolye-' + w);
+      dogrula(`${w} px: yatay taşma yok`, await tasmaYok(p) && await p.evaluate(() => [...document.querySelectorAll('#atKok, .at-ust, .at-icerik, .at-yan')].every(e => e.scrollWidth <= e.clientWidth + 1)));
+    }
+    p.setDefaultTimeout(6000); await p.setViewportSize({ width: 1280, height: 800 });
+    await dokun(p, '[data-at=cik]'); await cikis(p);
+
+    console.log('7) Ofis ve izleyici');
+    await giris(p, 'yonetici@x.com'); await p.evaluate(() => switchTab('kontrolView', null)); await p.waitForTimeout(800);
+    dogrula('Atölye bildirimi Kontrol Merkezi\'nde', /Saha bildirimi: Ayşe Yılmaz/.test(await p.textContent('#kontrolView')));
+    await cikis(p); await giris(p, 'izleyici@x.com');
+    dogrula('İzleyicide tablet ekranı yok', !(await p.isVisible('.sidebar [onclick*="atolyeView"]')));
+  }, { olcek: EKRAN ? 2 : 1 });
+  const hatalar = h.filter(x => !/Failed to load resource|net::ERR|permission|Missing or insufficient|Could not reach Cloud Firestore/i.test(x));
+  dogrula('Sayfa hatası yok', !hatalar.length, hatalar.join(' | '));
+  console.log(`\n${gecen} kontrol geçti, ${kalan} kaldı.`);
+  process.exit(kalan ? 1 : 0);
+})();

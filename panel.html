@@ -4645,7 +4645,7 @@
         });
         {
             let hedef = rolBilgi.menuler[0];
-            let kisayol = { '#teklif': 'teklifView', '#ajanda': 'ajandaView', '#takip': 'takipView' }[location.hash];
+            let kisayol = { '#teklif': 'teklifView', '#ajanda': 'ajandaView', '#takip': 'takipView', '#atolye': 'atolyeView' }[location.hash];
             if (kisayol && rolBilgi.menuler.includes(kisayol)) hedef = kisayol;
             let ilk = document.querySelector(`.nav-item[onclick*="'${hedef}'"]`);
             switchTab(hedef, ilk);
@@ -11644,5 +11644,7 @@
 <script src="assets/js/v5-nakit.js"></script>
 <script src="assets/js/v6-hizli-hesap.js"></script>
 <script src="assets/js/v6-hizli-teklif.js"></script>
+<script src="assets/js/v7-atolye-hesap.js"></script>
+<script src="assets/js/v7-atolye-tablet.js"></script>
 </body>
 </html>
