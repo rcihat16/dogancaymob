@@ -137,5 +137,22 @@
       .filter(Boolean).join(' · ').slice(0, 600);
   };
 
+  // ------------------------------------------------------------------ elle sipariş (v7-siparis.js): [kayıt durumu, düğmedeki ad]
+  H.ELLE_ASAMALAR = [['Ölçü Alındı', 'Ölçü alındı'], ['Tasarım Hazırlanıyor', "Adeko'da çiziliyor"], ['Müşteri Onayı Bekleniyor', 'Müşteriye sunuldu'], ['Üretim Planlandı', 'Beğendi, kesime verilecek']];
+  // "125.000", "125000", "125.000,50", "1250.5" → sayı; boş → 0; anlaşılmayan → NaN
+  H.paraOku = function (m) {
+    let s = String(m == null ? '' : m).replace(/[\s₺]|TL/gi, ''); if (!s) return 0;
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, '');
+    return /^\d+([.,]\d{1,2})?$/.test(s) ? parseFloat(s.replace(',', '.')) : NaN;
+  };
+  H.elleSiparisHatasi = function (f, alinan, kesin) {
+    let t = H.paraOku(f.fiyat);
+    if (String(f.ad || '').trim().length < 2) return 'Müşteri adını yazın.';
+    if (isNaN(t) || isNaN(alinan)) return 'Tutarı rakamla yazın. Örnek: 125.000';
+    if (kesin && !t) return 'Kesime verilecek iş için toplam fiyatı yazın.';
+    if (t && alinan > t) return 'Alınan para toplam fiyattan fazla olamaz.';
+    return '';
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = H; else kok.DMH7 = H;
 })(typeof window !== 'undefined' ? window : globalThis);
