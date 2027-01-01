@@ -146,3 +146,15 @@ Uzantı kancası: `DM.uretimDosyasiEk` (üretim dosyasına bölüm ekler). Testl
 | v6-hizli-teklif.js | 5 adımlı telefon ekranı (tür → ölçü → malzeme → fiyat → müşteri), hedef fiyatı uygula, malzeme karşılaştırma, kayıt sonrası fiyat onayı kısayolu; sihirbazla kaydedilen teklif `teklifDuzenle` ile sihirbazda açılır | ortak_teklifler (maliyetsiz, `inputState.hizli`), teklif_maliyet (yalnız patron kaydında), bom (`kaynak: hizli_teklif`; elle girilmiş BOM düzenlemede ezilmez) | ofis; maliyet/min/hedef yalnız patron |
 
 Yeni koleksiyon ve güvenlik kuralı değişikliği yoktur. Testler: `node tests/unit/v6-hizli.test.js`, `tests/e2e/v6.test.js`.
+
+## V7 – Atölye tablet ekranı
+
+| Dosya | Ekran / işlev | Koleksiyon | Roller |
+|---|---|---|---|
+| v7-atolye-hesap.js (saf, `window.DMH7`) | Parça teslim → Montaj → Paketleme istasyonları, günün işleri, okutma kararı, ebat listesi | — | — |
+| v7-ebat.js | Kesim ve bantlama dışarıda: "Ölçü Listesi" ekranı ve sipariş dosyası sekmesi (dolap + parça seçerek elle ölçü girişi, listeden etiket; ölçü listesi PDF / CSV, gönderim ve beklenen gün, eksik mesajı), gecikme görevi | bom (`dolap` alanı, `kaynak: elle`), parca_takip (`ebat`, `sonNo`) | saha listeyi yazar; gönderim ve etiket güncelleme yönetici, ortak |
+| v7-atolye-tablet.js | Tam ekran, büyük düğmeli ekran: okuyucu / kamera / tuş takımıyla okutma, "hepsi geldi" toplu teslimi, eksik ve hasar bildirimi | okur: kapasite_plan, parca_takip; yazar: parca_takip + parca_hareketleri (`DM.parcaAsama`), saha_bildirimleri | yönetici, ortak, personel, atölye |
+
+`ayarlar_ic/kapasite.disKesim` (varsayılan açık): kesim, bantlama ve delik iç kapasiteye katılmaz; montaj, parçaların beklendiği günden önceye planlanmaz.
+
+Açılış: menü, `panel.html#atolye` ya da uygulama kısayolu. Yeni koleksiyon ve güvenlik kuralı değişikliği yoktur. `DM.qrKameraAc` ortak kameradır; BarcodeDetector olmayan tarayıcıda (iPad) `vendor/jsqr.js` yüklenir. Testler: `node tests/unit/v7-atolye.test.js`, `tests/e2e/v7.test.js`.

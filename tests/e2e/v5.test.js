@@ -378,7 +378,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       dogrula('Atölye toplu değişiklik yapamaz (sunucu)', yeniden === 'permission-denied', yeniden);
       const [ew] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.etiketYazdir('Q1'))]);
       await ew.waitForLoadState(); let eh = await ew.content();
-      dogrula('A4 etiket: QR, kod, ölçü×kalınlık, damar, modül', (await ew.$$('.e svg')).length === 3 && /720 × 560 mm · K 18 mm/.test(eh) && /Damar: boyuna/.test(eh) && /Alt modül 1/.test(eh) && !/₺/.test(eh));
+      dogrula('A4 etiket: QR, kod, ölçü×kalınlık, damar, modül', (await ew.$$('.e svg')).length === 3 && /560 × 720 mm · K 18 mm/.test(eh) && /Damar: boyuna/.test(eh) && /Alt modül 1/.test(eh) && !/₺/.test(eh));
       await ew.close();
       // İstasyon modu ile okutma
       await p.selectOption('#pqIstasyon', 'kesildi'); await p.evaluate(() => DM.pqIstasyon());
@@ -425,6 +425,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
 
     if (calis(7)) {
       console.log('7) Kapasite ve gecikme riski');
+      await yaz('ayarlar_ic', 'kapasite', { disKesim: false });   // içeride kesim düzeni (dış kesim: v7.test.js)
       await yaz('ortak_teklifler', 'K1', Object.assign({}, ortak, { musteri: 'Acil Mutfak', durum: 'Üretim Planlandı', mobilyaTuru: 'mutfak', m2: '30', toplamNum: 200000, tahminiTeslimat: iso(3), durumGecmisi: [{ durum: 'Üretim Planlandı', tarih: gun(-1) }] }));
       await yaz('ortak_teklifler', 'K2', Object.assign({}, ortak, { musteri: 'Bekleyen Dolap', durum: 'Kaparo Alındı', mobilyaTuru: 'gardırop', m2: '4', toplamNum: 50000, tahminiTeslimat: iso(40), durumGecmisi: [{ durum: 'Kaparo Alındı', tarih: gun(-1) }] }));
       await giris(p, 'personel@x.com');

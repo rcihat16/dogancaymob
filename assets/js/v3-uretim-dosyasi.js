@@ -88,7 +88,7 @@
     ${kart.olculer ? `<p><b>Müşteri kartındaki ölçü notu:</b></p><div class="kutu">${esc(kart.olculer)}</div>` : ''}
     <h2 class="sayfa">4. Parça listesi ${bom ? '(BOM)' : '<span class="uyari">(BOM kaydedilmemiş – teklif hesabından otomatik)</span>'}</h2>
     ${parcalar.length ? `<table><thead><tr><th>#</th><th>Parça</th><th>Malzeme</th><th class="r">En</th><th class="r">Boy</th><th class="r">Adet</th><th>Bant</th><th>Damar</th><th>Kesildi</th><th>Bant</th></tr></thead><tbody>
-      ${parcalar.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.malzeme || '')}</td><td class="r">${Math.round(p.w)}</td><td class="r">${Math.round(p.h)}</td><td class="r"><b>${p.qty}</b></td><td>${esc(p.bant && p.bant !== '0' ? p.bant : '')}</td><td>${p.rotate ? '' : 'sabit'}</td><td class="c">☐</td><td class="c">☐</td></tr>`).join('')}</tbody></table>`
+      ${parcalar.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td>${esc(p.malzeme || '')}</td><td class="r">${Math.round(p.w)}</td><td class="r">${Math.round(p.h)}</td><td class="r"><b>${p.qty}</b></td><td>${esc(p.bant && p.bant !== '0' ? (/[BE]/.test(p.bant) ? DMH5.BANT_ADLARI[p.bant] : p.bant) : '')}</td><td>${p.rotate ? '' : 'sabit'}</td><td class="c">☐</td><td class="c">☐</td></tr>`).join('')}</tbody></table>`
       : '<p class="uyari">Parça listesi çıkarılamadı. Sipariş dosyasındaki BOM sekmesinden oluşturun.</p>'}
     <h2>5. Malzeme listesi</h2>
     <table><thead><tr><th>Malzeme</th><th class="r">Net alan</th><th class="r">Tabaka (${PLAKA.w}×${PLAKA.h})</th><th class="r">Doluluk</th></tr></thead><tbody>

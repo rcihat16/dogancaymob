@@ -19,9 +19,10 @@
   function baslat() {
     if (dinleyiciler.length) return;
     dinleyiciler.push(db.collection('saha_is_emirleri').onSnapshot(sn => { emirler = {}; sn.forEach(d => emirler[d.id] = d.data()); if (!degisti()) taslak = null; ciz(); if (DM.kontrolYenile) DM.kontrolYenile(); }, e => console.warn('Saha iş emirleri okunamadı:', e.message)));
-    dinleyiciler.push(db.collection('saha_bildirimleri').onSnapshot(sn => { bildirimler = []; sn.forEach(d => bildirimler.push({ id: d.id, ...d.data() })); bildirimler.sort((a, b) => ((b.zaman && b.zaman.seconds) || 0) - ((a.zaman && a.zaman.seconds) || 0)); ciz(); if (DM.kontrolYenile) DM.kontrolYenile(); }, e => console.warn('Saha bildirimleri okunamadı:', e.message)));
+    dinleyiciler.push(db.collection('saha_bildirimleri').onSnapshot(sn => { bildirimler = []; sn.forEach(d => bildirimler.push({ id: d.id, ...d.data() })); bildirimler.sort((a, b) => ((b.zaman && b.zaman.seconds) || 0) - ((a.zaman && a.zaman.seconds) || 0)); ciz(); if (DM.kontrolYenile) DM.kontrolYenile(); if (DM.atolyeYenile) DM.atolyeYenile(); }, e => console.warn('Saha bildirimleri okunamadı:', e.message)));
   }
   DM.sahaEmirleri = () => emirler;
+  DM.sahaBildirimleri = () => bildirimler;
   const temiz = o => JSON.parse(JSON.stringify(o || {}));
   const degisti = () => taslak && secili && JSON.stringify(taslak) !== JSON.stringify(ilkTaslak(secili, true));
   const linkGecerli = u => /^https:\/\/[^\s"'<>]{4,390}$/i.test(u);

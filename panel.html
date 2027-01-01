@@ -4645,7 +4645,7 @@
         });
         {
             let hedef = rolBilgi.menuler[0];
-            let kisayol = { '#teklif': 'teklifView', '#ajanda': 'ajandaView', '#takip': 'takipView' }[location.hash];
+            let kisayol = { '#teklif': 'teklifView', '#ajanda': 'ajandaView', '#takip': 'takipView', '#atolye': 'atolyeView' }[location.hash];
             if (kisayol && rolBilgi.menuler.includes(kisayol)) hedef = kisayol;
             let ilk = document.querySelector(`.nav-item[onclick*="'${hedef}'"]`);
             switchTab(hedef, ilk);
@@ -5154,7 +5154,7 @@
         let b = durumBilgi(d.durum);
         let toplamAdet = parcalar.reduce((t, p) => t + (p.qty || 0), 0);
         let toplamM2 = parcalar.reduce((t, p) => t + (p.w * p.h * (p.qty || 0)) / 1e6, 0);
-        let satirlar = parcalar.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td class="r">${p.w}</td><td class="r">${p.h}</td><td class="r"><b>${p.qty}</b></td><td>${p.rotate ? 'Serbest' : 'Damar yönü sabit'}</td><td>${esc(p.bant && p.bant !== '0' ? p.bant : '')}${p.malzeme ? ' <small>' + esc(p.malzeme) + '</small>' : ''}</td><td class="c">☐</td><td class="c">☐</td></tr>`).join('');
+        let satirlar = parcalar.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)}</td><td class="r">${p.w}</td><td class="r">${p.h}</td><td class="r"><b>${p.qty}</b></td><td>${p.rotate ? 'Serbest' : 'Damar yönü sabit'}</td><td>${esc(p.bant && p.bant !== '0' ? (/[BE]/.test(p.bant) ? BANT_SECENEKLERI[p.bant] : p.bant) : '')}${p.malzeme ? ' <small>' + esc(p.malzeme) + '</small>' : ''}</td><td class="c">☐</td><td class="c">☐</td></tr>`).join('');
         let html = `<!DOCTYPE html><html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Üretim Emri – ${esc(d.musteri)}</title>
         <style>
             body{font-family:Inter,Arial,sans-serif;color:#1c1b19;margin:24px;font-size:13px}
@@ -8511,11 +8511,12 @@
         return en;
     }
 
-    const BANT_SECENEKLERI = { '0': 'Yok', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1 uzun + 1 kısa', '2U1K': '2 uzun + 1 kısa', '2U2K': '4 kenar' };
+    const BANT_SECENEKLERI = { '0': 'Yok', '1B': '1 boy', '2B': '2 boy', '1E': '1 en', '2E': '2 en', '1B1E': '1 boy + 1 en', '2B1E': '2 boy + 1 en', '1B2E': '1 boy + 2 en', '2B2E': '2 boy + 2 en (4 kenar)', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1 uzun + 1 kısa', '2U1K': '2 uzun + 1 kısa', '2U2K': '4 kenar' };
     function bantMetre(w, h, kod) {
         let uzun = Math.max(w, h), kisa = Math.min(w, h);
         let u = parseInt((kod.match(/(\d)U/) || [0, 0])[1]), k = parseInt((kod.match(/(\d)K/) || [0, 0])[1]);
-        return (u * uzun + k * kisa) / 1000;
+        let b = parseInt((kod.match(/(\d)B/) || [0, 0])[1]), e = parseInt((kod.match(/(\d)E/) || [0, 0])[1]);   // B: boy (h), E: en (w) kenarı
+        return (u * uzun + k * kisa + b * h + e * w) / 1000;
     }
     let sonKesimOzeti = null;
 
@@ -11644,5 +11645,8 @@
 <script src="assets/js/v5-nakit.js"></script>
 <script src="assets/js/v6-hizli-hesap.js"></script>
 <script src="assets/js/v6-hizli-teklif.js"></script>
+<script src="assets/js/v7-atolye-hesap.js"></script>
+<script src="assets/js/v7-ebat.js"></script>
+<script src="assets/js/v7-atolye-tablet.js"></script>
 </body>
 </html>

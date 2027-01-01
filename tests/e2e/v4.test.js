@@ -367,7 +367,7 @@ const calis = n => !SECIM.length || SECIM.includes(String(n));
       dogrula('İlerleme özeti (3 parça kesim bekliyor)', /Kesim bekliyor: 3/.test(await p.textContent('#pqGovde')));
       const [ew] = await Promise.all([ctx.waitForEvent('page'), p.evaluate(() => DM.etiketYazdir('Q1'))]);
       await ew.waitForLoadState(); let eh = await ew.content();
-      dogrula('A4 etiket sayfası: QR, işletme, kod, ölçü, malzeme, bant', (await ew.$$('.e')).length === 3 && (await ew.$$('.e svg')).length === 3 && /DOĞANÇAY MOBİLYA/.test(eh) && /Q1-003/.test(eh) && /716 × 396.5 mm/.test(eh) && /Beyaz lake/.test(eh) && /4 kenar/.test(eh));
+      dogrula('A4 etiket sayfası: QR, işletme, kod, ölçü, malzeme, bant', (await ew.$$('.e')).length === 3 && (await ew.$$('.e svg')).length === 3 && /DOĞANÇAY MOBİLYA/.test(eh) && /Q1-003/.test(eh) && /396.5 × 716 mm/.test(eh) && /Beyaz lake/.test(eh) && /4 kenar/.test(eh));
       dogrula('Etikette fiyat yok', !/₺|TL\b/.test(eh));
       await ew.close();
       await p.goto('http://localhost:5599/panel.html?parca=Q1-002'); await p.waitForTimeout(4000);

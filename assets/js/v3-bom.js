@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const BILESENLER = ['Gövde', 'Kapak', 'Raf', 'Arkalık', 'Baza', 'Çekmece', 'Tezgah', 'Diğer'];
-  const BANTLAR = { '0': 'Yok', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1 uzun + 1 kısa', '2U1K': '2 uzun + 1 kısa', '2U2K': '4 kenar' };
+  const BANTLAR = window.DMH5.BANT_ADLARI;
   const HAZIR = [
     { id: 'hazir_gardirop', ad: 'Gardırop gövdesi (standart)', tur: 'gardırop', parcalar: [
       ['Gövde', 'Yan dikme', 'D', 'Y', '2', 'Gövde', 18, '1U', 1], ['Gövde', 'Tavan / taban', 'D', 'G-36', '2', 'Gövde', 18, '1U', 1],
@@ -36,7 +36,7 @@
 
   function baslat() {
     if (d1) return;
-    d1 = db.collection('bom').onSnapshot(sn => { bomlar = {}; sn.forEach(d => bomlar[d.id] = d.data()); listeCiz(); }, e => console.warn('BOM okunamadı:', e.message));
+    d1 = db.collection('bom').onSnapshot(sn => { bomlar = {}; sn.forEach(d => bomlar[d.id] = d.data()); listeCiz(); if (DM.ebatYenile) DM.ebatYenile(); }, e => console.warn('BOM okunamadı:', e.message));
     d2 = db.collection('parca_sablonlari').onSnapshot(sn => { sablonlar = []; sn.forEach(d => sablonlar.push({ id: d.id, ...d.data() })); listeCiz(); }, e => console.warn(e.message));
   }
   const tumSablonlar = () => sablonlar.concat(HAZIR.filter(h => !sablonlar.some(s => s.id === h.id)));
@@ -72,6 +72,8 @@
     return b.parcalar.filter(p => p.en > 0 && p.boy > 0 && p.adet > 0)
       .map(p => ({ name: `${p.bilesen} – ${p.ad}`, w: +p.en, h: +p.boy, qty: +p.adet, rotate: !p.damar, bant: p.bant || '0', malzeme: [p.malzeme, p.kalinlik ? p.kalinlik + ' mm' : ''].filter(Boolean).join(' ') }));
   };
+  DM.bomKayit = id => bomlar[id] || null;
+  DM.bomTaslakBirak = id => { if (taslakId === id) taslakId = null; };   // liste başka ekrandan değişti: düzenleyici yeniden yüklensin
   DM.bomVar = id => !!(bomlar[id] && (bomlar[id].parcalar || []).length);
   // Malzeme özeti: malzemeye göre m², kenar bandı metresi
   DM.bomOzet = function (parcalar) {
