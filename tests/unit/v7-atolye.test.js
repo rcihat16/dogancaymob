@@ -44,6 +44,18 @@ let el = H.ebatListesi([P(1, '1U'), P(2, '1U'), P(3, '1U'), P(4, '0'), P(5, '1U'
 t('Ebat listesi: aynı ölçüler tek satır', el.length === 2 && el[0].adet === 4 && el[0].nolar === '1–3, 5' && el[1].nolar === '4', el);
 t('Ebatlamacı mesajı', /- Eksik: Parça yok · Parça S1-002 Yan/.test(H.ebatMesaji('S1', [B('S1-002', 'eksik')])) && !/Atölye/.test(H.ebatMesaji('S1', [B('S1-002', 'eksik')])));
 
+const S = (dolap, ad, en, adet) => ({ dolap, bilesen: 'Gövde', ad, en, boy: 720, adet, kalinlik: 18, malzeme: 'Beyaz', bant: '1U' });
+let sat = [S('Alt dolap 1', 'Yan', 560, 2), S('Üst dolap 1', 'Yan', 320, 2), S('Alt dolap 1', 'Dikme', 540, 1)];
+let eg = H.etiketleriGuncelle('S1', null, sat);
+t('Elle liste → etiket: dolap dolap sıralı, adında dolap ve parça', eg.parcalar.map(p => p.ad).join() === 'Alt dolap 1 – Yan,Alt dolap 1 – Yan,Alt dolap 1 – Dikme,Üst dolap 1 – Yan,Üst dolap 1 – Yan' && eg.parcalar[0].modul === 'Alt dolap 1' && eg.eklenen === 5, eg);
+let tk = { parcalar: eg.parcalar, durumlar: { 'S1-003': { a: 'bantlandi' } }, sonNo: 5 };
+let yok = H.etiketleriGuncelle('S1', tk, sat); t('Değişmeyen liste: fark yok', yok.eklenen === 0 && yok.cikan.length === 0 && yok.parcalar.map(p => p.kod).join() === eg.parcalar.map(p => p.kod).join(), yok);
+let eg2 = H.etiketleriGuncelle('S1', tk, [sat[0], S('Alt dolap 1', 'Raf', 500, 1), sat[2]]);
+t('Gönderilmiş işte numaralar korunur, yeni parça sıradaki numarayı alır', eg2.parcalar.map(p => p.kod.slice(-3)).join() === '001,002,003,006' && eg2.parcalar[3].ad === 'Alt dolap 1 – Raf' && eg2.cikan.length === 2 && eg2.sonNo === 6, eg2);
+t('Silinen son numara yeniden kullanılmaz', H.etiketleriGuncelle('S1', { parcalar: eg2.parcalar.slice(0, 3), durumlar: tk.durumlar, sonNo: 6 }, [sat[0], sat[2], S('Ada 1', 'Yan', 600, 1)]).parcalar[3].kod === 'S1-007');
+t('Ölçü denetimi', H.olcuHatasi(sat[0]) === '' && /dolap/.test(H.olcuHatasi({ ad: 'Yan' })) && /mm/.test(H.olcuHatasi(S('A', 'Yan', 5, 1))) && /Adet/.test(H.olcuHatasi(S('A', 'Yan', 500, 0))));
+t('Yeni dolap adı', H.yeniDolapAdi('Alt dolap', ['Alt dolap 1']) === 'Alt dolap 2');
+
 let m = H.bildirimMetni({ istasyon: 'Kesim', neden: 'Menteşe', adet: 2, parca: P(1), not: ' sol ' });
 t('Bildirim metni', m === '[Atölye · Kesim] Menteşe × 2 · Parça S1-001 Parça 1 (100×200 mm) · sol', m);
 t('Bildirim metni 600 karakteri aşmaz', H.bildirimMetni({ istasyon: 'Kesim', neden: 'x', not: 'a'.repeat(900) }).length === 600);

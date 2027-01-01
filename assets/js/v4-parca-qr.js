@@ -25,7 +25,7 @@
 
   function baslat() {
     if (dinleyici) return;
-    dinleyici = db.collection('parca_takip').onSnapshot(sn => { takip = {}; sn.forEach(d => takip[d.id] = d.data()); ciz(); parcaPencereYenile(); if (DM.kontrolYenile) DM.kontrolYenile(); if (DM.atolyeYenile) DM.atolyeYenile(); }, e => console.warn('Parça takibi okunamadı:', e.message));
+    dinleyici = db.collection('parca_takip').onSnapshot(sn => { takip = {}; sn.forEach(d => takip[d.id] = d.data()); ciz(); parcaPencereYenile(); if (DM.kontrolYenile) DM.kontrolYenile(); if (DM.atolyeYenile) DM.atolyeYenile(); if (DM.ebatYenile) DM.ebatYenile(); }, e => console.warn('Parça takibi okunamadı:', e.message));
   }
   const parcaLinki = kod => location.origin + location.pathname + '?parca=' + encodeURIComponent(kod);
   DM.parcaTakip = id => takip[id] || null;

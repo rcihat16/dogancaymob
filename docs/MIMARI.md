@@ -152,7 +152,7 @@ Yeni koleksiyon ve güvenlik kuralı değişikliği yoktur. Testler: `node tests
 | Dosya | Ekran / işlev | Koleksiyon | Roller |
 |---|---|---|---|
 | v7-atolye-hesap.js (saf, `window.DMH7`) | Parça teslim → Montaj → Paketleme istasyonları, günün işleri, okutma kararı, ebat listesi | — | — |
-| v7-ebat.js | Kesim ve bantlama dışarıda: sipariş dosyasında "Ebatlamacı" sekmesi (ölçü listesi PDF / CSV, gönderim ve beklenen gün, eksik mesajı), gecikme görevi | parca_takip.ebat | ekip okur; kayıt yönetici, ortak |
+| v7-ebat.js | Kesim ve bantlama dışarıda: "Ölçü Listesi" ekranı ve sipariş dosyası sekmesi (dolap + parça seçerek elle ölçü girişi, listeden etiket; ölçü listesi PDF / CSV, gönderim ve beklenen gün, eksik mesajı), gecikme görevi | bom (`dolap` alanı, `kaynak: elle`), parca_takip (`ebat`, `sonNo`) | saha listeyi yazar; gönderim ve etiket güncelleme yönetici, ortak |
 | v7-atolye-tablet.js | Tam ekran, büyük düğmeli ekran: okuyucu / kamera / tuş takımıyla okutma, "hepsi geldi" toplu teslimi, eksik ve hasar bildirimi | okur: kapasite_plan, parca_takip; yazar: parca_takip + parca_hareketleri (`DM.parcaAsama`), saha_bildirimleri | yönetici, ortak, personel, atölye |
 
 `ayarlar_ic/kapasite.disKesim` (varsayılan açık): kesim, bantlama ve delik iç kapasiteye katılmaz; montaj, parçaların beklendiği günden önceye planlanmaz.

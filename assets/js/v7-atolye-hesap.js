@@ -82,6 +82,38 @@
   };
   H.bildirimParcasi = b => { let m = String(b.aciklama || '').match(/ · Parça (\S+-\d{3,4}) /); return m ? m[1] : null; };
 
+  // ------------------------------------------------------------------ elle ölçü listesi
+  H.DOLAPLAR = ['Alt dolap', 'Üst dolap', 'Boy dolap', 'Çekmeceli dolap', 'Evye dolabı', 'Köşe dolap', 'Fırın dolabı', 'Ada', 'Gardırop', 'Vestiyer', 'Banyo dolabı', 'TV ünitesi', 'Kitaplık'];
+  // [parça, BOM bileşeni, önerilen bant, önerilen kalınlık]
+  H.PARCALAR = [['Yan', 'Gövde', '1U', 18], ['Alt', 'Gövde', '1U', 18], ['Üst', 'Gövde', '1U', 18], ['Dikme', 'Gövde', '1U', 18], ['Raf', 'Raf', '1U', 18], ['Arkalık', 'Arkalık', '0', 8], ['Kapak', 'Kapak', '2U2K', 18],
+    ['Çekmece önü', 'Çekmece', '2U2K', 18], ['Çekmece yanı', 'Çekmece', '1U', 18], ['Çekmece arkası', 'Çekmece', '1U', 18], ['Çekmece tabanı', 'Çekmece', '0', 8], ['Kuşak', 'Gövde', '1U', 18], ['Baza', 'Baza', '1U', 18]];
+  H.yeniDolapAdi = (tur, adlar) => { let n = 1; while ((adlar || []).includes(`${tur} ${n}`)) n++; return `${tur} ${n}`; };
+  // Aynı dolabın parçaları yan yana; dolaplar ilk yazıldığı sırada
+  H.dolapSirasi = function (satirlar) {
+    let ad = p => p.dolap || p.bilesen || '', sira = [...new Set((satirlar || []).map(ad))];
+    return sira.map(d => ({ dolap: d, satirlar: satirlar.map((p, i) => ({ p, i })).filter(x => ad(x.p) === d) }));
+  };
+  H.olcuHatasi = function (p) {
+    if (!p.dolap) return 'Hangi dolap olduğunu seçin.';
+    if (!p.ad) return 'Parçayı seçin (yan, alt, üst, dikme, raf…).';
+    if (!(p.en >= 20 && p.en <= 3660 && p.boy >= 20 && p.boy <= 3660)) return 'En ve boyu mm olarak yazın (20 ile 3660 arası). Örnek: 56 cm için 560.';
+    if (!(p.adet >= 1 && p.adet <= 200)) return 'Adet 1 ile 200 arasında olmalı.';
+    return '';
+  };
+  // Liste → etiketler. Gönderilmiş ya da okutulmuş işte değişmeyen parçanın numarası korunur, yeni parça sıradaki numarayı alır.
+  H.etiketleriGuncelle = function (id, t, satirlar) {
+    let yeni = H5.parcaEtiketleriV5(id, H.dolapSirasi(satirlar || []).flatMap(g => g.satirlar.map(x => x.p)));
+    let eski = (t && t.parcalar) || [], anahtar = p => JSON.stringify([p.ad, +p.en, +p.boy, +p.kalinlik || 0, p.malzeme || '', p.bant || '0', p.damar || '']);
+    let no = p => parseInt(String(p.kod).slice(String(p.kod).lastIndexOf('-') + 1), 10);
+    let havuz = {}; eski.forEach(p => (havuz[anahtar(p)] = havuz[anahtar(p)] || []).push(p));
+    let eslesen = yeni.map(p => (havuz[anahtar(p)] || []).shift() || null), cikan = Object.values(havuz).flat();
+    let eklenen = eslesen.filter(x => !x).length, kilitli = !!t && (!!t.ebat || Object.keys(t.durumlar || {}).length > 0);
+    let sonNo = Math.max(0, (t && t.sonNo) || 0, ...eski.map(no));
+    if (!kilitli) return { parcalar: yeni, eklenen, cikan, sonNo: yeni.length };
+    let parcalar = yeni.map((p, i) => Object.assign({}, p, { kod: eslesen[i] ? eslesen[i].kod : id + '-' + String(++sonNo).padStart(3, '0') })).sort((a, b) => no(a) - no(b));
+    return { parcalar, eklenen, cikan, sonNo };
+  };
+
   // Ebatlamacı listesi: aynı ölçü ve özellikteki parçalar tek satırda toplanır
   H.ebatListesi = function (parcalar) {
     let m = new Map();

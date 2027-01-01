@@ -36,7 +36,7 @@
 
   function baslat() {
     if (d1) return;
-    d1 = db.collection('bom').onSnapshot(sn => { bomlar = {}; sn.forEach(d => bomlar[d.id] = d.data()); listeCiz(); }, e => console.warn('BOM okunamadı:', e.message));
+    d1 = db.collection('bom').onSnapshot(sn => { bomlar = {}; sn.forEach(d => bomlar[d.id] = d.data()); listeCiz(); if (DM.ebatYenile) DM.ebatYenile(); }, e => console.warn('BOM okunamadı:', e.message));
     d2 = db.collection('parca_sablonlari').onSnapshot(sn => { sablonlar = []; sn.forEach(d => sablonlar.push({ id: d.id, ...d.data() })); listeCiz(); }, e => console.warn(e.message));
   }
   const tumSablonlar = () => sablonlar.concat(HAZIR.filter(h => !sablonlar.some(s => s.id === h.id)));
@@ -72,6 +72,8 @@
     return b.parcalar.filter(p => p.en > 0 && p.boy > 0 && p.adet > 0)
       .map(p => ({ name: `${p.bilesen} – ${p.ad}`, w: +p.en, h: +p.boy, qty: +p.adet, rotate: !p.damar, bant: p.bant || '0', malzeme: [p.malzeme, p.kalinlik ? p.kalinlik + ' mm' : ''].filter(Boolean).join(' ') }));
   };
+  DM.bomKayit = id => bomlar[id] || null;
+  DM.bomTaslakBirak = id => { if (taslakId === id) taslakId = null; };   // liste başka ekrandan değişti: düzenleyici yeniden yüklensin
   DM.bomVar = id => !!(bomlar[id] && (bomlar[id].parcalar || []).length);
   // Malzeme özeti: malzemeye göre m², kenar bandı metresi
   DM.bomOzet = function (parcalar) {
