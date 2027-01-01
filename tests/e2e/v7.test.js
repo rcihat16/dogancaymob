@@ -51,7 +51,14 @@ const parca = (sid, n, ad, bant) => ({ kod: `${sid}-${String(n).padStart(3, '0')
     await ekle('', 560, 720, 2);
     dogrula('Dolap ve parça seçilip ölçü yazıldı, Enter ile eklendi', /Alt dolap 1.*Yan.*560 × 720 mm.*2 adet/s.test(await p.textContent('#ebGovde')));
     dogrula('Ekledikten sonra dolap seçili, imleç En alanında', await p.evaluate(() => document.activeElement.id === 'ebEn' && document.activeElement.value === '' && document.querySelector('[data-eb=dolap].secili').textContent === 'Alt dolap 1'));
-    await ekle('Alt', 560, 564, 1); await ekle('Dikme', 540, 684, 1);
+    dogrula('Bant önerisi: bir boy tikli', await p.$$eval('#ebForm [data-kenar]', l => l.map(x => +x.checked).join('')) === '1000');
+    await p.click('#ebForm [data-v="Alt"]'); await p.check('#ebKenar1'); await p.check('#ebKenar3');
+    await ekle('', 560, 564, 1);
+    dogrula('Tiklenen kenarlar listeye yazıldı', alan(await oku('bom', 'T3'), 'parcalar')[1].bant === '2B1E' && /Alt.*bant|Bant: 2 boy \+ 1 en/s.test(await p.textContent('#ebGovde')));
+    dogrula('Bant metresi boy ve en kenarına göre', await p.evaluate(() => Math.abs(bantMetre(560, 564, '2B1E') - 1.688) < 1e-9 && Math.abs(bantMetre(560, 720, '2U1K') - 2) < 1e-9));
+    await p.click('.eb-ac:has-text("2 boy + 1 en")');
+    dogrula('Düzenlemede tikler geri gelir', await p.$$eval('#ebForm [data-kenar]', l => l.map(x => +x.checked).join('')) === '1110'); await p.click('[data-eb=vazgec]');
+    await ekle('Dikme', 540, 684, 1);
     await p.selectOption('#ebYeniDolap', 'Üst dolap'); await ekle('Yan', 320, 720, 2); await ekle('Raf', 300, 560, 1);
     let bm = alan(await oku('bom', 'T3'), 'parcalar');
     dogrula('Her satır hemen kaydedildi; aynı parçanın malzemesi hatırlandı', bm.length === 5 && bm[3].dolap === 'Üst dolap 1' && bm[3].malzeme === 'Beyaz MDF-lam' && bm[2].ad === 'Dikme', JSON.stringify(bm));

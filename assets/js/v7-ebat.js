@@ -8,14 +8,18 @@
   'use strict';
   const H = window.DMH7;
   const patron = () => DM.yetkili('yonetici', 'ortak');
-  const BANT = { '0': 'Yok', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1 uzun + 1 kısa', '2U1K': '2 uzun + 1 kısa', '2U2K': '4 kenar' };
+  const BANT = window.DMH5.BANT_ADLARI;
   const BASLIK = ['Etiket no', 'Parça', 'En (mm)', 'Boy (mm)', 'Adet', 'Kalınlık', 'Malzeme', 'Kenar bandı', 'Damar'];
   const satirlar = t => H.ebatListesi(t.parcalar).map(x => [x.nolar, x.ad, x.en, x.boy, x.adet, x.kalinlik || '', x.malzeme, BANT[x.bant] || x.bant, x.damar === 'en' ? 'Enine' : x.damar ? 'Boyuna' : '-']);
   const acikParca = id => (DM.sahaBildirimleri ? DM.sahaBildirimleri() : []).filter(b => b.siparisId === id && b.durum === 'acik' && b.aciklama.includes('Parça ' + id + '-'));
 
   // ------------------------------------------------------------------ elle ölçü listesi (bom/{siparisId}.parcalar; her ekleme hemen kaydedilir)
   const saha = () => DM.yetkili('yonetici', 'ortak', 'personel', 'atolye');
-  const bosForm = () => ({ dolap: '', ad: '', en: '', boy: '', adet: '1', malzeme: '', kalinlik: '18', bant: '1U', damar: false, i: null });
+  // kenar: [boy, boy, en, en] tikleri ↔ bant kodu
+  const kenarlar = (kod, en, boy) => { let b = window.DMH5.bantCoz(kod, en, boy); return [b.boy > 0, b.boy > 1, b.en > 0, b.en > 1]; };
+  const bantKodu = () => window.DMH5.bantKodu(form.kenar[0] + form.kenar[1], form.kenar[2] + form.kenar[3]);
+  const bantSinif = () => 'eb-levha ' + form.kenar.map((v, i) => v ? 'k' + i : '').join(' ');
+  const bosForm = () => ({ dolap: '', ad: '', en: '', boy: '', adet: '1', malzeme: '', kalinlik: '18', kenar: kenarlar('1B'), damar: false, i: null });
   let form = bosForm(), formId = null, odak = null;
   const satirlari = id => ((DM.bomKayit(id) || {}).parcalar || []);
   const adlar = l => [...new Set(l.map(p => p.dolap).filter(Boolean))];
@@ -30,7 +34,7 @@
       <div class="eb-baslik">3. Ölçü (mm)</div>
       <div class="eb-alanlar"><label>En<input id="ebEn" data-f="en" type="number" inputmode="numeric" value="${esc(form.en)}"></label><label>Boy<input id="ebBoy" data-f="boy" type="number" inputmode="numeric" value="${esc(form.boy)}"></label><label>Adet<input id="ebAdet" data-f="adet" type="number" inputmode="numeric" min="1" value="${esc(form.adet)}"></label>
         <label>Kalınlık<input id="ebKal" data-f="kalinlik" type="number" inputmode="numeric" value="${esc(form.kalinlik)}"></label><label class="genis">Malzeme / renk<input id="ebMal" data-f="malzeme" maxlength="40" list="ebMalList" placeholder="Örn: Beyaz MDF-lam" value="${esc(form.malzeme)}"></label>
-        <label class="genis">Kenar bandı<select id="ebBant" data-f="bant">${Object.entries(BANT).map(([k, a]) => `<option value="${k}" ${k === form.bant ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+        <div class="genis eb-bant" role="group" aria-label="Kenar bandı"><span>Kenar bandı</span><div>${['Boy', 'Boy', 'En', 'En'].map((a, i) => `<label><input type="checkbox" id="ebKenar${i}" data-kenar="${i}" aria-label="${a} kenarı ${i % 2 + 1}" ${form.kenar[i] ? 'checked' : ''}>${a}</label>`).join('')}<i id="ebLevha" class="${bantSinif()}" aria-hidden="true"></i></div></div>
         <label class="eb-onay"><input id="ebDamar" data-f="damar" type="checkbox" ${form.damar ? 'checked' : ''}> Damar boyuna</label></div>
       <datalist id="ebMalList">${[...new Set(l.map(p => p.malzeme).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
       <div class="crm-aksiyon"><button type="button" class="koyu" data-eb="ekle" id="ebEkle">${form.i == null ? '+ Listeye ekle' : 'Değişikliği kaydet'}</button>${form.i == null ? '' : '<button type="button" data-eb="vazgec">Vazgeç</button>'}</div></div>`;
@@ -49,17 +53,17 @@
     parca(v, l) {
       if (v === '*') { DM.ebatAdSor('Parçanın adı', 'Örn: Ara bölme', ad => { form.ad = ad; }); return false; }
       let x = H.PARCALAR.find(y => y[0] === v), once = l.slice().reverse().find(p => p.ad === v);   // aynı parçanın son malzemesi öneri olur
-      form.ad = v; form.bant = once ? once.bant || '0' : x[2]; form.kalinlik = String(once ? once.kalinlik || '' : x[3]); if (once) { form.malzeme = once.malzeme || ''; form.damar = !!once.damar; }
+      form.ad = v; form.kenar = once ? kenarlar(once.bant, once.en, once.boy) : kenarlar(x[2]); form.kalinlik = String(once ? once.kalinlik || '' : x[3]); if (once) { form.malzeme = once.malzeme || ''; form.damar = !!once.damar; }
       odak = 'ebEn';
     },
     ekle(v, l, id) {
       let t = H.PARCALAR.find(x => x[0] === form.ad), n = k => Math.round(parseFloat(String(form[k]).replace(',', '.')) || 0);
-      let p = Object.assign({}, form.i == null ? {} : l[form.i], { dolap: form.dolap, bilesen: t ? t[1] : 'Diğer', ad: form.ad, en: n('en'), boy: n('boy'), adet: n('adet'), kalinlik: n('kalinlik'), malzeme: form.malzeme.trim(), bant: form.bant, damar: form.damar });
+      let p = Object.assign({}, form.i == null ? {} : l[form.i], { dolap: form.dolap, bilesen: t ? t[1] : 'Diğer', ad: form.ad, en: n('en'), boy: n('boy'), adet: n('adet'), kalinlik: n('kalinlik'), malzeme: form.malzeme.trim(), bant: bantKodu(), damar: form.damar });
       let h = H.olcuHatasi(p); if (h) { alert(h); return false; }
       let y = l.slice(); if (form.i == null) y.push(p); else y[form.i] = p;
       bomYaz(id, y); Object.assign(form, { en: '', boy: '', adet: '1', i: null }); odak = 'ebEn';
     },
-    duzenle(v, l) { let p = l[+v]; form = { dolap: p.dolap || '', ad: p.ad || '', en: String(p.en || ''), boy: String(p.boy || ''), adet: String(p.adet || 1), malzeme: p.malzeme || '', kalinlik: String(p.kalinlik || ''), bant: p.bant || '0', damar: !!p.damar, i: +v }; odak = 'ebEn'; },
+    duzenle(v, l) { let p = l[+v]; form = { dolap: p.dolap || '', ad: p.ad || '', en: String(p.en || ''), boy: String(p.boy || ''), adet: String(p.adet || 1), malzeme: p.malzeme || '', kalinlik: String(p.kalinlik || ''), kenar: kenarlar(p.bant, p.en, p.boy), damar: !!p.damar, i: +v }; odak = 'ebEn'; },
     vazgec() { Object.assign(form, { en: '', boy: '', adet: '1', i: null }); },
     sil(v, l, id) { let p = l[+v]; if (!confirm(`${p.dolap ? p.dolap + ' – ' : ''}${p.ad} (${p.en} × ${p.boy}) listeden silinsin mi?`)) return false; form.i = null; bomYaz(id, l.filter((x, i) => i !== +v)); },
     temizle(v, l, id) { if (!confirm(`${l.length} satırın tümü silinsin mi? Bu işlem geri alınamaz.`)) return false; form.i = null; bomYaz(id, []); }
@@ -84,6 +88,7 @@
     k.addEventListener('click', e => { let b = e.target.closest('[data-eb]'); if (b && !b.disabled && EYLEM[b.dataset.eb](b.dataset.v, satirlari(formId), formId) !== false) sekmeCiz(); });
     k.addEventListener('input', e => { let a = e.target.dataset.f; if (a) form[a] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; });
     k.addEventListener('change', e => {
+      if (e.target.dataset.kenar) { form.kenar[+e.target.dataset.kenar] = e.target.checked; document.getElementById('ebLevha').className = bantSinif(); return; }
       if (e.target.id !== 'ebYeniDolap' || !e.target.value) return;
       if (e.target.value === '*') { e.target.value = ''; DM.ebatAdSor('Dolabın adı', 'Örn: Buzdolabı üstü', ad => { form.dolap = ad; }); return; }
       form.dolap = H.yeniDolapAdi(e.target.value, adlar(satirlari(formId))); sekmeCiz();
@@ -173,6 +178,8 @@
   css.textContent = `.eb-form{border:1px solid var(--border);border-radius:14px;padding:14px;background:#fafaf8;margin-top:10px}.eb-baslik{font-weight:600;font-size:14px;margin:12px 0 8px}.eb-baslik:first-child{margin-top:0}.eb-cipler{display:flex;flex-wrap:wrap;gap:8px}
     .eb-cip,.eb-cipler select{min-height:46px;padding:0 16px;border:1px solid #cfcbc0;border-radius:12px;background:#fff;color:#202326;font:inherit;font-size:15px;cursor:pointer;width:auto}.eb-cip.secili{background:#202326;border-color:#202326;color:#F5F4F0;font-weight:600}
     .eb-alanlar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.eb-alanlar label,.eb-adsor label{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}.eb-alanlar .genis{grid-column:span 2}.eb-alanlar input:not([type=checkbox]),.eb-alanlar select,.eb-adsor input{min-height:48px;font-size:17px;padding:0 12px;border:1px solid #cfcbc0;border-radius:10px;background:#fff;width:100%;box-sizing:border-box;min-width:0}
+    .eb-bant{display:flex;flex-direction:column;gap:4px}.eb-bant>div{display:flex;gap:8px;align-items:center;min-height:48px;flex-wrap:wrap}.eb-alanlar .eb-bant label{flex-direction:row;align-items:center;gap:7px;min-height:44px;padding:0 10px;border:1px solid #cfcbc0;border-radius:10px;background:#fff;font-size:15px;text-transform:none;letter-spacing:0;margin:0;cursor:pointer}.eb-bant>span{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted)}.eb-bant input{width:20px;height:20px;margin:0}
+    .eb-levha{width:26px;height:38px;box-sizing:border-box;border:1px solid #cfcbc0;background:#fff;margin-left:4px;flex:none}.eb-levha.k0{border-left:5px solid #15803d}.eb-levha.k1{border-right:5px solid #15803d}.eb-levha.k2{border-top:5px solid #15803d}.eb-levha.k3{border-bottom:5px solid #15803d}
     .eb-alanlar .eb-onay{flex-direction:row;align-items:center;gap:8px;grid-column:span 2;min-height:40px;font-size:14px}.eb-onay input{width:22px;height:22px}.eb-adsor{display:flex;gap:8px;align-items:end;margin-bottom:12px}.eb-adsor label{flex:1}.eb-adsor .btn{min-height:48px}
     .eb-h{font-size:16px;margin:20px 0 8px}.eb-h small{font-weight:400;color:var(--text-muted)}.eb-grup{display:flex;gap:8px;align-items:baseline;margin:14px 0 4px;font-size:15px}.eb-grup small{color:var(--text-muted)}
     .eb-satir{display:flex;border-bottom:1px solid var(--border)}.eb-satir.secili{background:#f3efe6}.eb-ac{flex:1;min-width:0;display:grid;grid-template-columns:1.1fr 1.2fr .7fr 2fr;gap:8px;align-items:center;text-align:left;background:none;border:0;padding:10px 6px;min-height:46px;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;overflow-wrap:anywhere}.eb-ac small{color:var(--text-muted)}.eb-sil{width:46px;border:0;background:none;color:#991b1b;font-size:16px;cursor:pointer}

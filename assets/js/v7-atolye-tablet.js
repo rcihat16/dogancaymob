@@ -9,7 +9,6 @@
 (function () {
   'use strict';
   const H = window.DMH7, H5 = window.DMH5;
-  const BANT = { '0': '', '1U': 'Bant: 1 uzun', '2U': 'Bant: 2 uzun', '1U1K': 'Bant: 1 uzun + 1 kısa', '2U1K': 'Bant: 2 uzun + 1 kısa', '2U2K': 'Bant: 4 kenar' };
   const BLOKAJ = { malzeme: 'Malzeme bekleniyor', tasarim: 'Ölçü / tasarım bekleniyor', musteri: 'Müşteri bekleniyor', diger: 'Beklemede' };
   const bellek = { al(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, yaz(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* gizli mod */ } } };
   let ist = H.istasyon(bellek.al('dm_atolye_ist')) ? bellek.al('dm_atolye_ist') : 'teslim';
@@ -152,7 +151,7 @@
     k.style.display = sayfa ? 'flex' : 'none';
     if (!sayfa) { k.innerHTML = ''; return; }
     let g = '', I = H.istasyon(ist), p = sayfa.parca;
-    let parcaBilgi = p ? `<p class="at-buyuk">${esc(p.ad)}</p><p>${esc(p.en)} × ${esc(p.boy)}${p.kalinlik ? ' × ' + esc(p.kalinlik) : ''} mm${p.malzeme ? ' · ' + esc(p.malzeme) : ''}${BANT[p.bant] ? ' · ' + BANT[p.bant] : ''}${p.damar ? ' · Damar: ' + (p.damar === 'en' ? 'enine' : 'boyuna') : ''}${p.modul ? ' · ' + esc(p.modul) : ''}</p>` : '';
+    let parcaBilgi = p ? `<p class="at-buyuk">${esc(p.ad)}</p><p>${esc(p.en)} × ${esc(p.boy)}${p.kalinlik ? ' × ' + esc(p.kalinlik) : ''} mm${p.malzeme ? ' · ' + esc(p.malzeme) : ''}${p.bant && p.bant !== '0' ? ' · Bant: ' + esc(H5.BANT_ADLARI[p.bant] || p.bant) : ''}${p.damar ? ' · Damar: ' + (p.damar === 'en' ? 'enine' : 'boyuna') : ''}${p.modul ? ' · ' + esc(p.modul) : ''}</p>` : '';
     if (sayfa.tur === 'parca') {
       let v = H.okutma(p.kod, takip(sayfa.siparisId), ist, null);
       g = `<h2>Parça ${esc(p.kod.slice(p.kod.lastIndexOf('-') + 1))}</h2>${parcaBilgi}

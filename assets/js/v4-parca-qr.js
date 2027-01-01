@@ -18,7 +18,7 @@
   const ASAMALAR = H5.PARCA_ASAMALARI_V5;
   const ASAMA = Object.fromEntries(ASAMALAR);
   const SIRA = ASAMALAR.map(x => x[0]);
-  const BANT = { '0': 'Bant yok', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1U+1K', '2U1K': '2U+1K', '2U2K': '4 kenar' };
+  const BANT = Object.assign({}, H5.BANT_ADLARI, { '0': 'Bant yok', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1U+1K', '2U1K': '2U+1K', '2U2K': '4 kenar' });
   const patron = () => DM.yetkili('yonetici', 'ortak');
   const sahaRol = () => DM.yetkili('yonetici', 'ortak', 'personel', 'atolye');
   const ilerleme = t => H5.parcaIlerlemeV5(t.durumlar, t.parcalar.map(p => p.kod));

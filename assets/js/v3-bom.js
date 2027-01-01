@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const BILESENLER = ['Gövde', 'Kapak', 'Raf', 'Arkalık', 'Baza', 'Çekmece', 'Tezgah', 'Diğer'];
-  const BANTLAR = { '0': 'Yok', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1 uzun + 1 kısa', '2U1K': '2 uzun + 1 kısa', '2U2K': '4 kenar' };
+  const BANTLAR = window.DMH5.BANT_ADLARI;
   const HAZIR = [
     { id: 'hazir_gardirop', ad: 'Gardırop gövdesi (standart)', tur: 'gardırop', parcalar: [
       ['Gövde', 'Yan dikme', 'D', 'Y', '2', 'Gövde', 18, '1U', 1], ['Gövde', 'Tavan / taban', 'D', 'G-36', '2', 'Gövde', 18, '1U', 1],

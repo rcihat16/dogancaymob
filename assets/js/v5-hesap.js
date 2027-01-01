@@ -227,6 +227,13 @@
     let toplam = (kodlar || []).length;
     return { say, toplam, paket: say.paket, yuzde: toplam ? yuv(say.paket / toplam * 100) : 0 };
   };
+  // Kenar bandı kodu: nB = boy kenarı, nE = en kenarı (elle listede tiklenir); eski nU / nK = uzun / kısa kenar kodları geçerli kalır
+  H.BANT_ADLARI = { '0': 'Yok', '1B': '1 boy', '2B': '2 boy', '1E': '1 en', '2E': '2 en', '1B1E': '1 boy + 1 en', '2B1E': '2 boy + 1 en', '1B2E': '1 boy + 2 en', '2B2E': '2 boy + 2 en (4 kenar)', '1U': '1 uzun', '2U': '2 uzun', '1U1K': '1 uzun + 1 kısa', '2U1K': '2 uzun + 1 kısa', '2U2K': '4 kenar' };
+  H.bantKodu = (boy, en) => (boy ? boy + 'B' : '') + (en ? en + 'E' : '') || '0';
+  H.bantCoz = function (kod, en, boy) {
+    let s = h => +((String(kod || '').match(new RegExp('(\\d)' + h)) || [0, 0])[1]), uzunBoy = (+boy || 0) >= (+en || 0);
+    return { boy: s('B') + (uzunBoy ? s('U') : s('K')), en: s('E') + (uzunBoy ? s('K') : s('U')) };
+  };
   H.DAMAR = [['', 'Yok / önemsiz'], ['boy', 'Boyuna'], ['en', 'Enine']];
   // Etiket listesi: V4 kod düzeni ({siparisId}-{001}) korunur; modül, kalınlık ve damar yönü eklenir
   H.parcaEtiketleriV5 = function (siparisId, parcalar) {

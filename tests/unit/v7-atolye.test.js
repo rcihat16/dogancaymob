@@ -54,6 +54,9 @@ let eg2 = H.etiketleriGuncelle('S1', tk, [sat[0], S('Alt dolap 1', 'Raf', 500, 1
 t('Gönderilmiş işte numaralar korunur, yeni parça sıradaki numarayı alır', eg2.parcalar.map(p => p.kod.slice(-3)).join() === '001,002,003,006' && eg2.parcalar[3].ad === 'Alt dolap 1 – Raf' && eg2.cikan.length === 2 && eg2.sonNo === 6, eg2);
 t('Silinen son numara yeniden kullanılmaz', H.etiketleriGuncelle('S1', { parcalar: eg2.parcalar.slice(0, 3), durumlar: tk.durumlar, sonNo: 6 }, [sat[0], sat[2], S('Ada 1', 'Yan', 600, 1)]).parcalar[3].kod === 'S1-007');
 t('Ölçü denetimi', H.olcuHatasi(sat[0]) === '' && /dolap/.test(H.olcuHatasi({ ad: 'Yan' })) && /mm/.test(H.olcuHatasi(S('A', 'Yan', 5, 1))) && /Adet/.test(H.olcuHatasi(S('A', 'Yan', 500, 0))));
+t('Bant tikleri: kod ve geri çözme', H5.bantKodu(2, 1) === '2B1E' && H5.bantKodu(0, 0) === '0' && H5.bantKodu(0, 1) === '1E' && [0, 1, 2].every(b => [0, 1, 2].every(e => { let k = H5.bantKodu(b, e), c = H5.bantCoz(k, 900, 100); return c.boy === b && c.en === e && !!H5.BANT_ADLARI[k]; })));
+t('Eski uzun/kısa kodu ölçüye göre boy/en olur', JSON.stringify(H5.bantCoz('2U1K', 500, 720)) === '{"boy":2,"en":1}' && JSON.stringify(H5.bantCoz('1U', 720, 500)) === '{"boy":0,"en":1}' && JSON.stringify(H5.bantCoz('0', 1, 2)) === '{"boy":0,"en":0}');
+t('Aynı anlama gelen bant kodu parçayı yeni saymaz', H.etiketleriGuncelle('S1', tk, sat.map(x => Object.assign({}, x, { bant: '1B' }))).eklenen === 0);
 t('Yeni dolap adı', H.yeniDolapAdi('Alt dolap', ['Alt dolap 1']) === 'Alt dolap 2');
 
 let m = H.bildirimMetni({ istasyon: 'Kesim', neden: 'Menteşe', adet: 2, parca: P(1), not: ' sol ' });

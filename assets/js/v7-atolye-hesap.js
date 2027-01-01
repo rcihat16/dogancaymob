@@ -85,8 +85,8 @@
   // ------------------------------------------------------------------ elle ölçü listesi
   H.DOLAPLAR = ['Alt dolap', 'Üst dolap', 'Boy dolap', 'Çekmeceli dolap', 'Evye dolabı', 'Köşe dolap', 'Fırın dolabı', 'Ada', 'Gardırop', 'Vestiyer', 'Banyo dolabı', 'TV ünitesi', 'Kitaplık'];
   // [parça, BOM bileşeni, önerilen bant, önerilen kalınlık]
-  H.PARCALAR = [['Yan', 'Gövde', '1U', 18], ['Alt', 'Gövde', '1U', 18], ['Üst', 'Gövde', '1U', 18], ['Dikme', 'Gövde', '1U', 18], ['Raf', 'Raf', '1U', 18], ['Arkalık', 'Arkalık', '0', 8], ['Kapak', 'Kapak', '2U2K', 18],
-    ['Çekmece önü', 'Çekmece', '2U2K', 18], ['Çekmece yanı', 'Çekmece', '1U', 18], ['Çekmece arkası', 'Çekmece', '1U', 18], ['Çekmece tabanı', 'Çekmece', '0', 8], ['Kuşak', 'Gövde', '1U', 18], ['Baza', 'Baza', '1U', 18]];
+  H.PARCALAR = [['Yan', 'Gövde', '1B', 18], ['Alt', 'Gövde', '1B', 18], ['Üst', 'Gövde', '1B', 18], ['Dikme', 'Gövde', '1B', 18], ['Raf', 'Raf', '1B', 18], ['Arkalık', 'Arkalık', '0', 8], ['Kapak', 'Kapak', '2B2E', 18],
+    ['Çekmece önü', 'Çekmece', '2B2E', 18], ['Çekmece yanı', 'Çekmece', '1B', 18], ['Çekmece arkası', 'Çekmece', '1B', 18], ['Çekmece tabanı', 'Çekmece', '0', 8], ['Kuşak', 'Gövde', '1B', 18], ['Baza', 'Baza', '1B', 18]];
   H.yeniDolapAdi = (tur, adlar) => { let n = 1; while ((adlar || []).includes(`${tur} ${n}`)) n++; return `${tur} ${n}`; };
   // Aynı dolabın parçaları yan yana; dolaplar ilk yazıldığı sırada
   H.dolapSirasi = function (satirlar) {
@@ -103,7 +103,7 @@
   // Liste → etiketler. Gönderilmiş ya da okutulmuş işte değişmeyen parçanın numarası korunur, yeni parça sıradaki numarayı alır.
   H.etiketleriGuncelle = function (id, t, satirlar) {
     let yeni = H5.parcaEtiketleriV5(id, H.dolapSirasi(satirlar || []).flatMap(g => g.satirlar.map(x => x.p)));
-    let eski = (t && t.parcalar) || [], anahtar = p => JSON.stringify([p.ad, +p.en, +p.boy, +p.kalinlik || 0, p.malzeme || '', p.bant || '0', p.damar || '']);
+    let eski = (t && t.parcalar) || [], anahtar = p => JSON.stringify([p.ad, +p.en, +p.boy, +p.kalinlik || 0, p.malzeme || '', H5.bantCoz(p.bant, p.en, p.boy), p.damar || '']);
     let no = p => parseInt(String(p.kod).slice(String(p.kod).lastIndexOf('-') + 1), 10);
     let havuz = {}; eski.forEach(p => (havuz[anahtar(p)] = havuz[anahtar(p)] || []).push(p));
     let eslesen = yeni.map(p => (havuz[anahtar(p)] || []).shift() || null), cikan = Object.values(havuz).flat();
