@@ -92,7 +92,7 @@
       let eski = takip[id] || {};
       let durumlar = {};
       if (yeniden) l.forEach(p => { if ((eski.durumlar || {})[p.kod]) durumlar[p.kod] = eski.durumlar[p.kod]; });
-      return db.collection('parca_takip').doc(id).set({ siparisId: id, parcalar: l, durumlar, olusturma: DM.zaman(), olusturan: DM.kullanici() });
+      return db.collection('parca_takip').doc(id).set({ siparisId: id, parcalar: l, durumlar, ...(eski.ebat ? { ebat: eski.ebat } : {}), olusturma: DM.zaman(), olusturan: DM.kullanici() });
     })).catch(DM.hata);
   };
 

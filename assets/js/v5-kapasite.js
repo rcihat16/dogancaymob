@@ -21,15 +21,23 @@
     dinleyiciler.push(db.collection('kapasite_plan').onSnapshot(sn => { planlar = {}; sn.forEach(d => planlar[d.id] = d.data()); ciz(); if (DM.kontrolYenile) DM.kontrolYenile(); if (DM.atolyeYenile) DM.atolyeYenile(); }, e => console.warn('Kapasite planı okunamadı:', e.message)));
   }
   const ayarlar = () => Object.assign({}, H.KAPASITE_VARSAYILAN, ayar || {}, { gunlukDk: Object.assign({}, H.KAPASITE_VARSAYILAN.gunlukDk, (ayar || {}).gunlukDk), dkM2: Object.assign({}, H.KAPASITE_VARSAYILAN.dkM2, (ayar || {}).dkM2) });
+  // Kesim, bantlama ve delik ebatlamacıda yapılır (ayarlar_ic/kapasite.disKesim === false ise içeride sayılır)
+  const DIS = ['kesim', 'bantlama', 'delik'];
+  const disKesim = () => (ayar || {}).disKesim !== false;
+  const istasyonlar = () => H.ISTASYONLAR.filter(([k]) => !disKesim() || !DIS.includes(k));
+  const icPlan = pl => { if (!disKesim()) return pl; let f = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !DIS.includes(k))); return Object.assign({}, pl, { sureler: f(pl.sureler), gunler: f(pl.gunler) }); };
+  // Parçaların tamamı gelmediyse montaj, ebatlamacıdan beklenen günden önceye planlanmaz
+  function parcaGunu(id) { let t = disKesim() && DM.parcaTakip && DM.parcaTakip(id); if (!t || !t.ebat || !t.ebat.beklenen) return ''; let d = window.DMH7.istasyonDurumu(t, 'teslim'); return d && d.kalan ? t.ebat.beklenen : ''; }
+  const planAyari = () => { let a = ayarlar(); if (disKesim()) DIS.forEach(k => a.dkM2[k] = 0); return a; };
   const saat = dk => { dk = Math.round(dk || 0); return dk >= 60 ? (Math.floor(dk / 60) + ' sa' + (dk % 60 ? ' ' + dk % 60 + ' dk' : '')) : dk + ' dk'; };
   const gunAdi = iso => { let d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' }); };
 
   function isler() {
     if (!siparisSnapshot) return [];
     return siparisleriListele().filter(s => { let r = durumBilgi(s.durum).sira; return r >= 7 && r <= 12 && !s.iptal; })
-      .map(s => ({ id: s.id, musteri: s.musteri, m2: s.m2, teslim: s.tahminiTeslimat || '', plan: planlar[s.id] || {} }));
+      .map(s => ({ id: s.id, musteri: s.musteri, m2: s.m2, teslim: s.tahminiTeslimat || '', plan: icPlan(planlar[s.id] || {}), enErken: parcaGunu(s.id) }));
   }
-  function hesapla() { sonPlan = H.kapasitePlani(isler(), ayarlar(), new Date(), 24); return sonPlan; }
+  function hesapla() { sonPlan = H.kapasitePlani(isler(), planAyari(), new Date(), 24); return sonPlan; }
   DM.kapasitePlani = yeniden => (!yeniden && sonPlan) || hesapla();
 
   function ciz() {
@@ -41,13 +49,13 @@
       <p class="kp-not">⏱ Buradaki tüm süreler <b>tahmindir</b> (m² × istasyon katsayısı ya da yöneticinin girdiği tahmin). Ölçülmüş işçilik süresi değildir; gerçek ölçümler “İş Süreleri” ekranındadır.${ayar ? '' : ' Kapasite ayarı henüz kaydedilmedi; varsayılan değerler kullanılıyor.'}</p>
       <div class="dm-ozet"><span>Planlanan iş: <b>${p.isler.length}</b></span><span>Gecikme riski: <b>${p.isler.filter(x => x.risk === 'gecikme').length}</b></span><span>Sınırda: <b>${p.isler.filter(x => x.risk === 'sinirda').length}</b></span><span>Bloke: <b>${p.isler.filter(x => x.risk === 'bloke').length}</b></span><span>Aşırı yüklü gün: <b>${new Set(p.asim.map(x => x.gun)).size}</b></span></div>
       <h3 class="kp-baslik">İstasyon doluluğu (önümüzdeki ${p.gunler.length} iş günü, tahmini)</h3>
-      <div class="kp-doluluk">${H.ISTASYONLAR.map(([s, ad]) => `<div><span>${esc(ad)}</span><div class="kp-bar"><i class="${p.doluluk[s] > 100 ? 'asim' : p.doluluk[s] > 85 ? 'sinir' : ''}" style="width:${Math.min(100, p.doluluk[s])}%"></i></div><b>${p.doluluk[s]}%</b></div>`).join('')}</div>
+      <div class="kp-doluluk">${istasyonlar().map(([s, ad]) => `<div><span>${esc(ad)}</span><div class="kp-bar"><i class="${p.doluluk[s] > 100 ? 'asim' : p.doluluk[s] > 85 ? 'sinir' : ''}" style="width:${Math.min(100, p.doluluk[s])}%"></i></div><b>${p.doluluk[s]}%</b></div>`).join('')}</div>
       ${riskli.length ? `<h3 class="kp-baslik">Dikkat gereken işler</h3>${riskli.map(isSatir).join('')}` : '<p style="font-size:13px">✓ Riskli iş görünmüyor.</p>'}
       ${p.asim.length ? `<h3 class="kp-baslik">Aşırı yüklenme</h3><div class="kp-asim">${p.asim.slice(0, 12).map(x => `<span class="dm-etiket kirmizi">${gunAdi(x.gun)} · ${esc(IST[x.istasyon])}: ${saat(x.yuk)} / ${saat(x.kapasite)}</span>`).join('')}</div>` : ''}
       <h3 class="kp-baslik">Haftalık takvim</h3>
       <div class="crm-aksiyon"><button class="btn dm-ikincil" ${hafta ? '' : 'disabled'} onclick="DM.kpHafta(-1)">‹ Önceki</button><span style="align-self:center;font-size:13px">${haftaGun.length ? gunAdi(haftaGun[0]) + ' – ' + gunAdi(haftaGun[haftaGun.length - 1]) : ''}</span><button class="btn dm-ikincil" ${(hafta + 1) * 6 < p.gunler.length ? '' : 'disabled'} onclick="DM.kpHafta(1)">Sonraki ›</button></div>
       <div class="kp-takvim-kap"><table class="kp-takvim"><thead><tr><th>İstasyon</th>${haftaGun.map(g => `<th>${gunAdi(g)}</th>`).join('')}</tr></thead><tbody>
-        ${H.ISTASYONLAR.map(([s, ad]) => `<tr><th>${esc(ad)}</th>${haftaGun.map(g => { let y = p.yuk[g][s], kap = a.gunlukDk[s] || 0, l = p.isler.filter(x => x.atama[s] === g);
+        ${istasyonlar().map(([s, ad]) => `<tr><th>${esc(ad)}</th>${haftaGun.map(g => { let y = p.yuk[g][s], kap = a.gunlukDk[s] || 0, l = p.isler.filter(x => x.atama[s] === g);
           return `<td class="${y > kap ? 'asim' : y > kap * .85 ? 'sinir' : y ? 'dolu' : ''}"><small>${y ? saat(y) + ' / ' + saat(kap) : ''}</small>${l.map(x => `<button class="kp-is" onclick="DM.kpIsAc('${esc(x.id)}')">${esc(String(x.musteri || '').slice(0, 14))}</button>`).join('')}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
       <h3 class="kp-baslik">Tüm işler (teslim sırasına göre)</h3>${p.isler.map(isSatir).join('') || '<div class="dm-bos">Kesinleşmiş ve tamamlanmamış sipariş yok.</div>'}
       ${patron() ? `<div class="crm-aksiyon"><button class="btn dm-ikincil" onclick="DM.kpAyarAc()">⚙️ Günlük kapasite ve süre katsayıları</button></div>` : ''}`;
@@ -65,7 +73,7 @@
     let a = ayarlar();
     DM.pencere('Plan: ' + esc(s.musteri || id), `<div data-v5-form>
       <p style="font-size:12.5px;color:var(--text-muted)">Süreler tahmindir. Gün boş bırakılan istasyon otomatik olarak en erken uygun güne yerleşir.</p>
-      <div class="kp-form">${H.ISTASYONLAR.map(([k, ad]) => `<div class="kp-form-satir"><b>${esc(ad)}</b>
+      <div class="kp-form">${istasyonlar().map(([k, ad]) => `<div class="kp-form-satir"><b>${esc(ad)}</b>
         <label>Gün<input type="date" class="kpGun" data-k="${k}" value="${esc((pl.gunler || {})[k] || '')}" ${ofis() ? '' : 'disabled'}></label>
         <label>Tahmini dk<input type="number" min="0" max="10000" class="kpSure" data-k="${k}" value="${(pl.sureler || {})[k] != null ? pl.sureler[k] : ''}" placeholder="${Math.round((+s.m2 || 3) * (a.dkM2[k] || 0))}" ${patron() ? '' : 'disabled'}></label>
         <small>Şu an: ${x.atama[k] ? esc(DM.tarihYaz(x.atama[k])) : '—'}</small></div>`).join('')}</div>
@@ -78,6 +86,8 @@
     let gunler = {}, sureler = {};
     document.querySelectorAll('.kpGun').forEach(e => { if (e.value) gunler[e.dataset.k] = e.value; });
     document.querySelectorAll('.kpSure').forEach(e => { if (e.value !== '') sureler[e.dataset.k] = Math.max(0, Math.min(10000, Math.round(+e.value || 0))); });
+    // Formda gizli dış istasyonların eski değerleri korunur
+    if (disKesim()) DIS.forEach(k => { let e = planlar[id] || {}; if ((e.gunler || {})[k]) gunler[k] = e.gunler[k]; if ((e.sureler || {})[k] != null) sureler[k] = e.sureler[k]; });
     let v = { siparisId: id, gunler, blokaj: DM.deger('kpBlokaj'), blokajNot: DM.deger('kpBlokajNot'), guncelleyen: DM.kullanici(), guncelleme: DM.zaman() };
     if (patron()) v.sureler = sureler;
     // set (merge yok): gün kaldırılınca alandan da kalksın; personelin kaydında süreler aynen korunur
@@ -88,6 +98,7 @@
   DM.kpAyarAc = function () {
     if (!patron()) return; let a = ayarlar();
     DM.pencere('Kapasite ayarları', `<div data-v5-form><p style="font-size:12.5px;color:var(--text-muted)">Günlük kapasite: istasyonun bir günde ayırabileceği dakika. Katsayı: 1 m² iş için tahmini dakika. Gerçek ölçümler biriktikçe katsayıları düzeltin.</p>
+      <label class="dm-kontrol" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="kaDis" ${disKesim() ? 'checked' : ''}> Kesim, bantlama ve delik ebatlamacıda yapılıyor (iç kapasiteye katılmaz)</label>
       <table class="dm-tablo"><thead><tr><th>İstasyon</th><th>Günlük dk</th><th>dk / m²</th></tr></thead><tbody>${H.ISTASYONLAR.map(([k, ad]) => `<tr><td>${esc(ad)}</td><td><input type="number" min="0" max="2000" class="kaGun" data-k="${k}" value="${a.gunlukDk[k]}" style="width:80px"></td><td><input type="number" min="0" max="600" class="kaM2" data-k="${k}" value="${a.dkM2[k]}" style="width:70px"></td></tr>`).join('')}</tbody></table>
       <div class="form-group"><label>Montaj payı (teslimden önce bırakılacak iş günü)</label><input id="kaPay" type="number" min="0" max="10" value="${a.montajPayiGun}"></div>
       <div class="form-group"><label>Çalışma günleri</label><div>${['Pzr', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'].map((g, i) => `<label style="margin-right:8px"><input type="checkbox" class="kaGunS" value="${i}" ${a.calismaGunleri.includes(i) ? 'checked' : ''}> ${g}</label>`).join('')}</div></div></div>`,
@@ -99,7 +110,7 @@
     document.querySelectorAll('.kaM2').forEach(e => dkM2[e.dataset.k] = Math.max(0, Math.min(600, +e.value || 0)));
     let calismaGunleri = [...document.querySelectorAll('.kaGunS:checked')].map(e => +e.value);
     if (!calismaGunleri.length) { alert('En az bir çalışma günü seçin.'); return; }
-    DM5.kilitle('kaKaydetBtn', () => db.collection('ayarlar_ic').doc('kapasite').set({ gunlukDk, dkM2, calismaGunleri, montajPayiGun: Math.max(0, Math.min(10, +DM.deger('kaPay') || 0)), guncelleyen: DM.kullanici(), guncelleme: DM.zaman() }))
+    DM5.kilitle('kaKaydetBtn', () => db.collection('ayarlar_ic').doc('kapasite').set({ gunlukDk, dkM2, disKesim: document.getElementById('kaDis').checked, calismaGunleri, montajPayiGun: Math.max(0, Math.min(10, +DM.deger('kaPay') || 0)), guncelleyen: DM.kullanici(), guncelleme: DM.zaman() }))
       .then(() => { DM.pencereKapat(true); DM5.bildir('Kapasite ayarları kaydedildi.'); }).catch(DM.hata);
   };
 

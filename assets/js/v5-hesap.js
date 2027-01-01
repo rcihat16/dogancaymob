@@ -274,6 +274,7 @@
       let plan = (is.plan && is.plan.gunler) || {};
       let blokaj = (is.plan && is.plan.blokaj) || is.blokaj || '';
       let atama = {}, oncekiGun = -1, gunDk = 0, bitis = null;
+      let enErken = is.enErken ? gunler.findIndex(g => g >= is.enErken) : 0; if (enErken < 0) enErken = gunler.length;   // parçalar gelmeden otomatik yerleşmez
       let isGunuDk = ayar.isGunuDk || 480;   // bir işin aynı gün geçebileceği toplam istasyon süresi (sıralı akış)
       H.ISTASYONLAR.forEach(([k]) => {
         if (!sure[k]) return;
@@ -282,7 +283,7 @@
         if (g && gi < 0) { if (g < gunler[0]) { atama[k] = g; return; } ufukDisi++; atama[k] = g; bitis = g; return; }
         if (gi < 0) {
           if (blokaj) return;   // bloke iş otomatik yerleşmez
-          gi = Math.max(0, oncekiGun);
+          gi = Math.max(enErken, oncekiGun);
           if (gi === oncekiGun && gunDk > 0 && gunDk + sure[k] > isGunuDk) gi++;
           while (gi < gunler.length && yuk[gunler[gi]][k] + sure[k] > (ayar.gunlukDk[k] || 0) && yuk[gunler[gi]][k] > 0) gi++;
           if (gi >= gunler.length) { ufukDisi++; atama[k] = null; bitis = 'ufuk_disi'; return; }

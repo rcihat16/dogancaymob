@@ -6,12 +6,11 @@
   'use strict';
   const H5 = typeof module !== 'undefined' && module.exports ? require('./v5-hesap.js') : kok.DMH5;
   const H = {};
+  // Kesim ve bantlama ebatlamacıda yapılır: içeride parça teslim alma, montaj (delik dahil) ve paketleme vardır.
   // hedef: okutulunca parçanın alınacağı aşama · kapasite: plandaki karşılık gelen istasyon(lar)
   H.ISTASYONLAR = [
-    { k: 'kesim', ad: 'Kesim', hedef: 'kesildi', yapildi: 'Kesildi', kapasite: ['kesim'] },
-    { k: 'bantlama', ad: 'Bantlama', hedef: 'bantlandi', yapildi: 'Bantlandı', kapasite: ['bantlama'] },
-    { k: 'delik', ad: 'Delik', hedef: 'delindi', yapildi: 'Delindi', kapasite: ['delik'] },
-    { k: 'montaj', ad: 'Montaj', hedef: 'kontrol', yapildi: 'Montaj ve kontrol tamam', kapasite: ['govde', 'kapak'] },
+    { k: 'teslim', ad: 'Parça teslim', hedef: 'bantlandi', yapildi: 'Geldi', kapasite: [] },
+    { k: 'montaj', ad: 'Montaj', hedef: 'kontrol', yapildi: 'Montajı tamam', kapasite: ['govde', 'kapak'] },
     { k: 'paket', ad: 'Paketleme', hedef: 'paket', yapildi: 'Paketlendi', kapasite: ['paket'] }
   ];
   H.istasyon = k => H.ISTASYONLAR.find(x => x.k === k) || null;
@@ -20,20 +19,17 @@
 
   const asama = (t, kod) => ((t.durumlar || {})[kod] || {}).a || 'bekliyor';
   const sira = a => Math.max(0, H5.parcaSira(a));
-  // Bant bilgisi hiç girilmemiş siparişte "bant yok" değerine güvenilmez: o zaman tüm parçalar bantlama ister.
-  const bantBilgisiVar = t => (t.parcalar || []).some(p => p.bant && p.bant !== '0');
-  const gerekli = (t, p, ist) => ist.k !== 'bantlama' || !bantBilgisiVar(t) || (!!p.bant && p.bant !== '0');
 
   // Parçanın bu istasyondan önce geçmesi gereken ama okutulmamış istasyonları
   H.atlananlar = function (t, p, k) {
     let s = sira(asama(t, p.kod)), i = H.ISTASYONLAR.findIndex(x => x.k === k);
-    return H.ISTASYONLAR.slice(0, Math.max(0, i)).filter(x => gerekli(t, p, x) && s < sira(x.hedef));
+    return H.ISTASYONLAR.slice(0, Math.max(0, i)).filter(x => s < sira(x.hedef));
   };
   // Siparişin bir istasyondaki durumu; etiket oluşturulmamışsa null
   H.istasyonDurumu = function (t, k) {
     let ist = H.istasyon(k);
     if (!t || !ist || !(t.parcalar || []).length) return null;
-    let parcalar = t.parcalar.filter(p => gerekli(t, p, ist)).map(p => {
+    let parcalar = t.parcalar.map(p => {
       let bitti = sira(asama(t, p.kod)) >= sira(ist.hedef);
       let bekledigi = bitti ? [] : H.atlananlar(t, p, k);
       return { p, no: String(p.kod).slice(String(p.kod).lastIndexOf('-') + 1), durum: bitti ? 'bitti' : bekledigi.length ? 'bekliyor' : 'hazir', bekledigi: bekledigi.map(x => x.ad) };
@@ -44,16 +40,20 @@
   };
 
   // plan: DMH5.kapasitePlani sonucu · takip(id): parca_takip belgesi · atolyede(id): sipariş atölye aşamasında mı
-  // Bugün: plan günü gelmiş ya da önceki istasyondan parçası hazır gelen işler. Bekleyen: bloke ya da günü gelmemiş işler.
+  // Teslim: ebatlamacıdan beklenen günü gelen ya da bir kısmı gelmiş işler bugündür.
+  // Montaj / paketleme: etiketli işte parçası hazır olmayan iş bugüne alınmaz; bloke ve ileri tarihli işler sıradadır.
   H.gununIsleri = function (plan, takip, k, atolyede) {
     let ist = H.istasyon(k), gun = plan.gunler[0], bugun = [], sonra = [], biten = 0;
     plan.isler.filter(x => atolyede(x.id)).forEach(x => {
       let d = H.istasyonDurumu(takip(x.id), k);
       if (d && !d.kalan) { biten++; return; }
-      let g = ist.kapasite.map(a => x.atama[a]).filter(Boolean).sort()[0] || null;
-      let is = { id: x.id, musteri: x.musteri, sonGun: x.sonGun, risk: x.risk, blokaj: x.blokaj || '', gun: g, gecikti: !!g && g < gun, durum: d };
-      let hazirGeldi = k !== 'kesim' && !!d && d.hazir > 0;
-      (!is.blokaj && ((g && g <= gun) || hazirGeldi) ? bugun : sonra).push(is);
+      let ebat = (takip(x.id) || {}).ebat || null;
+      let g = k === 'teslim' ? (ebat && ebat.beklenen) || null : ist.kapasite.map(a => x.atama[a]).filter(Boolean).sort()[0] || null;
+      let is = { id: x.id, musteri: x.musteri, sonGun: x.sonGun, risk: x.risk, blokaj: x.blokaj || '', gun: g, gecikti: !!g && g < gun, durum: d, ebat };
+      let gunuGeldi = !!g && g <= gun, bugunMu;
+      if (k === 'teslim') bugunMu = !!d && (gunuGeldi || d.biten > 0);
+      else bugunMu = !is.blokaj && (d ? d.hazir > 0 && (gunuGeldi || k === 'paket') : gunuGeldi);
+      (bugunMu ? bugun : sonra).push(is);
     });
     let teslim = (a, b) => String(a.sonGun || '9999').localeCompare(String(b.sonGun || '9999'));
     bugun.sort((a, b) => (b.gecikti - a.gecikti) || teslim(a, b));
@@ -73,6 +73,30 @@
   };
   // Tuş takımından girilen parça numarası → kod (009 ve 9 aynı parçadır)
   H.numaradanKod = (t, no) => { let n = parseInt(no, 10); let p = ((t && t.parcalar) || []).find(x => parseInt(String(x.kod).slice(String(x.kod).lastIndexOf('-') + 1), 10) === n); return p ? p.kod : null; };
+
+  // "Hepsi geldi": hakkında açık eksik / hasar bildirimi olan parçalar dışarıda kalır
+  H.topluTeslim = function (t, bildirimler) {
+    let l = H.istasyonDurumu(t, 'teslim').parcalar.filter(x => x.durum !== 'bitti').map(x => x.p);
+    let sorunlu = p => (bildirimler || []).some(b => H.bildirimParcasi(b) === p.kod);
+    return { gelen: l.filter(p => !sorunlu(p)), haric: l.filter(sorunlu) };
+  };
+  H.bildirimParcasi = b => { let m = String(b.aciklama || '').match(/ · Parça (\S+-\d{3,4}) /); return m ? m[1] : null; };
+
+  // Ebatlamacı listesi: aynı ölçü ve özellikteki parçalar tek satırda toplanır
+  H.ebatListesi = function (parcalar) {
+    let m = new Map();
+    (parcalar || []).forEach(p => {
+      let k = JSON.stringify([p.ad, p.en, p.boy, p.kalinlik, p.malzeme, p.bant, p.damar]), no = parseInt(String(p.kod).slice(String(p.kod).lastIndexOf('-') + 1), 10);
+      if (!m.has(k)) m.set(k, { ad: p.ad || '', en: p.en, boy: p.boy, kalinlik: p.kalinlik, malzeme: p.malzeme || '', bant: p.bant || '0', damar: p.damar || '', no: [] });
+      m.get(k).no.push(no);
+    });
+    return [...m.values()].map(x => {
+      let a = [], bas = x.no[0], son = bas;
+      x.no.slice(1).concat([null]).forEach(n => { if (n === son + 1) { son = n; return; } a.push(bas === son ? String(bas) : bas + '–' + son); bas = son = n; });
+      return Object.assign(x, { adet: x.no.length, nolar: a.join(', ') });
+    });
+  };
+  H.ebatMesaji = (id, bildirimler) => `Merhaba, ${id} kodlu siparişte eksik / hasarlı parçalar var:\n` + bildirimler.map(b => `- ${b.tur === 'hasar' ? 'Hasarlı' : 'Eksik'}: ${String(b.aciklama).replace(/^\[[^\]]*\] /, '')}`).join('\n') + '\nNe zaman gönderebilirsiniz?';
 
   // saha_bildirimleri.aciklama (3–600 karakter)
   H.bildirimMetni = function (b) {
