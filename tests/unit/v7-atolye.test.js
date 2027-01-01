@@ -57,6 +57,9 @@ t('Ölçü denetimi', H.olcuHatasi(sat[0]) === '' && /dolap/.test(H.olcuHatasi({
 t('Bant tikleri: kod ve geri çözme', H5.bantKodu(2, 1) === '2B1E' && H5.bantKodu(0, 0) === '0' && H5.bantKodu(0, 1) === '1E' && [0, 1, 2].every(b => [0, 1, 2].every(e => { let k = H5.bantKodu(b, e), c = H5.bantCoz(k, 900, 100); return c.boy === b && c.en === e && !!H5.BANT_ADLARI[k]; })));
 t('Eski uzun/kısa kodu ölçüye göre boy/en olur', JSON.stringify(H5.bantCoz('2U1K', 500, 720)) === '{"boy":2,"en":1}' && JSON.stringify(H5.bantCoz('1U', 720, 500)) === '{"boy":0,"en":1}' && JSON.stringify(H5.bantCoz('0', 1, 2)) === '{"boy":0,"en":0}');
 t('Aynı anlama gelen bant kodu parçayı yeni saymaz', H.etiketleriGuncelle('S1', tk, sat.map(x => Object.assign({}, x, { bant: '1B' }))).eklenen === 0);
+t('Para okuma', H.paraOku('125.000') === 125000 && H.paraOku('125000') === 125000 && H.paraOku('1.250.000,50 ₺') === 1250000.5 && H.paraOku('1250,5') === 1250.5 && H.paraOku('') === 0 && isNaN(H.paraOku('on bin')) && isNaN(H.paraOku('-5')) && isNaN(H.paraOku('12.0000')));
+const ES = (ek, a, k) => H.elleSiparisHatasi(Object.assign({ ad: 'Ali', fiyat: '100.000' }, ek), a || 0, !!k);
+t('Elle sipariş denetimi', ES() === '' && ES({ fiyat: '' }) === '' && /fiyat/.test(ES({ fiyat: '' }, 0, 1)) && /adını/.test(ES({ ad: ' ' })) && /fazla/.test(ES({}, 100001)) && /rakamla/.test(ES({ fiyat: 'x' })));
 t('Yeni dolap adı', H.yeniDolapAdi('Alt dolap', ['Alt dolap 1']) === 'Alt dolap 2');
 
 let m = H.bildirimMetni({ istasyon: 'Kesim', neden: 'Menteşe', adet: 2, parca: P(1), not: ' sol ' });

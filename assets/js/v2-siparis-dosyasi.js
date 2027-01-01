@@ -65,7 +65,7 @@
       let para = DM.yetkili('yonetici', 'ortak');
       g.innerHTML = `<table class="dm-tablo">
         <tr><th>Müşteri</th><td>${esc(s.musteri)} · ${esc(s.telefon || '')}</td></tr>
-        <tr><th>Ürün</th><td>${esc(TUR_ADLARI[s.mobilyaTuru] || '')} · ${esc(s.kapak || '')} · ${esc(s.m2 || '?')} m²</td></tr>
+        <tr><th>Ürün</th><td>${[TUR_ADLARI[s.mobilyaTuru], s.kapak, s.m2 && s.m2 + ' m²'].filter(Boolean).map(esc).join(' · ')}</td></tr>
         <tr><th>Detay</th><td>${esc(s.detaylar || '')}</td></tr>
         <tr><th>Aşama</th><td>${b.sira}/13 · ${esc(b.ad)}</td></tr>
         <tr><th>Teslim</th><td>${DM.tarihYaz(s.tahminiTeslimat)}</td></tr>

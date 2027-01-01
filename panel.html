@@ -5117,6 +5117,7 @@
     // Kayıtlı teklifin parça listesini, formu geçici olarak doldurup mevcut hesapla çıkarır ve formu eski hâline getirir.
     function kayittanParcaListesi(d) {
         let st = d.inputState || {};
+        if (st.elle) return [];   // V7 elle sipariş: parça listesi yalnız elle yazılan ölçü listesidir
         let alanlar = Object.keys(st).filter(k => document.getElementById(k) && typeof st[k] !== 'object');
         let turEl = document.getElementById('mobilyaTuru');
         let eski = { __tur: turEl.value };
@@ -11647,6 +11648,7 @@
 <script src="assets/js/v6-hizli-teklif.js"></script>
 <script src="assets/js/v7-atolye-hesap.js"></script>
 <script src="assets/js/v7-ebat.js"></script>
+<script src="assets/js/v7-siparis.js"></script>
 <script src="assets/js/v7-atolye-tablet.js"></script>
 </body>
 </html>
