@@ -70,6 +70,8 @@
   DM.bomParcalari = function (id) {
     let b = bomlar[id]; if (!b || !(b.parcalar || []).length) return null;
     return b.parcalar.filter(p => p.en > 0 && p.boy > 0 && p.adet > 0)
+      // elle / sihirbazla yazılan listede damar boyunadır; kesim planında damar plakanın uzun kenarına (w) gelir
+      .map(p => { if (!p.damar || !(p.damar === 'boy' || b.kaynak === 'elle') || +p.boy <= +p.en) return p; let k = DMH5.bantCoz(p.bant, p.en, p.boy); return Object.assign({}, p, { en: p.boy, boy: p.en, bant: DMH5.bantKodu(k.en, k.boy) }); })
       .map(p => ({ name: `${p.bilesen} – ${p.ad}`, w: +p.en, h: +p.boy, qty: +p.adet, rotate: !p.damar, bant: p.bant || '0', malzeme: [p.malzeme, p.kalinlik ? p.kalinlik + ' mm' : ''].filter(Boolean).join(' ') }));
   };
   DM.bomKayit = id => bomlar[id] || null;
