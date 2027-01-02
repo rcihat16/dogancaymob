@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dolap Sihirbazı – Doğançay Mobilya</title>
+<meta name="description" content="Dolap çizimi, kesim listesi ve maliyet hesabı.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/marka/favicon.svg" type="image/svg+xml">
+<style>
+/* Yavaş bilgisayar için: dış yazı tipi, gölge, animasyon ve 3B kütüphane yok */
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 "Segoe UI",Arial,sans-serif;color:#202326;background:#f1efea}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:#fff;border:1px solid #c6c1b5;border-radius:6px;min-height:36px;padding:0 12px}button:hover{border-color:#202326}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #b98a3c;outline-offset:1px}
+input,select{height:36px;border:1px solid #c6c1b5;border-radius:6px;background:#fff;padding:0 8px;width:100%}input[type=checkbox],input[type=radio]{width:18px;height:18px;flex:none;margin:0}
+.koyu{background:#202326;color:#fff;border-color:#202326}.ust{background:#202326;color:#fff;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px}.ust b{font-size:17px}
+.ust select{width:auto;max-width:230px;color:#202326}.ust button{color:#202326}.ust .bos{flex:1}
+.sek{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid #d5d0c5;overflow-x:auto}.sek button{border-radius:8px 8px 0 0;border-bottom:0;background:#e4e0d6;white-space:nowrap;min-height:40px}.sek button[aria-selected=true]{background:#fff;font-weight:600}
+main{padding:12px 14px}.ciz{display:grid;grid-template-columns:150px minmax(0,1fr) 320px;gap:12px;align-items:start}
+.kart{background:#fff;border:1px solid #d5d0c5;border-radius:8px;padding:12px;margin-bottom:12px}h2{font-size:16px;margin:0 0 8px}h2 small,.not{font-weight:400;font-size:13px;color:#5d5a52}
+.tipler{display:grid;gap:6px}.tipler button{display:flex;align-items:center;gap:8px;text-align:left;padding:4px 8px;font-size:13.5px;line-height:1.2;min-height:42px}.tipler svg{width:28px;height:30px;flex:none}
+.arac{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.arac label,.tik{display:flex;align-items:center;gap:6px}.arac input[type=text]{width:90px}
+svg text{font-family:"Segoe UI",Arial,sans-serif;fill:#202326}#duvar{display:block;width:100%;height:calc(100vh - 260px);min-height:300px;max-height:620px;background:#fbfaf7;border:1px solid #e2ded4;touch-action:pan-y}#duvar .dolap{cursor:move}#duvar .tut{cursor:ew-resize;touch-action:none}
+#tuval{display:block;width:100%;height:calc(100vh - 300px);min-height:300px;max-height:620px;border:1px solid #e2ded4;cursor:grab;touch-action:none}.arac .bos{flex:1}button[aria-pressed=true]{background:#202326;color:#fff;border-color:#202326}
+#tek svg{display:block;width:100%;height:230px}#tek .goz{cursor:pointer}
+.alan{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.alan label{font-size:13px;display:block}.alan .tam{grid-column:1/-1}.alan .iki{grid-column:span 2}.goz-kutu{border:1px solid #b98a3c;border-radius:6px;padding:8px;margin-top:10px}
+.uy{padding:8px 10px;border-radius:6px;margin:6px 0;font-size:13.5px;background:#fff4d6;border:1px solid #e5c86f}.uy.hata{background:#fde7e4;border-color:#dc9388}
+.kaydir{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e2ded4;padding:6px 8px;text-align:left;font-size:14px}th{background:#f1efea}.s{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td input{width:110px;text-align:right}
+.iki-s{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}.toplam{font-size:26px;font-weight:600}.plaka{display:inline-block;margin:0 12px 12px 0;vertical-align:top;font-size:13px}.plaka svg{display:block;width:420px;max-width:100%;border:1px solid #202326;background:#eee}
+#cikti{display:none}
+@media(max-width:1000px){.ciz,.iki-s{grid-template-columns:minmax(0,1fr)}.tipler{grid-template-columns:repeat(auto-fill,minmax(135px,1fr))}#duvar{height:340px}}
+@media print{body{background:#fff;font-size:12px}.ust,.sek,main{display:none}#cikti{display:block}#cikti h1{font-size:18px;margin:0 0 4px}th,td{font-size:12px;padding:4px 6px;border:1px solid #999}tr,.plaka{page-break-inside:avoid;break-inside:avoid}h2{page-break-after:avoid;break-after:avoid}#cikti .plaka{width:47%;margin:0 2% 10px 0}@page{size:A4;margin:12mm}}
+</style>
+</head>
+<body>
+<header class="ust"><b>Dolap Sihirbazı</b>
+  <label>İş: <select id="isSec" aria-label="Kayıtlı iş"></select></label><button id="isYeni">+ Yeni iş</button><button id="isSil">İşi sil</button><span class="bos"></span><button id="geriAl">↶ Geri al</button></header>
+<nav class="sek" role="tablist"><button role="tab" data-sek="ciz">1. Çizim</button><button role="tab" data-sek="liste">2. Kesim listesi</button><button role="tab" data-sek="para">3. Maliyet</button><button role="tab" data-sek="ayar">Hesap ayarları</button></nav>
+<main id="ana"></main>
+<div id="cikti"></div>
+<noscript>Bu sayfa için JavaScript açık olmalı.</noscript>
+<script src="assets/js/kesim-hesap.js"></script>
+<script src="assets/js/v9-dolap-hesap.js"></script>
+<script src="assets/js/v9-dolap-3b.js"></script>
+<script src="assets/js/v9-dolap-ekran.js"></script>
+</body>
+</html>

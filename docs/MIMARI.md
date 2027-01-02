@@ -167,3 +167,9 @@ Açılış: menü, `panel.html#atolye` ya da uygulama kısayolu. Yeni koleksiyon
 | v8-kasa.js | Günün giren ve çıkan parası (ödeme yöntemine göre), kasada olması gereken nakit, gün sonu sayımı, hızlı gider | okur: ortak_teklifler (ödemeler), giderler; yazar: giderler, ayarlar_gizli/kasa (`acilis`, `acilisTarihi`, `sayimlar`) | yönetici, ortak |
 
 Ayrı kasa defteri yoktur; hareketler sipariş ödemelerinden ve giderlerden okunur. Ertesi günün devri, son sayımda sayılan tutardır. Ödeme, gider ve tedarikçi ödemesinde yöntem zorunludur; tutarlar `DMH7.paraOku` ile okunur (12.500 = on iki bin beş yüz). Güvenlik kuralı değişikliği yoktur. Açılış provası testi: `tests/e2e/v8-acilis.test.js`.
+
+## V9 – Dolap Sihirbazı (dolap.html)
+- Ayrı, hafif sayfa: Firebase, dış yazı tipi ve kütüphane yüklemez. İşler, birim fiyatlar ve ayarlar yalnız tarayıcıda (`localStorage`: `dolap_isler`, `dolap_fiyat`, `dolap_ayar`, `dolap_3b`).
+- `v9-dolap-hesap.js` saf hesap (parça, donanım, plaka, maliyet), `v9-dolap-ekran.js` ekran, `v9-dolap-3b.js` kütüphanesiz WebGL görünüm (isteğe bağlı), `kesim-hesap.js` panelle ortak giyotin planı.
+- `v9-dolap.js` paneldeki "Dolap Sihirbazı" ekranı: aynı tarayıcıdaki işi `bom/{siparisId}` listesine ekler, alış fiyatlarını sihirbaza kopyalar. Kural ya da koleksiyon değişikliği yok.
+- Testler: `node tests/unit/v9-dolap.test.js`, `tests/e2e/v9-dolap.test.js`.

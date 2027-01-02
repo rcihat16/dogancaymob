@@ -1,8 +1,8 @@
 // Doğançay Mobilya – service worker
 // Sayfalar: önce ağ (güncel sürüm), ağ yoksa önbellek. Kütüphaneler ve görseller: önbellek.
 // Firestore / Auth istekleri ASLA önbelleğe alınmaz; veriler her zaman sunucudan gelir.
-const SURUM = 'dm-v24';
-const TEMEL = ['./', './index.html', './panel.html', './site-ayarlar.js', './manifest.webmanifest',
+const SURUM = 'dm-v25';
+const TEMEL = ['./', './index.html', './panel.html', './dolap.html', './assets/js/kesim-hesap.js', './assets/js/v9-dolap-hesap.js', './assets/js/v9-dolap-3b.js', './assets/js/v9-dolap-ekran.js', './site-ayarlar.js', './manifest.webmanifest',
   './assets/js/v2-guvenlik.js', './assets/marka/logo-yatay.svg', './assets/marka/logo-yatay-beyaz.svg', './assets/marka/favicon.svg', './assets/icon-192.png'];
 const CDN = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

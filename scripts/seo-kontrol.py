@@ -6,7 +6,7 @@ kırık iç bağlantı / görsel, sitemap ↔ dosya uyumu, robots.txt kapsamı, 
 import glob, html.parser, json, os, re, sys
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://rcihat16.github.io/dogancaymob/'
-GIZLI = {'panel.html', 'teklif-sunum.html', 'secim.html'}          # arama motoruna kapalı sayfalar
+GIZLI = {'panel.html', 'teklif-sunum.html', 'secim.html', 'dolap.html'}          # arama motoruna kapalı sayfalar
 KISISEL = re.compile(r'(\b0?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}\b|[\w.+-]+@[\w-]+\.(?:com|net|org|tr)\b)')
 
 class Ayristir(html.parser.HTMLParser):
