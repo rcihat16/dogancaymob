@@ -1886,13 +1886,25 @@
             .m-menu-ust small { color: var(--text-muted); font-size: 12px; }
             .m-menu-ust button { border: 0; background: var(--bg-dark); width: 36px; height: 36px; border-radius: 50%; font-size: 15px; cursor: pointer; }
             .m-menu-izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-            .m-menu-oge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 14px 6px; min-height: 92px; border-radius: 16px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-main); cursor: pointer; line-height: 1.2; }
+            .m-menu-oge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 10px 6px; min-height: 80px; border-radius: 16px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-main); cursor: pointer; line-height: 1.2; }
             .m-menu-oge svg { width: 24px; height: 24px; fill: var(--primary); }
             .m-menu-oge.active { background: var(--koyu); color: #fff; border-color: var(--koyu); }
             .m-menu-oge.active svg { fill: #e0b98d; }
-            .m-menu-genis { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--border); background: #fff; font: inherit; font-weight: 600; font-size: 14px; color: var(--text-main); text-decoration: none; margin-top: 8px; cursor: pointer; }
-            #mYukleBtn { background: var(--koyu); color: #fff; border-color: var(--koyu); }
-            .m-menu-genis.cikis { color: #b91c1c; }
+            .m-menu-gruplar { background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+            .m-menu-grup + .m-menu-grup { border-top: 1px solid var(--border); }
+            .m-menu-grup-bas { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 14px; border: 0; background: transparent; font: inherit; color: var(--text-main); text-align: left; cursor: pointer; }
+            .m-menu-grup-bas span { flex: 1; min-width: 0; }
+            .m-menu-grup-bas b { display: block; font-size: 14.5px; font-weight: 600; }
+            .m-menu-grup-bas svg { width: 20px; height: 20px; flex: none; fill: var(--text-muted); transition: transform .2s; }
+            .m-menu-grup.acik .m-menu-grup-bas svg { transform: rotate(180deg); }
+            .m-menu-liste { display: none; padding: 0 8px 8px; }
+            .m-menu-grup.acik .m-menu-liste { display: block; }
+            .m-menu-satir { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; font: inherit; font-size: 14px; color: var(--text-main); text-align: left; cursor: pointer; }
+            .m-menu-satir svg { width: 20px; height: 20px; flex: none; fill: var(--primary); }
+            .m-menu-satir.active { background: #efe4d6; font-weight: 600; }
+            .m-menu-alt { display: flex; justify-content: space-around; gap: 4px; margin-top: 8px; }
+            .m-menu-alt button, .m-menu-alt a { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-muted); text-decoration: none; cursor: pointer; }
+            .m-menu-alt .cikis { color: #b91c1c; }
 
             .yukle-bandi { position: fixed; left: 10px; right: 10px; bottom: calc(76px + var(--guvenli-alt)); z-index: 150; background: var(--koyu); color: #fff; border-radius: 18px; padding: 10px 10px 10px 12px; align-items: center; gap: 10px; box-shadow: 0 14px 40px -12px rgba(0,0,0,.5); }
             .yukle-bandi img { width: 38px; height: 38px; border-radius: 10px; }
@@ -2660,9 +2672,12 @@
             <div class="m-menu-tutamak"></div>
             <div class="m-menu-ust"><div><b>Menü</b><small id="mMenuKisi"></small></div><button onclick="mobilMenuKapat()" aria-label="Kapat">✕</button></div>
             <div class="m-menu-izgara" id="mMenuIzgara"></div>
-            <button class="m-menu-genis" id="mYukleBtn" style="display:none;" onclick="uygulamayiYukle()">📲 Uygulamayı telefona yükle</button>
-            <a class="m-menu-genis" href="index.html" target="_blank" rel="noopener">🌐 Web sitesini aç</a>
-            <button class="m-menu-genis cikis" onclick="cikisYap()">Çıkış yap</button>
+            <div class="m-menu-gruplar" id="mMenuGruplar"></div>
+            <div class="m-menu-alt">
+                <button id="mYukleBtn" style="display:none;" onclick="uygulamayiYukle()">Uygulamayı yükle</button>
+                <a href="index.html" target="_blank" rel="noopener">Web sitesi</a>
+                <button class="cikis" onclick="cikisYap()">Çıkış yap</button>
+            </div>
         </div>
     </div>
     <div id="yukleBandi" class="yukle-bandi" style="display:none;">
@@ -11578,23 +11593,60 @@
         gorunen.forEach(b => { if (!secilen.has(b)) b.classList.add('m-fazla'); });
         yuklemeDurumGuncelle();
     }
+    // "Menü" sayfası: günlük iş önde, geri kalan ekranlar kapalı gruplarda.
+    // Hiçbir gruba yazılmamış (yeni) ekran "Diğer" grubunda görünür, kaybolmaz.
+    const MENU_ONDE = {
+        genel: ['kesifView', 'elleSiparisView', 'hizliTeklifView', 'ebatView', 'takipView', 'montajView'],
+        atolye: ['atolyeView', 'ebatView', 'montajView', 'takipView', 'ajandaView', 'stokView']
+    };
+    const MENU_GRUPLARI = [
+        ['Müşteri ve satış', ['musterilerView', 'randevuView', 'kesifView', 'satisView', 'donusView', 'teklifTakipView', 'isOrtaklariView', 'projelerView', 'memnuniyetView', 'reviewsView']],
+        ['Teklif ve sipariş', ['teklifView', 'hizliTeklifView', 'elleSiparisView', 'takipView', 'fiyatOnayView', 'alternatifView', 'secimView', 'arsivView']],
+        ['Atölye ve üretim', ['uretimView', 'atolyeView', 'ebatView', 'planView', 'kapasiteView', 'uretimKontrolView', 'bomView', 'parcaView', 'kesimView', 'modulKutuphanesiView', 'sureView', 'hataView']],
+        ['Montaj ve servis', ['montajView', 'sahaView', 'servisView']],
+        ['Stok ve satın alma', ['stokView', 'tedarikView', 'fiyatView']],
+        ['Para ve raporlar', ['ajandaView', 'muhasebeView', 'nakitView', 'karlilikView', 'muhasebeAktarView', 'kontrolView', 'genelView', 'haftalikView']],
+        ['Ayarlar', ['ayarlarView', 'kullanicilarView']]
+    ];
     function mobilMenuAc() {
         let sayfa = document.getElementById('mMenuSayfa');
         let izgara = document.getElementById('mMenuIzgara');
-        izgara.innerHTML = '';
+        let gruplar = document.getElementById('mMenuGruplar');
+        izgara.innerHTML = ''; gruplar.innerHTML = '';
+        let ekranlar = new Map();   // role açık ekranlar, yan menüden okunur
         document.querySelectorAll('.sidebar .nav-item').forEach(n => {
             if (n.style.display === 'none') return;
             let m = (n.getAttribute('onclick') || '').match(/switchTab\('([a-zA-Z]+)'/);
-            if (!m) return;
-            let b = document.createElement('button');
-            b.className = 'm-menu-oge' + (n.classList.contains('active') ? ' active' : '');
-            let svg = n.querySelector('svg');
+            if (m) ekranlar.set(m[1], n);
+        });
+        let dugme = (id, sinif) => {
+            let n = ekranlar.get(id), svg = n.querySelector('svg'), b = document.createElement('button');
+            b.className = sinif + (n.classList.contains('active') ? ' active' : '');
             b.innerHTML = (svg ? svg.outerHTML : '') + '<span>' + esc(n.textContent.trim()) + '</span>';
-            b.onclick = () => switchTab(m[1], null);
-            izgara.appendChild(b);
+            b.onclick = () => switchTab(id, null);
+            return b;
+        };
+        let onde = (MENU_ONDE[aktifRol] || MENU_ONDE.genel).filter(id => ekranlar.has(id));
+        onde.forEach(id => izgara.appendChild(dugme(id, 'm-menu-oge')));
+        let yerlesen = new Set([...onde, ...MENU_GRUPLARI.flatMap(g => g[1])]);
+        [...MENU_GRUPLARI, ['Diğer', [...ekranlar.keys()].filter(id => !yerlesen.has(id))]].forEach(([ad, idler]) => {
+            idler = idler.filter(id => ekranlar.has(id) && !onde.includes(id));
+            if (!idler.length) return;
+            let g = document.createElement('div'), bas = document.createElement('button'), liste = document.createElement('div');
+            g.className = 'm-menu-grup'; bas.className = 'm-menu-grup-bas'; liste.className = 'm-menu-liste';
+            bas.setAttribute('aria-expanded', 'false');
+            bas.innerHTML = '<span><b>' + esc(ad) + '</b></span><svg viewBox="0 0 24 24"><path d="M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg>';
+            bas.onclick = () => {
+                let ac = !g.classList.contains('acik');
+                gruplar.querySelectorAll('.m-menu-grup').forEach(x => { x.classList.remove('acik'); x.firstChild.setAttribute('aria-expanded', 'false'); });
+                if (ac) { g.classList.add('acik'); bas.setAttribute('aria-expanded', 'true'); g.scrollIntoView({ block: 'nearest' }); }
+            };
+            idler.forEach(id => liste.appendChild(dugme(id, 'm-menu-satir')));
+            g.append(bas, liste); gruplar.appendChild(g);
         });
         document.getElementById('mMenuKisi').innerText = (document.getElementById('profileName').innerText || '') + ' · ' + (document.getElementById('profileRole').innerText || '');
         yuklemeDurumGuncelle();
+        sayfa.querySelector('.m-menu-panel').scrollTop = 0;
         sayfa.classList.add('acik');
     }
     function mobilMenuKapat() { let s = document.getElementById('mMenuSayfa'); if (s) s.classList.remove('acik'); }
