@@ -14,7 +14,7 @@ const run=require('./tarayici'); const seed=require('./ornek-veri'); const {yaz}
   await p.evaluate(()=>DM.alimKaydet(null,true)); await p.waitForTimeout(1500);
   console.log('stok miktar:', await p.evaluate(()=>stokVerisi.find(s=>s.id==='ST1').miktar));
   console.log('özet:', (await p.textContent('#tdOzet')).replace(/\s+/g,' '));
-  await p.evaluate(t=>DM.odemeAc(t), tid); await p.fill('#toTutar','1000'); await p.evaluate(t=>DM.odemeKaydet(t), tid); await p.waitForTimeout(1200);
+  await p.evaluate(t=>DM.odemeAc(t), tid); await p.fill('#toTutar','1.000'); await p.selectOption('#toYontem','Nakit'); await p.evaluate(t=>DM.odemeKaydet(t), tid); await p.waitForTimeout(1200);
   console.log('özet2:', (await p.textContent('#tdOzet')).replace(/\s+/g,' '));
   console.log('gider sayısı:', await p.evaluate(()=>db.collection('giderler').get().then(s=>s.size+' '+s.docs[0].data().tur+' '+s.docs[0].data().tutar)));
   await p.evaluate(t=>DM.tedarikciAc(t), tid); await p.waitForTimeout(200);
