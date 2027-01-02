@@ -78,9 +78,16 @@
   };
 
   // ------------------------------------------------------------------ Yedek indirme (yönetici)
-  const YEDEK_KOLEKSIYONLARI = ['ortak_teklifler', 'musteriler', 'adaylar', 'giderler', 'teklif_maliyet', 'gercek_maliyet', 'stok', 'stok_hareket',
-    'tedarikciler', 'satin_alma', 'tedarikci_odemeleri', 'montajlar', 'kalite', 'servis_kayitlari', 'proje_dosyalari', 'tasarim_onaylari',
-    'reviews', 'kullanicilar', 'ayarlar', 'ayarlar_gizli', 'ayarlar_ic'];
+  // docs/firestore.rules içindeki her koleksiyon burada da olmalı; yalnız geçici kilit sure_kilit yedeklenmez (tests/e2e/v8-acilis.test.js denetler).
+  const YEDEK_KOLEKSIYONLARI = ['ortak_teklifler', 'musteriler', 'adaylar', 'giderler', 'teklif_maliyet', 'gercek_maliyet', 'stok', 'stok_hareket', 'tedarikciler',
+    'satin_alma', 'tedarikci_odemeleri', 'montajlar', 'kalite', 'servis_kayitlari', 'proje_dosyalari', 'tasarim_onaylari', 'reviews',
+    'kullanicilar', 'ayarlar', 'ayarlar_gizli', 'ayarlar_ic', 'talepler', 'teklif_takip', 'memnuniyet', 'is_ortaklari', 'randevular',
+    'projeler', 'projeler_ic', 'modul_kayitlari', 'is_sureleri', 'uretim_hatalari', 'hata_maliyet', 'parca_takip',
+    'olcu_surumleri', 'olcu_onaylari', 'kesifler', 'parca_sablonlari', 'bom', 'ek_isler', 'ek_is_maliyet', 'ek_is_onaylari', 'uretim_kontrol',
+    'fiyat_gecmisi', 'denetim_kaydi', 'fiyat_kurali_gecmis', 'fiyat_onaylari', 'fiyat_onay_maliyet', 'fiyat_onay_gecmisi',
+    'teklif_alternatifleri', 'alternatif_maliyet', 'teklif_surumleri', 'teklif_sunumlari', 'sunum_secimleri', 'malzeme_katalogu',
+    'malzeme_secimleri', 'secim_gecmisi', 'secim_sayfalari', 'saha_is_emirleri', 'saha_bildirimleri', 'parca_hareketleri', 'kapasite_plan',
+    'nakit_plan'];
   function duzle(v) {
     if (v && typeof v.toDate === 'function') return { __zaman: v.toDate().toISOString() };
     if (Array.isArray(v)) return v.map(duzle);
@@ -91,14 +98,14 @@
     if (aktifRol !== 'yonetici') { alert('Yedeği yalnız yönetici indirebilir.'); return; }
     let durum = document.getElementById('yedekDurum');
     let yedek = { olusturma: new Date().toISOString(), kaynak: 'Doğançay Mobilya paneli', koleksiyonlar: {} };
-    let toplam = 0;
+    let toplam = 0, okunamayan = [];
     for (let k of YEDEK_KOLEKSIYONLARI) {
       if (durum) durum.innerText = k + ' okunuyor…';
       try {
         let snap = await db.collection(k).get();
         yedek.koleksiyonlar[k] = {};
         snap.forEach(d => { yedek.koleksiyonlar[k][d.id] = duzle(d.data()); toplam++; });
-      } catch (e) { yedek.koleksiyonlar[k] = { __hata: e.message }; }
+      } catch (e) { yedek.koleksiyonlar[k] = { __hata: e.message }; okunamayan.push(k); }
     }
     let blob = new Blob([JSON.stringify(yedek, null, 1)], { type: 'application/json' });
     let a = document.createElement('a');
@@ -106,7 +113,7 @@
     a.download = 'dogancay-yedek-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    if (durum) durum.innerText = toplam + ' kayıt indirildi. Dosyayı güvenli bir yerde saklayın; müşteri bilgileri içerir.';
+    if (durum) durum.innerText = toplam + ' kayıt indirildi. Dosyayı güvenli bir yerde saklayın; müşteri bilgileri içerir.' + (okunamayan.length ? ' DİKKAT, okunamayan bölümler: ' + okunamayan.join(', ') : '');
     yaz('yedek', db.collection('ayarlar_ic').doc('yedek'), { toplam });
   };
 })();

@@ -1979,6 +1979,8 @@
             background: url('assets/marka/logo-yatay.svg') center/contain no-repeat !important; mix-blend-mode: normal !important; }
         #loginScreen .login-logo { width: 240px; height: 64px; margin: 6px auto 10px; }
         .watermark-bg { background-image: url('assets/marka/sembol-siyah.svg') !important; }
+        /* Filigran telefonda ekrandan taşıyor, alana dokununca sayfayı yana kaydırıyordu */
+        .main-content > .watermark-bg { max-width: 100%; }
         .brand-logo { width: 190px !important; height: 52px !important; border-radius: 0 !important; background: url('assets/marka/logo-yatay-beyaz.svg') center/contain no-repeat !important; box-shadow: none !important; }
         .m-logo { width: 118px; height: 30px; border-radius: 0; background: url('assets/marka/logo-yatay-beyaz.svg') left center/contain no-repeat !important; }
     </style>
@@ -2646,7 +2648,7 @@
             <div style="display: flex; gap: 10px;">
                 <div class="form-group" style="margin: 0; flex: 1;">
                     <label style="font-size: 11px; margin-bottom: 4px;">Tutar (₺)</label>
-                    <input type="number" id="payModalAmountInput" placeholder="Örn: 5000" style="padding: 6px 10px; font-size: 12px;">
+                    <input type="text" inputmode="decimal" autocomplete="off" id="payModalAmountInput" placeholder="Örn: 5.000" style="padding: 6px 10px; font-size: 12px;">
                 </div>
                 <div class="form-group" style="margin: 0; flex: 1;">
                     <label style="font-size: 11px; margin-bottom: 4px;">Tarih</label>
@@ -2658,7 +2660,7 @@
                 <input type="text" id="payModalDescInput" placeholder="Örn: Ara Ödeme (Havale), Nakit vb." style="padding: 6px 10px; font-size: 12px;">
             </div>
             <div class="form-group" style="margin: 0;">
-                <select id="payModalYontem" style="padding: 6px 10px; font-size: 12px;"><option value="">— Ödeme yöntemi (isteğe bağlı) —</option><option>Nakit</option><option>Havale / EFT</option><option>Kredi kartı</option><option>Çek / senet</option><option>Diğer</option></select>
+                <select id="payModalYontem" style="padding: 6px 10px; font-size: 12px;"><option value="">Ödeme yöntemini seçin</option><option>Nakit</option><option>Havale / EFT</option><option>Kredi kartı</option><option>Çek / senet</option><option>Diğer</option></select>
             </div>
             <button class="btn btn-primary btn-block" style="margin-top: 5px; font-size: 12px; padding: 8px;" onclick="saveNewPayment()">Ödemeyi Kaydet</button>
         </div>
@@ -3531,7 +3533,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Gider Tutarı (₺)</label>
-                                <input type="number" id="expAmount" placeholder="Örn: 3500">
+                                <input type="text" inputmode="decimal" autocomplete="off" id="expAmount" placeholder="Örn: 3.500">
                             </div>
                             <div class="form-group">
                                 <label>Açıklama (Hangi Müşteri/Malzeme?)</label>
@@ -3539,7 +3541,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Ödeme yöntemi</label>
-                                <select id="expYontem"><option value="">— Ödeme yöntemi (isteğe bağlı) —</option><option>Nakit</option><option>Havale / EFT</option><option>Kredi kartı</option><option>Çek / senet</option><option>Diğer</option></select>
+                                <select id="expYontem"><option value="">Ödeme yöntemini seçin</option><option>Nakit</option><option>Havale / EFT</option><option>Kredi kartı</option><option>Çek / senet</option><option>Diğer</option></select>
                             </div>
                             
                             <button class="btn btn-danger btn-block" onclick="giderKaydet()">
@@ -7673,10 +7675,11 @@
     // 💸 YENİ GİDER KAYDETME
     function giderKaydet() {
         let tur = document.getElementById('expType').value;
-        let tutar = parseFloat(document.getElementById('expAmount').value) || 0;
+        let tutar = DMH7.paraOku(document.getElementById('expAmount').value);   // 3.500 → 3500
         let desc = document.getElementById('expDesc').value.trim();
         
-        if(tutar <= 0) { alert("Lütfen geçerli bir tutar girin!"); return; }
+        if(!(tutar > 0)) { alert("Tutarı rakamla yazın. Örnek: 3.500"); return; }
+        if(!document.getElementById('expYontem').value) { alert("Ödeme yöntemini seçin. Günlük kasa buna göre hesaplanır."); return; }
 
         let siparisSec = document.getElementById('expSiparis');
         db.collection("giderler").add({
@@ -7713,7 +7716,7 @@
     }
     function muhasebeCiz() {
         if (!muhasebeTeklifSnap || !muhasebeGiderSnap) return;
-        try { genelDurumCiz(); finansRaporCiz(); } catch (e) { console.error(e); }
+        try { genelDurumCiz(); finansRaporCiz(); if (window.DM && DM.kasaYenile) DM.kasaYenile(); } catch (e) { console.error(e); }
         let simdi = new Date();
         let buAyMi = d => d && d.getMonth() === simdi.getMonth() && d.getFullYear() === simdi.getFullYear();
         let tahsilat = 0, buAyTahsilat = 0, sozlesme = 0, alacak = 0, dogrulanmamisKaparo = 0, onayliAdet = 0;
@@ -9530,7 +9533,7 @@
     let activePaymentDocId = null;
     let activePaymentDocData = null;
 
-    function openPaymentModal(docId) {
+    function openPaymentModal(docId, gun) {
         activePaymentDocId = docId;
         
         db.collection("ortak_teklifler").doc(docId).get().then((doc) => {
@@ -9592,7 +9595,7 @@
                 let year = today.getFullYear();
                 let month = String(today.getMonth() + 1).padStart(2, '0');
                 let day = String(today.getDate()).padStart(2, '0');
-                document.getElementById('payModalDateInput').value = `${year}-${month}-${day}`;
+                document.getElementById('payModalDateInput').value = gun || `${year}-${month}-${day}`;   // gun: günlük kasada seçili gün
                 
                 document.getElementById('paymentModalOverlay').style.display = 'flex';
             } else {
@@ -9616,12 +9619,16 @@
     }
 
     function saveNewPayment() {
-        let amount = parseFloat(document.getElementById('payModalAmountInput').value) || 0;
+        let amount = DMH7.paraOku(document.getElementById('payModalAmountInput').value);   // 12.500 → 12500
         let desc = document.getElementById('payModalDescInput').value.trim() || "Ara Ödeme";
         let dateVal = document.getElementById('payModalDateInput').value;
         
-        if (amount <= 0) {
-            alert("Lütfen geçerli bir ödeme tutarı girin!");
+        if (!(amount > 0)) {
+            alert("Tutarı rakamla yazın. Örnek: 12.500");
+            return;
+        }
+        if (!document.getElementById('payModalYontem').value) {
+            alert("Ödeme yöntemini seçin. Günlük kasa buna göre hesaplanır.");
             return;
         }
         
@@ -11605,7 +11612,7 @@
         ['Atölye ve üretim', ['uretimView', 'atolyeView', 'ebatView', 'planView', 'kapasiteView', 'uretimKontrolView', 'bomView', 'parcaView', 'kesimView', 'modulKutuphanesiView', 'sureView', 'hataView']],
         ['Montaj ve servis', ['montajView', 'sahaView', 'servisView']],
         ['Stok ve satın alma', ['stokView', 'tedarikView', 'fiyatView']],
-        ['Para ve raporlar', ['ajandaView', 'muhasebeView', 'nakitView', 'karlilikView', 'muhasebeAktarView', 'kontrolView', 'genelView', 'haftalikView']],
+        ['Para ve raporlar', ['kasaView', 'ajandaView', 'muhasebeView', 'nakitView', 'karlilikView', 'muhasebeAktarView', 'kontrolView', 'genelView', 'haftalikView']],
         ['Ayarlar', ['ayarlarView', 'kullanicilarView']]
     ];
     function mobilMenuAc() {
@@ -11702,5 +11709,6 @@
 <script src="assets/js/v7-ebat.js"></script>
 <script src="assets/js/v7-siparis.js"></script>
 <script src="assets/js/v7-atolye-tablet.js"></script>
+<script src="assets/js/v8-kasa.js"></script>
 </body>
 </html>

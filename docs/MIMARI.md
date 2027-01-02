@@ -159,3 +159,11 @@ Yeni koleksiyon ve güvenlik kuralı değişikliği yoktur. Testler: `node tests
 `ayarlar_ic/kapasite.disKesim` (varsayılan açık): kesim, bantlama ve delik iç kapasiteye katılmaz; montaj, parçaların beklendiği günden önceye planlanmaz.
 
 Açılış: menü, `panel.html#atolye` ya da uygulama kısayolu. Yeni koleksiyon ve güvenlik kuralı değişikliği yoktur. `DM.qrKameraAc` ortak kameradır; BarcodeDetector olmayan tarayıcıda (iPad) `vendor/jsqr.js` yüklenir. Testler: `node tests/unit/v7-atolye.test.js`, `tests/e2e/v7.test.js`.
+
+## V8 – Günlük Kasa
+
+| Dosya | Ekran / işlev | Koleksiyon | Roller |
+|---|---|---|---|
+| v8-kasa.js | Günün giren ve çıkan parası (ödeme yöntemine göre), kasada olması gereken nakit, gün sonu sayımı, hızlı gider | okur: ortak_teklifler (ödemeler), giderler; yazar: giderler, ayarlar_gizli/kasa (`acilis`, `acilisTarihi`, `sayimlar`) | yönetici, ortak |
+
+Ayrı kasa defteri yoktur; hareketler sipariş ödemelerinden ve giderlerden okunur. Ertesi günün devri, son sayımda sayılan tutardır. Ödeme, gider ve tedarikçi ödemesinde yöntem zorunludur; tutarlar `DMH7.paraOku` ile okunur (12.500 = on iki bin beş yüz). Güvenlik kuralı değişikliği yoktur. Açılış provası testi: `tests/e2e/v8-acilis.test.js`.

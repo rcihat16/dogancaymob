@@ -51,6 +51,7 @@
   function kaydet() {
     if (!ofis()) { alert('Sipariş kaydetme yetkiniz yok.'); return; }
     let hata = H.elleSiparisHatasi(f, alinan(), durumOnayli(f.durum));
+    if (!hata && !f.odemeVar && alinan() > 0 && !f.yontem) hata = 'Kaparonun nasıl alındığını seçin (nakit, havale…).';
     if (hata) { alert(hata); return; }
     let g = Object.assign({}, f), fiyat = H.paraOku(g.fiyat), yeniPara = g.odemeVar ? 0 : H.paraOku(g.alinan), ad = g.ad.trim();
     let ortak = { musteri: ad, telefon: g.tel.trim(), mobilyaTuru: g.tur, detaylar: g.detay.trim() || TUR_ADLARI[g.tur], tahminiTeslimat: g.teslim,

@@ -206,24 +206,26 @@
     DM.pencere('Ödeme: ' + esc(tedAd(tid)), `
       <p style="font-size:13px">Güncel borç: <b>${tl(b.borc)}</b></p>
       <div class="dm-form-grid">
-        <div class="form-group"><label>Tutar (₺)</label><input id="toTutar" type="number" min="0" step="any" value="${b.borc > 0 ? b.borc : ''}"></div>
+        <div class="form-group"><label>Tutar (₺)</label><input id="toTutar" inputmode="decimal" autocomplete="off" value="${b.borc > 0 ? (Math.round(b.borc * 100) / 100).toLocaleString('tr-TR') : ''}"></div>
         <div class="form-group"><label>Tarih</label><input id="toTarih" type="date" value="${DM.bugunIso()}"></div>
-        <div class="form-group tam"><label>Açıklama</label><input id="toAciklama" placeholder="Örn: Havale, nakit, çek"></div>
+        <div class="form-group tam"><label>Ödeme yöntemi</label><select id="toYontem">${document.getElementById('expYontem').innerHTML}</select></div>
+        <div class="form-group tam"><label>Açıklama</label><input id="toAciklama" placeholder="Örn: Ocak ayı hesabı"></div>
         <label class="dm-kontrol tam"><input type="checkbox" id="toGider" checked> Kasadan çıktı olarak Muhasebe giderlerine de işle</label>
       </div>`, `<button class="btn btn-primary" onclick="DM.odemeKaydet('${esc(tid)}')">Ödemeyi kaydet</button>`);
   };
   DM.odemeKaydet = function (tid) {
-    let tutar = DM.sayi('toTutar'); if (tutar <= 0) { alert('Tutar girin.'); return; }
+    let tutar = DMH7.paraOku(DM.deger('toTutar')); if (!(tutar > 0)) { alert('Tutarı rakamla yazın. Örnek: 12.500'); return; }
+    let yontem = DM.deger('toYontem'); if (!yontem) { alert('Ödeme yöntemini seçin.'); return; }
     let tarih = DM.deger('toTarih') || DM.bugunIso();
     let aciklama = DM.deger('toAciklama');
     let b = db.batch();
     let odRef = db.collection('tedarikci_odemeleri').doc();
-    let veri = { tedarikciId: tid, tutar, tarih, aciklama, kaydeden: DM.kullanici(), zaman: DM.zaman() };
+    let veri = { tedarikciId: tid, tutar, tarih, aciklama, yontem, kaydeden: DM.kullanici(), zaman: DM.zaman() };
     if (document.getElementById('toGider').checked) {
       let gRef = db.collection('giderler').doc();
       veri.giderId = gRef.id;
       let t = isoTarih(tarih) || new Date();
-      b.set(gRef, { tur: 'Tedarikçi Ödemesi', tutar, aciklama: tedAd(tid) + (aciklama ? ' – ' + aciklama : ''), siparisId: null, tarih: t.toLocaleDateString('tr-TR'), timestamp: DM.zaman() });
+      b.set(gRef, { tur: 'Tedarikçi Ödemesi', tutar, aciklama: tedAd(tid) + (aciklama ? ' – ' + aciklama : ''), siparisId: null, yontem, tarih: t.toLocaleDateString('tr-TR'), timestamp: DM.zaman() });
     }
     b.set(odRef, veri);
     b.commit().then(() => DM.pencereKapat()).catch(DM.hata);
