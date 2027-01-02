@@ -113,7 +113,7 @@
   DM.siparisDinle(ciz);
   DM.modul({
     id: 'donusView', baslik: 'Hızlı Dönüş', kisa: 'Dönüş', sonra: 'satisView',
-    ikon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4V7h-2v6l5 3 1-1.6-4-2z',
+    ikon: 'M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z',
     roller: ['yonetici', 'ortak', 'personel'],
     html: `<div class="card"><div class="card-header"><h2 class="card-title">⏱ Müşteriye Hızlı Dönüş</h2><button class="btn dm-ikincil" id="dnAyarBtn" onclick="DM.donusAyarAc()">Hedefler</button></div>
       <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">Yeni gelen ve henüz dönülmemiş müşteriler, bekleme süresine göre sıralanır. Aradığınızda ya da WhatsApp'tan yazdığınızda ilk dönüş saati kaydedilir.</p>
